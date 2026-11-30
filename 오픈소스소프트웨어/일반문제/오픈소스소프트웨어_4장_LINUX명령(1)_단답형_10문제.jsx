@@ -1,0 +1,15 @@
+// 업로드: 445 나무젓가락 도둑(ronaldo) · 2026-11-30
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"4장","title":"4장 LINUX명령(1) 단답형 10문제","topic":"파일·디렉터리 · 권한 · 프로세스","scopeRev":2,"uploader":"ronaldo"};
+
+const QUESTIONS = [
+  {"id":"umx3d9kfi7lx7","category":"주요 디렉터리","question":"`ls -l` 결과에서 첫 글자가 `b`나 `c`로 표시되는 파일들이 저장되는 디렉터리는? (절대 경로로)","answers":["/dev","dev","/dev/"],"displayAnswer":"/dev","explanation":"`b`·`c`는 블록·문자 장치 파일이며, 장치 파일은 `/dev` 디렉터리에 저장된다. [p.4, p.8]","source":"4장 p.4","difficulty":"표준"},
+  {"id":"umx3d9kfjrx4h","category":"프로세스 구분","question":"자식 프로세스가 실행 중인데 부모 프로세스가 종료된 프로세스를 무엇이라 하는가?","answers":["orphan process","orphan","orphanprocess","고아 프로세스","고아프로세스","고아"],"displayAnswer":"orphan process","explanation":"부모가 먼저 종료된 채 실행 중인 자식은 orphan process이며, 자식이 종료됐는데 테이블에 남은 것은 zombie process이다. [p.24]","source":"4장 p.24","difficulty":"기초"},
+  {"id":"umx3d9kfku2iu","category":"ls 옵션","question":"`ls` 명령에서 파일 이름 뒤에 디렉터리는 `/`, 심볼릭 링크는 `@`, 실행 파일은 `*` 기호를 붙여 표시하는 옵션은? (붙임표 포함, 예: -x)","answers":["-F","F"],"displayAnswer":"-F","explanation":"`ls -F`는 파일 종류 기호(`/`, `@`, `*`)를 이름 뒤에 표시한다. [p.8]","source":"4장 p.8","difficulty":"기초"},
+  {"id":"umx3d9kfle7f3","category":"ls -l","question":"`ls -l` 출력의 한 줄이 `drwxr-xr-x 2 user user 4096 ...`로 시작할 때, 이 항목의 파일 종류는?","answers":["디렉터리","디렉토리","directory"],"displayAnswer":"디렉터리","explanation":"`ls -l` 출력의 첫 글자는 파일 종류이며 `d`는 디렉터리를 뜻한다. [p.8]","source":"4장 p.8","difficulty":"기초"},
+  {"id":"umx3d9kfmgnl6","category":"접근 권한","question":"접근 권한 `rw-r--r--`를 `chmod` 숫자 모드로 나타낸 값은? (숫자만)","answers":["644","0644"],"displayAnswer":"644","explanation":"r=4, w=2, x=1이므로 `rw-`=6, `r--`=4, `r--`=4로 644이다. [p.21]","source":"4장 p.21","difficulty":"표준"},
+  {"id":"umx3d9kfnq7aa","category":"시그널","question":"터미널 연결이 끊겼을 때 프로세스에 전달되는 1번 시그널의 이름은?","answers":["SIGHUP","HUP"],"displayAnswer":"SIGHUP","explanation":"1번 시그널 `SIGHUP`은 터미널 연결 끊김을 알린다. [p.28]","source":"4장 p.28","difficulty":"기초"},
+  {"id":"umx3d9kfoutwe","category":"프로세스","question":"각 프로세스를 관리하기 위해 부여되는 고유 번호를 영문 약어로 쓰면?","answers":["PID","Process ID","ProcessID","프로세스 ID","프로세스ID"],"displayAnswer":"PID","explanation":"각 프로세스에는 관리를 위한 고유 번호 PID가 부여된다. [p.24]","source":"4장 p.24","difficulty":"기초"},
+  {"id":"umx3d9kfpo8of","category":"백그라운드 작업","question":"원격 접속에서 로그아웃한 뒤에도 백그라운드 작업이 계속 진행되게 하려면 `(명령) 실행할명령 &` 형태로 실행한다. 빈칸의 명령은?","answers":["nohup"],"displayAnswer":"nohup","explanation":"`nohup 명령 &`는 로그아웃 이후에도 백그라운드 작업을 계속 진행한다. [p.37]","source":"4장 p.37","difficulty":"기초"},
+  {"id":"umx3d9kfq9nyw","category":"리디렉션","question":"`nohup find / -name passwd > pw.dat 2>&1 &`에서 `2>&1`의 앞쪽 숫자 2가 가리키는 출력의 종류는?","answers":["표준오류","표준 오류","stderr","standard error","standarderror"],"displayAnswer":"표준오류","explanation":"쉘 리디렉션 n>&m에서 파일 디스크립터 0은 표준입력, 1은 표준출력, 2는 표준오류이므로 2>&1은 표준오류를 표준출력(pw.dat)으로 보낸다. [p.37]","source":"4장 p.37","difficulty":"표준"},
+  {"id":"umx3d9kfr7h47","category":"작업 디렉터리","question":"현재 작업 디렉터리의 경로를 확인하는 명령은?","answers":["pwd"],"displayAnswer":"pwd","explanation":"`pwd` 명령으로 현재 작업 디렉터리를 확인할 수 있다. [p.3, p.7]","source":"4장 p.7","difficulty":"기초"},
+];
