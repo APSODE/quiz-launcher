@@ -89,6 +89,9 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const pending = u.files.filter((f) => f.status === 'pending');
   const ready = pending.length > 0 && pending.every((f) => dec[f.id]?.approve != null && (dec[f.id].approve || dec[f.id].reason.trim()));
   const setD = (fid: number, v: Partial<{ approve: boolean | null; reason: string }>) => setDec({ ...dec, [fid]: { ...{ approve: null, reason: '' }, ...dec[fid], ...v } });
+  const setAll = (approve: boolean) => setDec(Object.fromEntries(pending.map((f) => [f.id, { reason: dec[f.id]?.reason ?? '', approve }])));
+  const rejectedPending = pending.filter((f) => dec[f.id]?.approve === false);
+  const setAllReason = (reason: string) => setDec({ ...dec, ...Object.fromEntries(rejectedPending.map((f) => [f.id, { ...dec[f.id], reason }])) });
   const openPreview = async (fid: number) => { try { setPreview(await api.admin.preview(id, fid)); } catch (e) { toast((e as Error).message, 'err'); } };
   const revive = async (fid: number) => { try { await api.admin.revive(id, fid); toast('다시 대기로 돌렸습니다(표 초기화).', 'ok'); r.reload(); } catch (e) { toast((e as Error).message, 'err'); } };
   const decide = async () => {
@@ -104,6 +107,14 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
       <button class="btn ghost sm" onClick={onClose}>← 목록</button>
       <h2 style={{ fontSize: 17, margin: '12px 0 4px' }}>제출 #{u.id} {statusPill(u.status)}</h2>
       <p class="muted" style={{ marginBottom: 12 }}>{u.user.nickname} ({u.user.username}) · {fmtDate(u.createdAt)}{u.commitSha ? ` · 커밋 ${u.commitSha.slice(0, 10)}` : ''}</p>
+      {pending.length > 1 && (
+        <div class="btn-row" style={{ marginBottom: 16 }}>
+          <span class="muted">대기 {pending.length}개 한 번에:</span>
+          <button class={'btn sm ' + (pending.every((f) => dec[f.id]?.approve === true) ? 'green' : 'ghost')} onClick={() => setAll(true)}>모두 승인</button>
+          <button class={'btn sm ' + (pending.every((f) => dec[f.id]?.approve === false) ? 'red' : 'ghost')} onClick={() => setAll(false)}>모두 반려</button>
+          {rejectedPending.length > 0 && <input class="input" style={{ flex: 1, minWidth: 200, width: 'auto' }} placeholder={`반려 사유 일괄 입력 (반려 ${rejectedPending.length}개에 적용)`} onInput={(e) => setAllReason((e.target as HTMLInputElement).value)} />}
+        </div>
+      )}
       {u.files.map((f) => (
         <div key={f.id}>
           <CheckResultView r={f} />
