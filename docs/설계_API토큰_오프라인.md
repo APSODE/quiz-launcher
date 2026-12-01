@@ -73,4 +73,4 @@
 1. ✅(코드 · 테스트, 배포 전) **서버** (`apps/server`): 개인 API 토큰 테이블(해시 저장) · 발급(만료 ≤ 90일 사용자 지정) · 폐기 · 목록 API, `Authorization: Bearer` 인증(출제 읽기 + 업로드 검사만), 웹 '내 설정' 화면, 양식 응답(`/api/rules`, manifest 범위)에 **ETag · If-None-Match → 304**. 로컬 테스트 후 배포는 사용자 승인(`push-image.sh`).
 2. ✅(코드 · 로컬 서버로 끝까지 확인) **묶음** (`quiz-tools-bundle`): API 클라이언트 모듈(토큰 · 주소 = `QUIZ_API_TOKEN` · `QUIZ_API_URL` → `~/.config/quiz-tools/config.json`), 양식 캐시(과목 × 시험마다 current · previous, ETag 대조, 오프라인이면 current + 경고, `--use-previous`), quiz-rules-md · quiz-upload-check · 범위 읽기를 API 우선으로(레포가 있으면 예비로 로컬). 오프라인이면 업로드 검사는 건너뛰고 경고.
 3. ✅(코드 · 로컬 서버로 끝까지 확인, 배포 전) **관리자 도구**: scope-feedback · quality-feedback 의 SSH → 관리자 토큰 + `/api/admin/*`(반려 목록 API 없으면 추가). 끝나면 묶음에서 `QUIZ_SERVER_SSH` · DB 경로 언급 삭제.
-4. 당신 PC에 묶음을 다시 설치해 원본(`~/.local`)과 하나로 맞출지 결정.
+4. ✅(2026-12-01) 당신 PC에 묶음을 다시 설치해 원본(`~/.local`)과 하나로 맞춤 — 이후 도구 수정은 묶음에서 하고 `install.py` 로 반영. 설치 전 백업 `~/.local/share/quiz-tools-backup/before-bundle-20261201.tar.gz`. 관리자 도구(scope · quality-feedback)는 이 PC에서도 관리자 토큰이 필요하다(SSH 방식 없음).
