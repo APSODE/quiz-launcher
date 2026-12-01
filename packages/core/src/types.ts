@@ -190,7 +190,7 @@ export interface FileCheckResult {
 }
 export type UploadFileStatus = 'pending' | 'approved' | 'rejected';
 export interface UploadFileView extends FileCheckResult {
-  id: number; status: UploadFileStatus; rejectReason: string | null; targetPath: string | null;
+  id: number; status: UploadFileStatus; rejectReason: string | null; rejectFlags: ItemFlag[]; targetPath: string | null;
   vote?: UploadVoteTally;    // 사용자 투표 진행 (설계 8장)
 }
 export interface UploadView {
@@ -212,7 +212,14 @@ export interface UploadVoteTally {
   needsAdmin: boolean;       // 스냅샷 0 · 7일 경과 · 과반 승인인데 반영 실패
   deadline: number;          // 이 시각이 지나면 판단 필요
 }
-export interface UploadVoteInput { approve: boolean; reasonType?: ReportType; reason?: string }
+export interface UploadVoteInput { approve: boolean; reasonType?: ReportType; reason?: string; flags?: ItemFlag[] }
+/** 미리 풀어보기에서 '부적절'로 표시한 문항 하나 (반려 사유에 붙는다). no = 세트 안 1부터 번호, question = 질문 앞부분 */
+export interface ItemFlag { itemId: string; no: number; question: string; type: ReportType; note: string }
+export const FLAG_LIMITS = { count: 200, question: 120, note: 300 } as const;
+/** 표시 목록 → 사람이 읽는 줄들 ("3번 [정답 오류] 메모") */
+export function formatFlags(flags: ItemFlag[]): string {
+  return [...flags].sort((a, b) => a.no - b.no).map((f) => `${f.no}번 [${f.type}]${f.note ? ' ' + f.note : ''}`).join('\n');
+}
 /** 검수 목록 한 줄 = 세트(파일) 하나 */
 export interface ReviewFileView extends UploadFileView {
   uploadId: number; createdAt: number;
@@ -220,14 +227,26 @@ export interface ReviewFileView extends UploadFileView {
   mine: boolean;             // 내가 올림(투표 불가)
   myVote: UploadVoteInput | null;
   vote: UploadVoteTally;
-  reasons: { type: string; body: string }[];   // 반려 표 사유(익명)
+  reasons: { type: string; body: string; flags: ItemFlag[] }[];   // 반려 표 사유(익명)
   avoid: { global: string[]; exam: string[] };   // 내지 말 문제 유형: 출제규칙.json · 이 시험 범위의 avoid (검수 체크리스트)
 }
 export interface VoteResult { vote: UploadVoteTally; decided: 'approved' | 'rejected' | null; commitSha?: string; hookOutput?: string; error?: string }
 
 // ── 신고 · 댓글 ──
-export type ReportType = '정답 오류' | '해설 오류' | '오타' | '중복' | '범위 밖' | '지엽적 문제' | '출제 방향 다름' | '기타';
-export const REPORT_TYPES: ReportType[] = ['정답 오류', '해설 오류', '오타', '중복', '범위 밖', '지엽적 문제', '출제 방향 다름', '기타'];
+export type ReportType = '정답 오류' | '해설 오류' | '오타' | '중복' | '범위 밖' | '지엽적 문제' | '출제 방향 다름'
+  | '문제 모호함' | '보기 부실' | '정답 노출' | '해설 부족' | '출처 오류' | '난이도 부적절' | '기타';
+export const REPORT_TYPES: ReportType[] = ['정답 오류', '해설 오류', '오타', '중복', '범위 밖', '지엽적 문제', '출제 방향 다름',
+  '문제 모호함', '보기 부실', '정답 노출', '해설 부족', '출처 오류', '난이도 부적절', '기타'];
+/** 유형 설명 (표시 · 신고 화면의 도움말) */
+export const REPORT_TYPE_HELP: Partial<Record<ReportType, string>> = {
+  '지엽적 문제': '단축키 · 메뉴 위치, 과제에서만 쓴 파일명, 수업 운영 정보처럼 시험에 안 나올 내용',
+  '문제 모호함': '조건이 빠졌거나 해석에 따라 답이 갈림',
+  '보기 부실': '오답 보기가 너무 뻔함 · 보기끼리 겹침 · 정답이 둘 이상',
+  '정답 노출': '질문이나 다른 문항이 답을 알려 줌',
+  '해설 부족': '해설이 없거나 왜 그런지 설명이 안 됨',
+  '출처 오류': '출처 쪽수 · 자료가 틀림',
+  '난이도 부적절': '표시된 난이도와 실제가 다름 · 너무 쉬움/어려움',
+};
 export interface ReportView {
   id: number; itemId: string; type: ReportType; body: string;
   snapshot: { question: string; answer: unknown; explanation?: string; setPath: string };

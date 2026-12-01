@@ -83,7 +83,7 @@ describe('투표 · 결정', () => {
     expect((await vote(v2, u, { approve: false })).status).toBe(400);   // 반려는 사유 종류 필수
     expect((await vote(v2, u, { approve: false, reasonType: '정답 오류', reason: '두 번째 답이 이상' })).json).toMatchObject({ decided: null, vote: { approve: 1, reject: 1 } });
     const row = (await v3.get('/uploads/review')).json.find((x: any) => x.id === u.fid);
-    expect(row.reasons).toEqual([{ type: '정답 오류', body: '두 번째 답이 이상' }]);
+    expect(row.reasons).toEqual([{ type: '정답 오류', body: '두 번째 답이 이상', flags: [] }]);
     expect(row.avoid.global).toEqual(t.ctx.content.data.rules?.avoid ?? []);   // 검수 체크리스트 = 출제규칙.json avoid
     expect((await vote(v2, u, { approve: true })).json).toMatchObject({ decided: null, vote: { approve: 2, reject: 0 } });   // 바꿀 수 있음
     const r = await vote(v3, u, { approve: true });
@@ -135,6 +135,34 @@ describe('투표 · 결정', () => {
     const d = await admin.post(`/admin/uploads/${u.id}/decide`, { files: [{ id: u.fid, approve: true }] });
     expect(d.json.ok).toBe(true);
     expect((await admin.get(`/admin/uploads/${u.id}`)).json.files[0]).toMatchObject({ status: 'approved', vote: { decidedBy: '운영자' } });
+  }, 60000);
+
+  it('부적절 표시: 표에 붙고(유형 미선택 시 많은 유형) · 과반 반려 때 문항별로 모임 · 관리자 반려는 표시만으로도 됨', async () => {
+    const u = await upload(up1, '부적절 표시');
+    const fl = (itemId: string, no: number, type: string, note = '') => ({ itemId, no, type, note, question: '질문 ' + no });
+    // 형식이 틀린 표시(유형 없음 · 같은 문항 두 번)는 버린다
+    await vote(v1, u, { approve: false, flags: [fl('a', 2, '정답 오류', '보기 2도 맞음'), fl('b', 1, '문제 모호함'), fl('b', 1, '오타'), { itemId: 'c', no: 3 }, fl('d', 4, '정답 오류')] });
+    let card = (await v1.get('/uploads/review')).json.find((x: any) => x.id === u.fid);
+    expect(card.myVote).toMatchObject({ approve: false, reasonType: '정답 오류', flags: [{ itemId: 'b', no: 1, type: '문제 모호함' }, { itemId: 'a', no: 2, note: '보기 2도 맞음' }, { itemId: 'd', no: 4 }] });
+    card = (await v2.get('/uploads/review')).json.find((x: any) => x.id === u.fid);
+    expect(card.reasons[0].flags).toHaveLength(3);   // 다른 검수자에게도(익명)
+    await vote(v2, u, { approve: false, reasonType: '기타', flags: [fl('a', 2, '해설 오류', '해설도 틀림')] });
+    expect((await vote(v3, u, { approve: false, reasonType: '중복' })).json.decided).toBe('rejected');
+    const f = (await up1.get('/uploads/mine')).json.find((x: any) => x.id === u.id).files[0];
+    expect(f.rejectFlags).toEqual([
+      { itemId: 'b', no: 1, type: '문제 모호함', note: '', question: '질문 1' },
+      { itemId: 'a', no: 2, type: '정답 오류', note: '[해설 오류] 보기 2도 맞음 / 해설도 틀림', question: '질문 2' },
+      { itemId: 'd', no: 4, type: '정답 오류', note: '', question: '질문 4' },
+    ]);
+
+    const u2 = await upload(up1, '관리자 표시 반려');
+    expect((await admin.post(`/admin/uploads/${u2.id}/decide`, { files: [{ id: u2.fid, approve: false }] })).status).toBe(400);
+    expect((await admin.post(`/admin/uploads/${u2.id}/decide`, { files: [{ id: u2.fid, approve: false, flags: [fl('x', 1, '보기 부실')] }] })).status).toBe(200);
+    const f2 = (await up1.get('/uploads/mine')).json.find((x: any) => x.id === u2.id).files[0];
+    expect(f2).toMatchObject({ status: 'rejected', rejectReason: '부적절 문항 1개', rejectFlags: [{ itemId: 'x', type: '보기 부실' }] });
+    expect((await admin.post(`/admin/uploads/${u2.id}/files/${u2.fid}/revive`)).status).toBe(200);
+    expect((await admin.get(`/admin/uploads/${u2.id}`)).json.files[0].rejectFlags).toEqual([]);
+    await up1.del(`/uploads/${u2.id}`);
   }, 60000);
 
   it('7일 지나도 미결 · 스냅샷 0 → 판단 필요 목록. 스냅샷 0 은 투표로 결정하지 않음', async () => {

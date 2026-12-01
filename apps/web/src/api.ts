@@ -4,7 +4,7 @@ import type {
   LeaderboardRow, FileCheckResult, UploadView, ReportView, ReportType, CommentView, InviteView, AdminUserView,
   AliasCandidateView, ContentStatus, Exam, ScopePreviewRequest, ScopePreview, ScopeSaveRequest, ScopeSaveResult,
   RulesSaveRequest, RulesSaveResult, WritingRules,
-  ReviewFileView, UploadVoteInput, VoteResult,
+  ReviewFileView, UploadVoteInput, VoteResult, ItemFlag,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -88,7 +88,7 @@ export const api = {
     /** 판단 필요: 스냅샷 0 · 7일 경과 · 과반 승인인데 반영 실패 */
     attention: () => req<ReviewFileView[]>('GET', '/admin/uploads/attention'),
     revive: (id: number, fileId: number) => req<unknown>('POST', `/admin/uploads/${id}/files/${fileId}/revive`),
-    decide: (id: number, files: { id: number; approve: boolean; reason?: string }[]) =>
+    decide: (id: number, files: { id: number; approve: boolean; reason?: string; flags?: ItemFlag[] }[]) =>
       req<{ queued?: boolean; ok?: boolean; commitSha?: string; hookOutput?: string; error?: string }>('POST', `/admin/uploads/${id}/decide`, { files }),
     decideStatus: (id: number) =>
       req<{ running: boolean; startedAt?: number; result?: { ok: boolean; commitSha?: string; hookOutput?: string; error?: string } }>('GET', `/admin/uploads/${id}/decide-status`),

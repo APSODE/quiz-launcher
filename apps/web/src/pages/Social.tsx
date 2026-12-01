@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import type { FileCheckResult, UploadView, CheckMessage } from '@quiz/core';
 import { api, ApiError } from '../api.ts';
+import { FlagList } from '../components/Flags.tsx';
 import { manifest, me, toast } from '../state.ts';
 import { fmtDate } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync, Pill } from '../components/common.tsx';
@@ -154,6 +155,7 @@ export function MyUploadsPage() {
                 <div class="btn-row"><span>{f.name}</span>{statusPill(f.status)}<span class="muted">{f.subject} · {f.exam} · {f.title}</span></div>
                 {f.vote && (f.status === 'pending' || f.vote.decidedBy) && <div style={{ marginTop: 4 }}><VoteProgress v={f.vote} /></div>}
                 {f.rejectReason && <div class="err-text">반려 사유: {f.rejectReason}</div>}
+                {f.rejectFlags?.length > 0 && <FlagList flags={f.rejectFlags} />}
                 {f.targetPath && <div class="muted">반영 위치: {f.targetPath}</div>}
               </div>
             ))}

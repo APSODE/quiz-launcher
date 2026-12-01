@@ -94,6 +94,15 @@
 /* 댓글 · 신고 */
 .extras { margin-top: 10px; }
 .extras-panel { margin-top: 10px; }
+/* 미리 풀어보기 '부적절' 표시 */
+.flagbox .links button.flag-on { color: var(--bad); font-weight: 700; text-decoration-color: var(--bad); }
+.flag-list { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; line-height: 1.6; }
+.flag-list li { padding: 4px 0; word-break: break-word; }
+.flag-list li + li { border-top: 1px solid var(--line2); }
+.flag-list .flag-type { display: inline-block; padding: 0 6px; border-radius: 4px; background: var(--bad-bg); color: var(--bad-tag); font-size: 12px; font-weight: 600; }
+.flag-summary { border-left: 3px solid var(--bad); }
+.numgrid span.fl, .rgrid span.fl { position: relative; }
+.numgrid span.fl::after, .rgrid span.fl::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #E0301E; }
 .comment { padding: 12px 0; font-size: 14px; }
 .comment + .comment { border-top: 1px solid var(--line); }
 .comment .who { font-weight: 700; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }

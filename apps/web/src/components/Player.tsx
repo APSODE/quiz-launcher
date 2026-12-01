@@ -1,7 +1,8 @@
 // 문제 풀이 화면 (기존 실행기 renderPlayer · renderResult 동작을 옮김).
 // 세트를 끝까지 풀었을 때만 세션을 보낸다(설계 5.1). session 이 null 이면 미리보기(기록 안 함).
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Exam, Item, RawAnswer, SessionKind, SessionResult } from '@quiz/core';
+import type { Exam, Item, ItemFlag, RawAnswer, ReportType, SessionKind, SessionResult } from '@quiz/core';
+import { FLAG_LIMITS } from '@quiz/core';
 import { gradeAnswer } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { pct } from '../lib/util.ts';
@@ -9,6 +10,7 @@ import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from
 import { ItemExtras } from './ItemExtras.tsx';
 import { DifficultyBadge, ScopeBadge } from './DifficultyBadge.tsx';
 import { toast } from '../state.ts';
+import { FlagControl, FlagList, loadFlags, saveFlags } from './Flags.tsx';
 
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
@@ -22,6 +24,8 @@ interface Props {
   onBack: () => void;
   /** 첫 문제에 답하기 전에만 카드 위에 보이는 영역(예: 난이도 필터) */
   beforeStart?: preact.ComponentChildren;
+  /** 미리 풀어보기에서 문항 '부적절' 표시 켜기: 표시는 storageKey 로 이 브라우저에 저장, 결과 화면의 반려 버튼이 onReject(표시 목록) */
+  flagging?: { storageKey: string; rejectLabel: string; onReject: (flags: ItemFlag[]) => void };
 }
 
 interface Run { items: PlayItem[]; session: SessionCtx | null; label: string; startedAt: number; id: string }
@@ -48,7 +52,7 @@ function rawText(q: Item, raw: RawAnswer): string {
   return String(raw);
 }
 
-export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart }: Props) {
+export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart, flagging }: Props) {
   const [run, setRun] = useState<Run>(() => ({ items, session, label: title, startedAt: Date.now(), id: crypto.randomUUID() }));
   const [st, setSt] = useState<St>(fresh);
   const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'queued' | 'error'; result?: SessionResult; error?: string }>({ state: 'idle' });
@@ -56,6 +60,19 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const stRef = useRef(st); stRef.current = st;
   const runRef = useRef(run); runRef.current = run;
   const shortRef = useRef<HTMLTextAreaElement>(null);
+  const [flags, setFlagsState] = useState<ItemFlag[]>(() => flagging ? loadFlags(flagging.storageKey) : []);
+  const flagOf = (itemId: string) => flags.find((f) => f.itemId === itemId);
+  const writeFlags = (next: ItemFlag[]) => { setFlagsState(next); if (flagging) saveFlags(flagging.storageKey, next); };
+  // 번호는 세트 원래 순서(틀린 문제만 다시 풀어도 같은 번호)
+  const setFlag = (it: PlayItem, type: ReportType, note: string) => writeFlags([
+    ...flags.filter((f) => f.itemId !== it.itemId),
+    { itemId: it.itemId, no: items.findIndex((x) => x.itemId === it.itemId) + 1, question: it.question.slice(0, FLAG_LIMITS.question), type, note },
+  ].sort((a, b) => a.no - b.no));
+  const clearFlag = (itemId: string) => writeFlags(flags.filter((f) => f.itemId !== itemId));
+  const flagCtl = (it: PlayItem) => flagging
+    ? <FlagControl key={'fl' + it.itemId} flag={flagOf(it.itemId)} onSave={(t, n) => setFlag(it, t, n)} onClear={() => clearFlag(it.itemId)} />
+    : null;
+  const flaggedIds = new Set(flags.map((f) => f.itemId));
 
   const total = run.items.length;
   const q = run.items[st.idx];
@@ -166,6 +183,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         {!st.oks[i] && <span class="strike">내 답 {rawText(it, st.raws[i])}</span>}
         {it.explanation && <span class="ex">{it.explanation}</span>}
         {it.source && <span class="source-line">출처 {it.source}</span>}
+        {flagCtl(it)}
         <ItemExtras itemId={it.itemId} setPath={it.setPath} disabled={!run.session}
           lead={run.session ? <button class={pinned.has(it.itemId) ? 'on' : ''} onClick={() => togglePin(it.itemId)}>{pinned.has(it.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button> : null} />
       </div>
@@ -177,7 +195,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <span class="title" style={{ marginTop: 6 }}>{titleLine}</span>
           <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {total} · {p}점</span></div>
           <p class="grade">{grade}</p>
-          <div class="rgrid">{st.oks.map((a, i) => <span key={i} class={a ? '' : 'ng'}>{i + 1}</span>)}</div>
+          <div class="rgrid">{st.oks.map((a, i) => <span key={i} class={(a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
         </div></section>
         <div class="page narrow">
           {run.session ? (
@@ -189,6 +207,17 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               {saved.state === 'saved' && saved.result && saved.result.score !== score && <div class="muted">서버 채점: {saved.result.score} / {saved.result.total}</div>}
             </div>
           ) : <div class="banner warn">미리보기 — 기록하지 않습니다.</div>}
+          {flagging && (
+            <div class="panel flag-summary">
+              <div class="sec" style={{ paddingTop: 0 }}>부적절 표시<span class="m">{flags.length}</span></div>
+              {flags.length
+                ? <FlagList flags={flags} onRemove={clearFlag} />
+                : <p class="muted">표시한 문제가 없어요. 아래 문항마다 "⚑ 부적절 표시"로 남길 수 있어요.</p>}
+              {flags.length > 0 && <div class="btn-row" style={{ marginTop: 10 }}>
+                <button class="btn red" onClick={() => flagging.onReject(flags)}>{flagging.rejectLabel} ({flags.length}문항)</button>
+              </div>}
+            </div>
+          )}
           <div class="panel result-actions">
             <button class="primary-btn" onClick={restartSame}>다시 풀기 <span class="m">Enter</span></button>
             {wrongN > 0 && <button class="primary-btn ghost" onClick={retryWrong}>틀린 {wrongN}문제만 다시 풀기</button>}
@@ -303,6 +332,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
           {body}
           <div class="pfoot">
+            {st.revealed && flagCtl(q)}
             {st.revealed && <ItemExtras key={q.itemId} itemId={q.itemId} setPath={q.setPath} disabled={!run.session} />}
             {st.revealed
               ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
@@ -313,8 +343,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         </div>
         <aside class="paside">
           <div class="sec" style={{ paddingTop: 14 }}>문항<span class="m">{total}</span></div>
-          <div class="numgrid">{run.items.map((_, i) => <span key={i} class={cellCls(i)}>{i + 1}</span>)}</div>
-          <p class="note" style={{ fontSize: 12 }}>검정 지금 · 초록 맞음 · 주황 틀림</p>
+          <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
+          <p class="note" style={{ fontSize: 12 }}>검정 지금 · 초록 맞음 · 주황 틀림{flagging ? ' · 빨간 점 부적절 표시' : ''}</p>
           <div class="sec">단축키</div>
           <p class="note" style={{ fontSize: 12 }}>보기 번호 · <span class="m">O / X</span> 고르기 · <span class="m">Enter</span> 다음<br /><a href="/settings">설정에서 바꾸기</a></p>
         </aside>

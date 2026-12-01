@@ -1,7 +1,7 @@
 // 문항별 신고 · 댓글 (설계 9장). 채점이 끝난 문항에서만 그린다.
 import { useEffect, useState } from 'preact/hooks';
 import type { CommentView, ReportType } from '@quiz/core';
-import { REPORT_TYPES } from '@quiz/core';
+import { REPORT_TYPES, REPORT_TYPE_HELP } from '@quiz/core';
 import { api } from '../api.ts';
 import { toast } from '../state.ts';
 import { fmtDate } from '../lib/util.ts';
@@ -39,7 +39,7 @@ function ReportForm({ itemId, setPath, onDone }: { itemId: string; setPath: stri
       <div class="tabs" style={{ marginBottom: 10 }}>
         {REPORT_TYPES.map((t) => <button key={t} class={t === type ? 'on' : ''} onClick={() => setType(t)}>{t}</button>)}
       </div>
-      {type === '지엽적 문제' && <p class="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>예: 단축키 · 메뉴 위치, 과제에서만 쓴 파일명, 수업 운영 정보처럼 시험에 안 나올 내용</p>}
+      {REPORT_TYPE_HELP[type] && <p class="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>예: {REPORT_TYPE_HELP[type]}</p>}
       <textarea class="input" maxLength={1000} placeholder="설명 (선택, 1000자)" value={body} onInput={(e) => setBody((e.target as HTMLTextAreaElement).value)} />
       <div class="btn-row" style={{ marginTop: 6 }}>
         <button class="btn sm" disabled={busy} onClick={send}>신고하기</button>

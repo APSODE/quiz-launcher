@@ -1,13 +1,14 @@
 // 검수 대기: 대기 중인 업로드 세트를 미리 풀어 보고 승인 · 반려 투표 (설계 8.3)
-import { useState } from 'preact/hooks';
-import type { ReportType, ReviewFileView, SetDetail, UploadVoteTally } from '@quiz/core';
-import { REPORT_TYPES } from '@quiz/core';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ItemFlag, ReportType, ReviewFileView, SetDetail, UploadVoteTally } from '@quiz/core';
+import { REPORT_TYPES, REPORT_TYPE_HELP } from '@quiz/core';
 import { api } from '../api.ts';
 import { loadManifest, toast } from '../state.ts';
 import { fmtDate } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync, Pill } from '../components/common.tsx';
 import { Player } from '../components/Player.tsx';
 import { CheckResultView } from './Social.tsx';
+import { FlagList, clearFlags, flagKey, loadFlags, saveFlags, topType } from '../components/Flags.tsx';
 
 // 공통 항목. '지엽적이지 않은가'의 구체 목록은 출제규칙.json avoid(전역) · 시험 범위 avoid 에서 온다(카드마다)
 const CHECKLIST = [
@@ -35,10 +36,12 @@ export function VoteProgress({ v }: { v: UploadVoteTally }) {
 export function ReviewPage() {
   const r = useAsync(() => api.reviews(), []);
   const [preview, setPreview] = useState<{ d: SetDetail; f: ReviewFileView } | null>(null);
+  const [rejectFor, setRejectFor] = useState<number | null>(null);   // 결과 화면에서 '반려하기' 누른 파일 → 카드의 반려 칸을 열어 둔다
   const globalAvoid = r.data?.[0]?.avoid.global ?? [];
   if (preview) {
     const { d, f } = preview;
-    return <Player key={d.path} title={'[검수 중] ' + d.title} subtitle={`${d.subject} · 찬성 ${f.vote.approve} · 반대 ${f.vote.reject}`} items={d.items.map((it) => ({ ...it, setPath: d.path }))} session={null} backLabel="검수 목록으로" onBack={() => setPreview(null)} />;
+    return <Player key={d.path} title={'[검수 중] ' + d.title} subtitle={`${d.subject} · 찬성 ${f.vote.approve} · 반대 ${f.vote.reject}`} items={d.items.map((it) => ({ ...it, setPath: d.path }))} session={null} backLabel="검수 목록으로" onBack={() => setPreview(null)}
+      flagging={f.mine ? undefined : { storageKey: flagKey(f.id), rejectLabel: '이 표시로 반려 투표하러 가기', onReject: () => { setRejectFor(f.id); setPreview(null); } }} />;
   }
   const open = async (f: ReviewFileView) => { try { setPreview({ d: await api.reviewPreview(f.uploadId, f.id), f }); } catch (e) { toast((e as Error).message, 'err'); } };
   return (
@@ -51,21 +54,28 @@ export function ReviewPage() {
       </details>
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">검수 대기 중인 세트가 없습니다.</div> : <>
         <div class="sec">대기 중<span class="m">{r.data.length}</span></div>
-        {r.data.map((f) => <ReviewCard key={f.id} f={f} onOpen={() => open(f)} onDone={r.reload} />)}
+        {r.data.map((f) => <ReviewCard key={f.id} f={f} startReject={rejectFor === f.id} onOpen={() => { setRejectFor(null); void open(f); }} onDone={() => { setRejectFor(null); r.reload(); }} />)}
       </>}
     </Page>
   );
 }
 
-function ReviewCard({ f, onOpen, onDone }: { f: ReviewFileView; onOpen: () => void; onDone: () => void }) {
-  const [rejecting, setRejecting] = useState(false);
-  const [type, setType] = useState<ReportType>(f.myVote?.reasonType ?? '정답 오류');
+function ReviewCard({ f, startReject, onOpen, onDone }: { f: ReviewFileView; startReject: boolean; onOpen: () => void; onDone: () => void }) {
+  // 표시 목록: 이 브라우저에 남은 것(풀어 보기에서 표시) → 없으면 내가 전에 낸 반려 표의 것
+  const [flags, setFlags] = useState<ItemFlag[]>(() => { const l = loadFlags(flagKey(f.id)); return l.length ? l : f.myVote?.flags ?? []; });
+  const [rejecting, setRejecting] = useState(startReject);
+  const [type, setType] = useState<ReportType>(topType(flags) ?? f.myVote?.reasonType ?? '정답 오류');
   const [text, setText] = useState(f.myVote?.reason ?? '');
   const [busy, setBusy] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (startReject) boxRef.current?.scrollIntoView({ block: 'center' }); }, [startReject]);
+  const removeFlag = (id: string) => { const n = flags.filter((x) => x.itemId !== id); setFlags(n); saveFlags(flagKey(f.id), n); };
   const send = async (approve: boolean) => {
+    if (approve && flags.length && !confirm(`부적절 표시한 문제가 ${flags.length}개 있어요. 그래도 승인할까요?`)) return;
     setBusy(true);
     try {
-      const res = await api.vote(f.uploadId, f.id, approve ? { approve } : { approve, reasonType: type, reason: text.trim() });
+      const res = await api.vote(f.uploadId, f.id, approve ? { approve } : { approve, reasonType: type, reason: text.trim(), flags });
+      clearFlags(flagKey(f.id));
       if (res.decided === 'approved') { toast('과반 승인으로 반영되었습니다.', 'ok'); void loadManifest(true); }
       else if (res.decided === 'rejected') toast('과반 반려로 반려되었습니다.', 'ok');
       else if (res.error) toast('과반 승인이지만 반영 실패: ' + res.error, 'err');
@@ -81,7 +91,7 @@ function ReviewCard({ f, onOpen, onDone }: { f: ReviewFileView; onOpen: () => vo
           <VoteProgress v={f.vote} />
         </div>
         {f.avoid.exam.length > 0 && <div class="muted" style={{ marginTop: 4 }}>이 시험에서 내지 말 것: {f.avoid.exam.join(' · ')}</div>}
-        {f.reasons.length > 0 && <ul class="msg-list">{f.reasons.map((x, i) => <li key={i} class="warn"><b>{x.type}</b> {x.body}</li>)}</ul>}
+        {f.reasons.length > 0 && <ul class="msg-list">{f.reasons.map((x, i) => <li key={i} class="warn"><b>{x.type}</b> {x.body}{x.flags.length > 0 && <FlagList flags={x.flags} />}</li>)}</ul>}
         <div class="btn-row" style={{ marginTop: 6 }}>
           <button class="btn sm" onClick={onOpen}>풀어 보기</button>
           {f.mine ? <span class="muted">내가 올린 세트는 투표할 수 없습니다.</span> : <>
@@ -90,12 +100,19 @@ function ReviewCard({ f, onOpen, onDone }: { f: ReviewFileView; onOpen: () => vo
             {f.myVote && <span class="muted">내 표: {f.myVote.approve ? '승인' : `반려 (${f.myVote.reasonType})`} · 바꿀 수 있음</span>}
           </>}
         </div>
+        {!rejecting && flags.length > 0 && !f.mine && <div class="muted" style={{ marginTop: 6 }}>부적절 표시 {flags.length}문제 — 반려할 때 함께 보냅니다.</div>}
         {rejecting && (
-          <div style={{ marginTop: 12 }}>
+          <div ref={boxRef} style={{ marginTop: 12 }}>
+            {flags.length > 0 && <div class="panel flag-summary" style={{ marginBottom: 10 }}>
+              <div class="muted"><b>부적절 표시 {flags.length}문제</b> (함께 보냄)</div>
+              <FlagList flags={flags} onRemove={removeFlag} />
+            </div>}
+            <div class="muted" style={{ marginBottom: 6 }}>대표 사유{flags.length ? ' (표시에서 가장 많은 유형으로 골라 둠)' : ''}</div>
             <div class="tabs" style={{ marginBottom: 10 }}>
               {REPORT_TYPES.map((t) => <button key={t} class={t === type ? 'on' : ''} onClick={() => setType(t)}>{t}</button>)}
             </div>
-            <textarea class="input" maxLength={500} placeholder="설명 (선택, 500자)" value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+            {REPORT_TYPE_HELP[type] && <p class="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>{REPORT_TYPE_HELP[type]}</p>}
+            <textarea class="input" maxLength={500} placeholder={flags.length ? '전체 의견 (선택, 500자)' : '설명 (선택, 500자)'} value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
             <div class="btn-row" style={{ marginTop: 6 }}>
               <button class="btn sm red" disabled={busy} onClick={() => send(false)}>반려에 투표</button>
               <button class="btn sm ghost" onClick={() => setRejecting(false)}>취소</button>

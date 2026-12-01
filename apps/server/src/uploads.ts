@@ -3,9 +3,9 @@ import { Hono } from 'hono';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  checkUploadFile, parseJSX, uploadTargetPath, uploadToJsx, formatCatalog, itemIdOf, REPORT_TYPES, UPLOAD_VOTE_DAYS,
+  checkUploadFile, parseJSX, uploadTargetPath, uploadToJsx, formatCatalog, itemIdOf, REPORT_TYPES, UPLOAD_VOTE_DAYS, FLAG_LIMITS,
   type FileCheckResult, type SetDetail, type UploadFileView, type UploadJson, type UploadView, type QuestionType,
-  type ReportType, type ReviewFileView, type UploadVoteTally, type VoteResult,
+  type ReportType, type ReviewFileView, type UploadVoteTally, type VoteResult, type ItemFlag,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { vmEvaluate } from './content.ts';
@@ -51,9 +51,29 @@ export function checkFiles(app: AppContext, files: { name: string; text: string 
 }
 const strip = (r: Checked): FileCheckResult => { const { data: _d, ...rest } = r; return rest; };
 
-interface FileRow { id: number; upload_id: number; original_name: string; raw_json: string; check_result: string; status: 'pending' | 'approved' | 'rejected'; reject_reason: string | null; target_path: string | null; decided_by: string | null }
+interface FileRow { id: number; upload_id: number; original_name: string; raw_json: string; check_result: string; status: 'pending' | 'approved' | 'rejected'; reject_reason: string | null; reject_flags: string | null; target_path: string | null; decided_by: string | null }
 interface UploadRow { id: number; user_id: number; status: 'pending' | 'done' | 'cancelled'; created_at: number; decided_at: number | null; commit_sha: string | null; voter_count: number | null }
-interface VoteRow { file_id: number; user_id: number; approve: number; reason_type: string | null; reason: string | null }
+interface VoteRow { file_id: number; user_id: number; approve: number; reason_type: string | null; reason: string | null; flags: string | null }
+
+/** 들어온 표시 목록 다듬기: 형식이 맞는 것만 · 문항당 하나 · 길이 제한 */
+export function cleanFlags(raw: unknown): ItemFlag[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: ItemFlag[] = [];
+  for (const x of raw.slice(0, FLAG_LIMITS.count)) {
+    if (!x || typeof x !== 'object') continue;
+    const f = x as Record<string, unknown>;
+    if (typeof f.itemId !== 'string' || !f.itemId || f.itemId.length > 300 || seen.has(f.itemId)) continue;
+    if (!REPORT_TYPES.includes(f.type as ReportType)) continue;
+    const no = typeof f.no === 'number' && Number.isInteger(f.no) && f.no > 0 ? f.no : 0;
+    seen.add(f.itemId);
+    out.push({ itemId: f.itemId, no, type: f.type as ReportType,
+      question: typeof f.question === 'string' ? f.question.trim().slice(0, FLAG_LIMITS.question) : '',
+      note: typeof f.note === 'string' ? f.note.trim().slice(0, FLAG_LIMITS.note) : '' });
+  }
+  return out.sort((a, b) => a.no - b.no);
+}
+const parseFlags = (s: string | null): ItemFlag[] => { if (!s) return []; try { return JSON.parse(s) as ItemFlag[]; } catch { return []; } };
 
 export const VOTE_DECIDER = '사용자 투표';
 const VOTE_MS = UPLOAD_VOTE_DAYS * 86400000;
@@ -72,7 +92,7 @@ function tally(app: AppContext, up: UploadRow, f: FileRow): UploadVoteTally {
 export function uploadView(app: AppContext, u: UploadRow): UploadView {
   const user = get<{ username: string; nickname: string }>(app.db, 'SELECT username, nickname FROM users WHERE id = ?', u.user_id)!;
   const files: UploadFileView[] = all<FileRow>(app.db, 'SELECT * FROM upload_files WHERE upload_id = ? ORDER BY id', u.id).map((f) => ({
-    ...(JSON.parse(f.check_result) as FileCheckResult), id: f.id, status: f.status, rejectReason: f.reject_reason, targetPath: f.target_path, vote: tally(app, u, f),
+    ...(JSON.parse(f.check_result) as FileCheckResult), id: f.id, status: f.status, rejectReason: f.reject_reason, rejectFlags: parseFlags(f.reject_flags), targetPath: f.target_path, vote: tally(app, u, f),
   }));
   return { id: u.id, status: u.status, createdAt: u.created_at, decidedAt: u.decided_at, commitSha: u.commit_sha, user, files };
 }
@@ -171,11 +191,11 @@ function reviewView(app: AppContext, up: UploadRow, f: FileRow, userId: number):
   const nick = get<{ nickname: string }>(app.db, 'SELECT nickname FROM users WHERE id = ?', up.user_id)!.nickname;
   const chk = JSON.parse(f.check_result) as FileCheckResult;
   return {
-    ...chk, id: f.id, status: f.status, rejectReason: f.reject_reason, targetPath: f.target_path,
+    ...chk, id: f.id, status: f.status, rejectReason: f.reject_reason, rejectFlags: parseFlags(f.reject_flags), targetPath: f.target_path,
     uploadId: up.id, createdAt: up.created_at, uploader: { nickname: nick }, mine: up.user_id === userId,
-    myVote: my ? { approve: !!my.approve, ...(my.approve ? {} : { reasonType: my.reason_type as ReportType, reason: my.reason ?? '' }) } : null,
+    myVote: my ? { approve: !!my.approve, ...(my.approve ? {} : { reasonType: my.reason_type as ReportType, reason: my.reason ?? '', flags: parseFlags(my.flags) }) } : null,
     vote: tally(app, up, f),
-    reasons: votes.filter((v) => !v.approve).map((v) => ({ type: v.reason_type ?? '기타', body: v.reason ?? '' })),
+    reasons: votes.filter((v) => !v.approve).map((v) => ({ type: v.reason_type ?? '기타', body: v.reason ?? '', flags: parseFlags(v.flags) })),
     avoid: {
       global: app.content.data.rules?.avoid ?? [],
       exam: (chk.subject && chk.exam && app.content.data.catalog.find((e) => e.subject === chk.subject)?.scope?.[chk.exam]?.avoid) || [],
@@ -211,8 +231,17 @@ async function settleByVote(app: AppContext, uploadId: number, fileId: number): 
     rs.forEach((x) => byType.set(x.reason_type ?? '기타', (byType.get(x.reason_type ?? '기타') ?? 0) + 1));
     const texts = rs.map((x) => (x.reason ?? '').trim()).filter(Boolean);
     const reason = (`${VOTE_DECIDER} 반려 (${v.reject}/${up.voter_count}): ${[...byType].map(([k, n]) => `${k} ${n}`).join(' · ')}` + (texts.length ? ' — ' + texts.join(' / ') : '')).slice(0, 2000);
+    // 여러 사람이 같은 문항을 표시했으면 한 줄로 모으고 유형 · 메모를 이어 붙인다
+    const merged = new Map<string, ItemFlag>();
+    for (const fl of rs.flatMap((x) => parseFlags(x.flags))) {
+      const m = merged.get(fl.itemId);
+      if (!m) { merged.set(fl.itemId, { ...fl }); continue; }
+      if (fl.note && !m.note.split(' / ').includes(fl.note)) m.note = (m.note ? m.note + ' / ' : '') + fl.note;
+      if (fl.type !== m.type && !m.note.includes(`[${fl.type}]`)) m.note = `[${fl.type}] ` + m.note;
+    }
+    const flags = [...merged.values()].sort((a, b) => a.no - b.no);
     tx(app.db, () => {
-      run(app.db, "UPDATE upload_files SET status = 'rejected', reject_reason = ?, decided_by = ? WHERE id = ? AND status = 'pending'", reason, VOTE_DECIDER, f.id);
+      run(app.db, "UPDATE upload_files SET status = 'rejected', reject_reason = ?, reject_flags = ?, decided_by = ? WHERE id = ? AND status = 'pending'", reason, flags.length ? JSON.stringify(flags) : null, VOTE_DECIDER, f.id);
       settleUpload(app, up.id, null);
     });
     return { vote: tally(app, uploadRow(app, uploadId)!, fileRow(app, uploadId, fileId)!), decided: 'rejected' };
@@ -289,13 +318,19 @@ export function uploadRoutes(): Hono<Env> {
     if (up.status !== 'pending' || f.status !== 'pending') fail(409, '이미 결정된 세트입니다.');
     const b = await body(c);
     if (typeof b.approve !== 'boolean') fail(400, 'approve 는 true/false');
-    const reasonType = b.approve ? null : b.reasonType;
+    const flags = b.approve ? [] : cleanFlags(b.flags);
+    // 유형을 안 골랐으면 표시한 문항에서 가장 많은 유형
+    let reasonType = b.approve ? null : b.reasonType;
+    if (!b.approve && reasonType == null && flags.length) {
+      const n = new Map<string, number>(); flags.forEach((x) => n.set(x.type, (n.get(x.type) ?? 0) + 1));
+      reasonType = [...n].sort((a, z) => z[1] - a[1])[0][0];
+    }
     if (!b.approve && !REPORT_TYPES.includes(reasonType as ReportType)) fail(400, '반려 사유 종류를 고르세요.');
     const reason = b.approve ? null : typeof b.reason === 'string' ? b.reason.trim().slice(0, 500) : '';
     const t = now();
-    run(app.db, `INSERT INTO upload_votes (file_id, user_id, approve, reason_type, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (file_id, user_id) DO UPDATE SET approve = excluded.approve, reason_type = excluded.reason_type, reason = excluded.reason, updated_at = excluded.updated_at`,
-      f.id, u.id, b.approve, reasonType, reason, t, t);
+    run(app.db, `INSERT INTO upload_votes (file_id, user_id, approve, reason_type, reason, flags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (file_id, user_id) DO UPDATE SET approve = excluded.approve, reason_type = excluded.reason_type, reason = excluded.reason, flags = excluded.flags, updated_at = excluded.updated_at`,
+      f.id, u.id, b.approve, reasonType, reason, flags.length ? JSON.stringify(flags) : null, t, t);
     return c.json(await app.lock.run(() => settleByVote(app, up.id, f.id)));
   });
 
@@ -313,7 +348,7 @@ export function uploadRoutes(): Hono<Env> {
     if (f.status !== 'rejected') fail(409, '반려된 파일만 되살릴 수 있습니다.');
     // 다시 대기로: 표는 지우고 처음부터 다시 투표(스냅샷 · 기한은 제출 기준 그대로)
     tx(app.db, () => {
-      run(app.db, "UPDATE upload_files SET status = 'pending', reject_reason = NULL, decided_by = NULL WHERE id = ?", f.id);
+      run(app.db, "UPDATE upload_files SET status = 'pending', reject_reason = NULL, reject_flags = NULL, decided_by = NULL WHERE id = ?", f.id);
       run(app.db, 'DELETE FROM upload_votes WHERE file_id = ?', f.id);
       run(app.db, "UPDATE uploads SET status = 'pending', decided_at = NULL WHERE id = ?", up.id);
     });
@@ -349,7 +384,12 @@ export function uploadRoutes(): Hono<Env> {
     if (up.status !== 'pending') fail(409, '대기 중인 제출이 아닙니다.');
     const b = await body(c);
     if (!Array.isArray(b.files) || !b.files.length) fail(400, 'files 가 필요합니다.');
-    const decisions = (b.files as { id: unknown; approve: unknown; reason?: unknown }[]).map((d) => ({ id: int(d.id, 'files.id'), approve: !!d.approve, reason: typeof d.reason === 'string' ? d.reason.trim() : '' }));
+    const decisions = (b.files as { id: unknown; approve: unknown; reason?: unknown; flags?: unknown }[]).map((d) => {
+      const flags = d.approve ? [] : cleanFlags(d.flags);
+      const text = typeof d.reason === 'string' ? d.reason.trim() : '';
+      // 표시한 문항만 있고 사유 글이 없으면 '부적절 N문항'으로
+      return { id: int(d.id, 'files.id'), approve: !!d.approve, flags, reason: (text || (flags.length ? `부적절 문항 ${flags.length}개` : '')).slice(0, 2000) };
+    });
     const rows = new Map(all<FileRow>(app.db, "SELECT * FROM upload_files WHERE upload_id = ? AND status = 'pending'", up.id).map((f) => [f.id, f]));
     for (const d of decisions) {
       if (!rows.has(d.id)) fail(400, `대기 중인 파일이 아닙니다: ${d.id}`);
@@ -371,7 +411,7 @@ export function uploadRoutes(): Hono<Env> {
     tx(app.db, () => {
       for (const d of decisions) {
         if (d.approve) { if (committed && result.paths?.has(d.id)) run(app.db, "UPDATE upload_files SET status = 'approved', target_path = ?, decided_by = ? WHERE id = ? AND status = 'pending'", result.paths.get(d.id)!, admin.nickname, d.id); }
-        else run(app.db, "UPDATE upload_files SET status = 'rejected', reject_reason = ?, decided_by = ? WHERE id = ? AND status = 'pending'", d.reason, admin.nickname, d.id);
+        else run(app.db, "UPDATE upload_files SET status = 'rejected', reject_reason = ?, reject_flags = ?, decided_by = ? WHERE id = ? AND status = 'pending'", d.reason, d.flags.length ? JSON.stringify(d.flags) : null, admin.nickname, d.id);
       }
       settleUpload(app, up.id, committed ? result.commitSha ?? null : null);
     });

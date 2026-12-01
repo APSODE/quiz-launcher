@@ -1,6 +1,6 @@
 // 관리자: 업로드 승인 · 신고 · 별칭 후보 · 시험 범위 · 초대 링크 · 계정 · 콘텐츠
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Difficulty, Exam, ExamScope, ExamScopeInput, ReportView, RulesSaveResult, ScopePreview, ScopeSaveResult, SetDetail, UploadView } from '@quiz/core';
+import type { Difficulty, Exam, ExamScope, ExamScopeInput, ItemFlag, ReportView, RulesSaveResult, ScopePreview, ScopeSaveResult, SetDetail, UploadView } from '@quiz/core';
 import { DEFAULT_DIFFICULTY_MIX, DIFFICULTIES, EXAMS, validateExamScope } from '@quiz/core';
 import { api, ApiError } from '../../api.ts';
 import { me, toast, loadManifest, manifest } from '../../state.ts';
@@ -8,6 +8,7 @@ import { route, qs, navigate } from '../../lib/router.ts';
 import { fmtDate, unitSort } from '../../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync, Pill, absUrl, copyText } from '../../components/common.tsx';
 import { Player } from '../../components/Player.tsx';
+import { FlagList, clearFlags, flagKey, loadFlags, saveFlags } from '../../components/Flags.tsx';
 import { CheckResultView, statusPill } from '../Social.tsx';
 import { VoteProgress } from '../Review.tsx';
 
@@ -134,8 +135,9 @@ function Attention({ onOpen }: { onOpen: (id: number) => void }) {
 
 function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const r = useAsync(() => api.admin.upload(id), [id]);
-  const [dec, setDec] = useState<Record<number, { approve: boolean | null; reason: string }>>({});
-  const [preview, setPreview] = useState<SetDetail | null>(null);
+  type Dec = { approve: boolean | null; reason: string; flags: ItemFlag[] };
+  const [dec, setDec] = useState<Record<number, Dec>>({});
+  const [preview, setPreview] = useState<{ d: SetDetail; fid: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; commitSha?: string; hookOutput?: string; error?: string } | null>(null);
   // 반영(커밋 · push)은 서버 백그라운드 작업 — 끝날 때까지 상태를 물어본다(프록시 100초 제한 회피). 화면을 다시 열어도 진행 중이면 이어서 기다린다
@@ -153,22 +155,33 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
     }
   };
   useEffect(() => { api.admin.decideStatus(id).then((st) => { if (st.running) void waitDecide(); }).catch(() => {}); }, [id]);
-  if (preview) return <Player key={preview.path} title={'[미리보기] ' + preview.title} subtitle={preview.subject} items={preview.items.map((it) => ({ ...it, setPath: preview.path }))} session={null} backLabel="제출로 돌아가기" onBack={() => setPreview(null)} />;
+  // 표시 목록은 이 브라우저(localStorage)에 남아 있다 → 고른 결정이 없으면 그걸 보여 준다
+  const setD = (fid: number, v: Partial<Dec>) => setDec((cur) => ({ ...cur, [fid]: { approve: null, reason: '', flags: loadFlags(flagKey(fid)), ...(cur[fid] as Dec | undefined), ...v } }));
+  const flagsOf = (fid: number) => dec[fid]?.flags ?? loadFlags(flagKey(fid));
+  if (preview) {
+    const { d, fid } = preview;
+    const pendingFile = r.data?.files.find((x) => x.id === fid)?.status === 'pending';
+    return <Player key={d.path} title={'[미리보기] ' + d.title} subtitle={d.subject} items={d.items.map((it) => ({ ...it, setPath: d.path }))} session={null} backLabel="제출로 돌아가기" onBack={() => setPreview(null)}
+      flagging={pendingFile ? { storageKey: flagKey(fid), rejectLabel: '이 표시로 반려 준비', onReject: (flags) => { setD(fid, { approve: false, flags }); setPreview(null); } } : undefined} />;
+  }
   if (r.loading) return <Spinner />;
   if (r.error || !r.data) return <ErrorBox error={r.error || '없음'} onRetry={r.reload} />;
   const u: UploadView = r.data;
   const pending = u.files.filter((f) => f.status === 'pending');
-  const ready = pending.length > 0 && pending.every((f) => dec[f.id]?.approve != null && (dec[f.id].approve || dec[f.id].reason.trim()));
-  const setD = (fid: number, v: Partial<{ approve: boolean | null; reason: string }>) => setDec({ ...dec, [fid]: { ...{ approve: null, reason: '' }, ...dec[fid], ...v } });
-  const setAll = (approve: boolean) => setDec(Object.fromEntries(pending.map((f) => [f.id, { reason: dec[f.id]?.reason ?? '', approve }])));
+  const ready = pending.length > 0 && pending.every((f) => dec[f.id]?.approve != null && (dec[f.id].approve || dec[f.id].reason.trim() || dec[f.id].flags.length));
+  const setAll = (approve: boolean) => setDec(Object.fromEntries(pending.map((f) => [f.id, { reason: dec[f.id]?.reason ?? '', flags: flagsOf(f.id), approve }])));
+  const removeFlag = (fid: number, itemId: string) => { const n = flagsOf(fid).filter((x) => x.itemId !== itemId); saveFlags(flagKey(fid), n); setD(fid, { flags: n }); };
   const rejectedPending = pending.filter((f) => dec[f.id]?.approve === false);
   const setAllReason = (reason: string) => setDec({ ...dec, ...Object.fromEntries(rejectedPending.map((f) => [f.id, { ...dec[f.id], reason }])) });
-  const openPreview = async (fid: number) => { try { setPreview(await api.admin.preview(id, fid)); } catch (e) { toast((e as Error).message, 'err'); } };
+  const openPreview = async (fid: number) => { try { setPreview({ d: await api.admin.preview(id, fid), fid }); } catch (e) { toast((e as Error).message, 'err'); } };
   const revive = async (fid: number) => { try { await api.admin.revive(id, fid); toast('다시 대기로 돌렸습니다(표 초기화).', 'ok'); r.reload(); } catch (e) { toast((e as Error).message, 'err'); } };
   const decide = async () => {
+    const flaggedApprove = pending.filter((f) => dec[f.id].approve && flagsOf(f.id).length);
+    if (flaggedApprove.length && !confirm(`부적절 표시가 있는 세트 ${flaggedApprove.length}개를 승인합니다. 계속할까요?`)) return;
     setBusy(true); setResult(null);
     try {
-      const res = await api.admin.decide(id, pending.map((f) => ({ id: f.id, approve: !!dec[f.id].approve, reason: dec[f.id].approve ? undefined : dec[f.id].reason.trim() })));
+      const res = await api.admin.decide(id, pending.map((f) => ({ id: f.id, approve: !!dec[f.id].approve, reason: dec[f.id].approve ? undefined : dec[f.id].reason.trim(), flags: dec[f.id].approve ? undefined : dec[f.id].flags })));
+      if (res.ok || res.queued) pending.forEach((f) => clearFlags(flagKey(f.id)));
       if (res.queued) { await waitDecide(); return; }
       setResult({ ok: !!res.ok, commitSha: res.commitSha, hookOutput: res.hookOutput, error: res.error }); setBusy(false);
       if (res.ok) toast('처리했습니다.', 'ok');
@@ -199,12 +212,19 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
             {f.status === 'pending' ? <>
               <button class={'btn sm ' + (dec[f.id]?.approve === true ? 'green' : 'ghost')} onClick={() => setD(f.id, { approve: true })}>승인</button>
               <button class={'btn sm ' + (dec[f.id]?.approve === false ? 'red' : 'ghost')} onClick={() => setD(f.id, { approve: false })}>반려</button>
-              {dec[f.id]?.approve === false && <input class="input" style={{ flex: 1, minWidth: 200, width: 'auto' }} placeholder="반려 사유 (필수)" value={dec[f.id].reason} onInput={(e) => setD(f.id, { reason: (e.target as HTMLInputElement).value })} />}
+              {dec[f.id]?.approve === false && <input class="input" style={{ flex: 1, minWidth: 200, width: 'auto' }} placeholder={dec[f.id].flags.length ? `전체 의견 (선택 — 표시 ${dec[f.id].flags.length}문제가 함께 감)` : '반려 사유 (필수)'} value={dec[f.id].reason} onInput={(e) => setD(f.id, { reason: (e.target as HTMLInputElement).value })} />}
             </> : <>
               {f.rejectReason && <span class="err-text">사유: {f.rejectReason}</span>}
               {f.targetPath && <span class="muted">{f.targetPath}</span>}
             </>}
           </div>
+          {f.status === 'pending' && flagsOf(f.id).length > 0 && (
+            <div class="panel flag-summary" style={{ margin: '-6px 0 16px' }}>
+              <div class="muted"><b>부적절 표시 {flagsOf(f.id).length}문제</b>{dec[f.id]?.approve === false ? ' — 반려 사유에 함께 들어갑니다' : ' — 반려를 고르면 사유에 함께 들어갑니다'}</div>
+              <FlagList flags={flagsOf(f.id)} onRemove={(itemId) => removeFlag(f.id, itemId)} />
+            </div>
+          )}
+          {f.status === 'rejected' && f.rejectFlags.length > 0 && <div style={{ margin: '-6px 0 16px' }}><FlagList flags={f.rejectFlags} /></div>}
         </div>
       ))}
       {pending.length > 0 && <button class="btn" disabled={!ready || busy} onClick={decide}>{busy ? '처리 중 (커밋 · push)…' : '결정 확정 — 승인한 파일을 커밋 하나로 반영'}</button>}

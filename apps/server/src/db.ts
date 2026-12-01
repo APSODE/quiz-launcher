@@ -85,6 +85,12 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     for (const u of db.prepare("SELECT id, user_id, created_at FROM uploads WHERE status = 'pending' AND voter_count IS NULL").all() as { id: number; user_id: number; created_at: number }[])
       db.prepare('UPDATE uploads SET voter_count = ? WHERE id = ?').run(countActiveVoters(db, u.user_id, u.created_at), u.id);
   },
+  // 4: 미리 풀어보기에서 '부적절' 표시한 문항(ItemFlag[] JSON) — 반려 표 · 반려된 파일에 붙는다
+  (db) => {
+    const cols = (t: string) => new Set((db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name));
+    if (!cols('upload_votes').has('flags')) db.exec('ALTER TABLE upload_votes ADD COLUMN flags TEXT');
+    if (!cols('upload_files').has('reject_flags')) db.exec('ALTER TABLE upload_files ADD COLUMN reject_flags TEXT');
+  },
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */
