@@ -55,6 +55,8 @@ body:has(.phead) .topbar, body:has(.pband) .topbar { border-radius: 0; position:
 .navtabs a { color: var(--band-sub); text-decoration: none; font-size: 14px; min-height: 56px; display: flex; align-items: center; border-bottom: 3px solid transparent; white-space: nowrap; }
 .navtabs a:hover { color: var(--band-ink); }
 .navtabs a.on { color: var(--band-ink); font-weight: 700; border-bottom-color: var(--sage); }
+.navtabs a:focus:not(:focus-visible) { outline: none; }
+.navtabs a:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; border-radius: 4px; }
 .topbar .who { font-size: 13px; color: var(--band-ink); font-weight: 700; white-space: nowrap; }
 .topbar .logout { color: var(--band-sub); font-size: 13px; text-decoration: none; margin-left: 12px; white-space: nowrap; }
 .topbar .logout:hover { color: var(--band-ink); }

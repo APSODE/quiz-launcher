@@ -21,7 +21,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-  const isOn = (href: string) => href === '/' ? !['leaderboard', 'upload', 'uploads', 'my', 'settings', 'admin'].includes(segments(path)[0] ?? '') : path.startsWith(href);
+  const isOn = (href: string) => href === '/' ? !['leaderboard', 'upload', 'uploads', 'my', 'settings', 'admin'].includes(segments(path)[0] ?? '') : (path === href || path.startsWith(href + '/'));
   const items: [string, string][] = [
     ['/', '홈'], ['/leaderboard', '리더보드'], ['/upload', '업로드'], ['/uploads/review', '검수 대기'],
     ['/my/uploads', '내 제출'], ['/my/reports', '내 신고'], ['/settings', '설정'],
