@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"1장","title":"1장 네트워크 프로그래밍 개요 OX 20문제","topic":"네트워크 프로그래밍 개요","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42dqrvdp7t","category":"Stateful·Stateless","question":"Stateless 서버는 요청 메시지마다 처리에 필요한 정보를 모두 담으므로 Stateful 서버보다 송수신 데이터 양이 줄어든다.","answer":false,"explanation":"상태 정보를 활용해 송수신 데이터 양을 줄이는 것은 Stateful 서버의 효과이고, Stateless 서버는 필요한 모든 정보가 요청마다 포함되어야 한다 [p.15]","difficulty":"심화","source":"1장 [p.15]"},
+  {"id":"umx42dqrw9nbf","category":"응용 계층 프로그래밍","question":"응용 계층 프로그래밍은 하위 계층의 구체적인 동작을 직접 제어할 수 있다.","answer":false,"explanation":"응용 계층 프로그래밍은 이미 작성된 네트워크 패키지를 활용하므로 하위 계층의 구체적인 동작을 직접 제어할 수 없다 [p.4, p.7]","difficulty":"표준","source":"1장 [p.4, p.7]"},
+  {"id":"umx42dqrx8si1","category":"이상적인 서버","question":"이상적인 서버는 시스템 자원 사용량을 최소화해야 한다.","answer":true,"explanation":"이상적인 서버의 기능은 많은 클라이언트 접속 지원, 빠른 반응·고속 전송, 시스템 자원 사용량 최소화이다 [p.18]","difficulty":"기초","source":"1장 [p.18]"},
+  {"id":"umx42dqryuwri","category":"트랜스포트 계층 프로그래밍","question":"트랜스포트 계층 프로그래밍에서 TCP를 이용하면 흐름제어를 이용할 수 있다.","answer":true,"explanation":"TCP를 이용하면 종점 간 연결설정(연결관리), 흐름제어, 에러제어를 이용할 수 있다 [p.5, p.7]","difficulty":"기초","source":"1장 [p.5, p.7]"},
+  {"id":"umx42dqrz9oq6","category":"디바이스 드라이버 계층 프로그래밍","question":"디바이스 드라이버 계층 프로그래밍에서는 에러제어를 사용자가 별도로 구현해야 한다.","answer":true,"explanation":"프레임 송수신 기능만 이용하므로 흐름제어, 에러제어, 인터넷 주소 관리 등은 사용자가 별도로 구현해야 한다 [p.6~7]","difficulty":"표준","source":"1장 [p.6~7]"},
+  {"id":"umx42dqs0pzty","category":"트랜스포트 계층 프로그래밍","question":"트랜스포트 계층 프로그래밍에서 UDP를 이용하면 종점 간 연결설정과 흐름제어를 이용할 수 있다.","answer":false,"explanation":"연결설정(연결관리)·흐름제어·에러제어를 이용할 수 있는 것은 TCP를 이용할 때이며, UDP는 연결 없이 통신하는 비연결 기반이다 [p.5, p.7, p.11]","difficulty":"표준","source":"1장 [p.5, p.7]"},
+  {"id":"umx42dqs1b756","category":"서버 구현","question":"서버는 인증, 정보 보호, 동시 서비스, 안정성이 요구되므로 일반적으로 클라이언트보다 구현이 복잡하다.","answer":true,"explanation":"서버는 이러한 요구 사항 때문에 일반적으로 클라이언트보다 구현이 복잡하다 [p.9]","difficulty":"기초","source":"1장 [p.9]"},
+  {"id":"umx42dqs2kseb","category":"연결형 서버","question":"연결형 서버는 데이터의 전송 순서를 보장한다.","answer":true,"explanation":"연결형 서버는 신뢰성이 있고 전송 순서를 보장하며, 비연결형 서버는 전송 순서를 보장하지 못한다 [p.11]","difficulty":"기초","source":"1장 [p.11]"},
+  {"id":"umx42dqs39ywz","category":"비연결형 서버","question":"비연결형 서버는 손실된 데이터를 재전송해 주므로 패킷을 직접 관리할 필요가 없다.","answer":false,"explanation":"비연결형 서버는 수신 여부를 확인하지 않으므로 패킷을 직접 관리해야 한다 [p.11]","difficulty":"심화","source":"1장 [p.11]"},
+  {"id":"umx42dqs40pkn","category":"비연결형 서버","question":"비연결형 서버는 1:n 통신(방송, 멀티캐스트)에 사용할 수 있다.","answer":true,"explanation":"비연결형 서버는 1:1뿐 아니라 1:n(방송, 멀티캐스트용) 통신이 가능하고, 연결형 서버는 1:1(유니캐스트용)이다 [p.11]","difficulty":"기초","source":"1장 [p.11]"},
+  {"id":"umx42dqs5ahxn","category":"데이터 경계","question":"UDP는 데이터 경계를 구분하지 않는다.","answer":false,"explanation":"데이터 경계를 구분하지 않는 것은 TCP이며, UDP는 데이터 경계를 구분한다 [p.11, p.13]","difficulty":"표준","source":"1장 [p.11, p.13]"},
+  {"id":"umx42dqs65ycy","category":"데이터 경계","question":"응용 프로그램이 Data 1~Data 4를 전송하면 TCP는 각 데이터의 경계를 유지하여 전달한다.","answer":false,"explanation":"TCP는 경계 없이 연속된 데이터로 처리하고, 각 데이터의 경계를 유지해 전달하는 것은 UDP이다 [p.13]","difficulty":"표준","source":"1장 [p.13]"},
+  {"id":"umx42dqs7psl7","category":"TCP·UDP 응용","question":"스트리밍 서비스는 데이터 손실을 허용하지 않으므로 전송 계층으로 TCP를 사용한다.","answer":false,"explanation":"스트리밍 서비스는 데이터 손실을 허용하고 지연을 허용하지 않으므로 UDP를 사용한다 [p.14]","difficulty":"표준","source":"1장 [p.14]"},
+  {"id":"umx42dqs8tpzs","category":"TCP·UDP 응용","question":"인터넷 전화는 지연을 허용하지 않는 서비스이다.","answer":true,"explanation":"인터넷 전화는 데이터 손실은 허용하지만 지연은 허용하지 않는다 [p.14]","difficulty":"기초","source":"1장 [p.14]"},
+  {"id":"umx42dqs9ttd0","category":"Stateful 서버","question":"Stateful 서버는 같은 요청이라도 서버의 상태에 따라 응답이 달라질 수 있다.","answer":true,"explanation":"Stateful 서버는 클라이언트의 과거 동작 결과인 상태 정보를 사용하므로 같은 요청에도 응답이 달라질 수 있다 [p.15]","difficulty":"표준","source":"1장 [p.15]"},
+  {"id":"umx42dqsa8kin","category":"Stateful 서버","question":"Stateful 서버는 상태 정보를 유지하므로 틀린 상태 정보를 사용할 가능성이 없다.","answer":false,"explanation":"틀린 상태 정보를 사용할 가능성이 없어 안정적으로 동작하는 것은 상태 정보를 유지하지 않는 Stateless 서버의 장점이다 [p.15]","difficulty":"표준","source":"1장 [p.15]"},
+  {"id":"umx42dqsbqsf6","category":"Stateless 서버","question":"Stateless 서버는 클라이언트의 상태 정보를 유지하지 않는다.","answer":true,"explanation":"Stateless 서버는 상태 정보를 유지하지 않고 새로 도착한 독립적인 요청 정보만으로 서비스를 제공한다 [p.15]","difficulty":"기초","source":"1장 [p.15]"},
+  {"id":"umx42dqsc4442","category":"Iterative 서버","question":"Iterative 서버는 각 서비스의 처리 시간이 길거나 불규칙할 때 적합하다.","answer":false,"explanation":"Iterative 서버는 처리 시간이 짧을 때 적합하며, 처리 시간이 길거나 불규칙할 때는 Concurrent 서버가 필요하다 [p.16~17]","difficulty":"표준","source":"1장 [p.16~17]"},
+  {"id":"umx42dqsd2nhm","category":"Iterative·Concurrent","question":"Concurrent 서버는 Iterative 서버보다 구현이 비교적 단순하다.","answer":false,"explanation":"구현이 비교적 단순한 것은 Iterative 서버이고, Concurrent 서버는 다중처리 기능이 필요해 구현이 다소 복잡하다 [p.16~17]","difficulty":"표준","source":"1장 [p.16~17]"},
+  {"id":"umx42dqsemi4o","category":"3 Tiered 구조","question":"3 Tiered 구조에서 클라이언트는 Presentation 계층에 해당한다.","answer":true,"explanation":"3 Tiered 구조는 클라이언트(Presentation), 응용 서버(Processing), DB 서버(Data)로 구성된다 [p.19]","difficulty":"기초","source":"1장 [p.19]"},
+];

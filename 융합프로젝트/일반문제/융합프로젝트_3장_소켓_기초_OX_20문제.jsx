@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"3장","title":"3장 소켓 기초 OX 20문제","topic":"소켓 기초","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42dvejohwh","category":"소켓 개념","question":"소켓은 응용 계층과 트랜스포트 계층(TCP, UDP) 사이의 인터페이스이다.","answer":true,"explanation":"소켓은 응용 계층과 트랜스포트 계층(TCP, UDP) 간의 인터페이스이다. [p.3]","difficulty":"기초","source":"3장 [p.3]"},
+  {"id":"umx42dveki264","category":"소켓 구조","question":"시스템 구조상 TCP/UDP와 IP는 커널 공간(kernel space)에 위치한다.","answer":true,"explanation":"응용 프로그램은 사용자 공간에, TCP/UDP와 IP는 커널 공간에 있고 소켓 인터페이스가 그 사이를 연결한다. [p.3]","difficulty":"기초","source":"3장 [p.3]"},
+  {"id":"umx42dvelqlo2","category":"포트 번호","question":"같은 포트 번호는 TCP와 UDP가 동시에 사용할 수 없다.","answer":false,"explanation":"TCP와 UDP는 같은 포트 번호(예: TCP 71번과 UDP 71번)를 동시에 사용할 수 있다. [p.11~12]","difficulty":"표준","source":"3장 [p.11~12]"},
+  {"id":"umx42dvemd3sl","category":"소켓 생성","question":"소켓 생성 시 클라이언트 프로그램은 일반적으로 운영체제가 포트 번호를 임의로 할당한다.","answer":true,"explanation":"클라이언트는 보통 운영체제가 포트 번호를 임의로 할당하고, 서버는 사전에 설정된 포트 번호를 사용한다. [p.7]","difficulty":"기초","source":"3장 [p.7]"},
+  {"id":"umx42dven8vjn","category":"소켓 생성","question":"응용프로그램이 소켓 API로 새 소켓을 생성하면 전송 계층(TCP/UDP)에는 소켓 구분용으로 소켓 객체가 할당된다.","answer":false,"explanation":"소켓 객체는 응용프로그램에 반환되고, 전송 계층(TCP/UDP)에는 소켓 구분용 포트 번호가 할당된다. [p.7~8]","difficulty":"심화","source":"3장 [p.7~8]"},
+  {"id":"umx42dveosm75","category":"IP 주소","question":"IPv4 주소는 32비트로 구성된다.","answer":true,"explanation":"IP 주소는 IPv4가 32비트, IPv6가 128비트이다. [p.12, p.14]","difficulty":"기초","source":"3장 [p.12, p.14]"},
+  {"id":"umx42dvep5pz6","category":"포트 범위","question":"FTP·Mail·HTTP 같은 주요 서비스의 포트 번호는 1024~49151 범위에 속한다.","answer":false,"explanation":"주요 서비스(FTP 21·22, Mail 25, HTTP 80)는 0~1023 범위의 잘 알려진 포트에 할당된다. [p.13]","difficulty":"표준","source":"3장 [p.13]"},
+  {"id":"umx42dveq9b36","category":"IP 주소와 포트","question":"IP 주소는 호스트 안에서 데이터를 최종적으로 전달할 프로세스(소켓)를 구분하는 데 사용한다.","answer":false,"explanation":"IP 주소는 목적지 호스트를 찾는 데 쓰고, 호스트 내 프로세스(소켓) 구분은 포트 번호의 역할이다. [p.12]","difficulty":"표준","source":"3장 [p.12]"},
+  {"id":"umx42dverjaxp","category":"InetAddress","question":"`InetAddress` 클래스는 IP 주소와 포트 번호를 함께 저장하고 관리한다.","answer":false,"explanation":"`InetAddress`는 호스트 이름과 IP 주소만 관리하며, 포트 번호는 `SocketAddress`가 관리한다. [p.15]","difficulty":"표준","source":"3장 [p.15]"},
+  {"id":"umx42dvesknj0","category":"InetAddress 메서드","question":"`InetAddress.getHostName()`은 IP 주소를 바이트 배열(`byte[]`)로 반환한다.","answer":false,"explanation":"`getHostName()`은 호스트의 도메인 이름을 `String`으로 반환하며, 바이트 배열을 반환하는 것은 `getAddress()`이다. [p.16]","difficulty":"표준","source":"3장 [p.16]"},
+  {"id":"umx42dvet9edk","category":"InetAddress 메서드","question":"`InetAddress.getLocalHost()`는 현재 컴퓨터의 IP를 `InetAddress` 객체로 반환한다.","answer":true,"explanation":"`getLocalHost()`는 현재 컴퓨터의 IP를 `InetAddress` 객체로 반환한다. [p.16~17]","difficulty":"기초","source":"3장 [p.16~17]"},
+  {"id":"umx42dveusadr","category":"바이트 순서","question":"바이트 순서의 차이는 데이터 내부의 비트 배열 순서가 서로 다른 것이다.","answer":false,"explanation":"바이트 순서의 차이는 비트 순서가 아니라 2바이트 이상 데이터에서 바이트의 저장 순서가 다른 것이다. [p.20]","difficulty":"표준","source":"3장 [p.20]"},
+  {"id":"umx42dvev2l1v","category":"네트워크 바이트 순서","question":"네트워크 바이트 순서는 빅 엔디안을 사용한다.","answer":true,"explanation":"포트 번호·IP 주소 등 2바이트 이상 정보를 바이트 단위로 전송하는 네트워크 바이트 순서는 빅 엔디안이다. [p.20]","difficulty":"기초","source":"3장 [p.20]"},
+  {"id":"umx42dvewung0","category":"호스트 바이트 순서","question":"PowerPC 기반 C 프로그램의 호스트 바이트 순서는 네트워크 바이트 순서와 같다.","answer":true,"explanation":"PowerPC는 호스트 바이트 순서로 빅 엔디안을 쓰고, 네트워크 바이트 순서도 빅 엔디안이다. [p.20]","difficulty":"심화","source":"3장 [p.20]"},
+  {"id":"umx42dvexwmfa","category":"바이트 순서","question":"자바의 `byte` 같은 1바이트 데이터도 이종 CPU 간 통신 시 바이트 순서 변환이 필요하다.","answer":false,"explanation":"바이트 순서는 2바이트 이상 데이터에서만 고려하며, C의 `char`나 자바의 `byte` 같은 1바이트 데이터는 고려하지 않아도 된다. [p.23]","difficulty":"표준","source":"3장 [p.23]"},
+  {"id":"umx42dveyguto","category":"자바 바이트 순서","question":"자바 프로그램은 실행되는 CPU의 호스트 바이트 순서에 맞춰 네트워크 전송 전에 바이트 순서를 변환해야 한다.","answer":false,"explanation":"자바는 JVM이 모든 데이터를 빅 엔디안으로 변환해 저장하므로 네트워크 통신 시 별도의 바이트 순서 변경이 필요 없다. [p.23~24]","difficulty":"표준","source":"3장 [p.23~24]"},
+  {"id":"umx42dvezyk40","category":"자료형","question":"자바의 `boolean`형 변수에는 `0`이나 `1`을 대입해 참·거짓을 표현할 수 있다.","answer":false,"explanation":"자바 `boolean`에는 `true`/`false`만 가능하며 `0`이나 `1`을 대입하면 오류가 발생한다. [p.29]","difficulty":"표준","source":"3장 [p.29]"},
+  {"id":"umx42dvf0r4yi","category":"이종 언어 통신","question":"자바와 C/C++ 프로그램이 통신할 때는 자바 객체 스트림 대신 데이터를 기본 유형으로 변환해 통신해야 한다.","answer":true,"explanation":"`ObjectOutputStream` 등의 자바 객체 스트림은 C/C++이 이해할 수 없으므로 기본 유형으로 변환해 통신해야 한다. [p.27]","difficulty":"표준","source":"3장 [p.27]"},
+  {"id":"umx42dvf1w4kf","category":"자료형 길이","question":"자바는 기본 자료형에 플랫폼과 관계없이 고정된 길이를 사용한다.","answer":true,"explanation":"자바는 기본 자료형 길이가 고정이지만 C/C++은 컴파일러·OS·CPU에 따라 길이가 다르다. [p.28]","difficulty":"기초","source":"3장 [p.28]"},
+  {"id":"umx42dvf2ah62","category":"문자열","question":"자바에서 `String.length()` 값과 그 문자열을 변환한 `byte[]`의 `length` 값은 다를 수 있다.","answer":true,"explanation":"자바 `String`은 유니코드를 사용하므로 바이트 배열로 변환하면 길이가 달라질 수 있다. [p.29]","difficulty":"표준","source":"3장 [p.29]"},
+];
