@@ -88,7 +88,9 @@ export const api = {
     attention: () => req<ReviewFileView[]>('GET', '/admin/uploads/attention'),
     revive: (id: number, fileId: number) => req<unknown>('POST', `/admin/uploads/${id}/files/${fileId}/revive`),
     decide: (id: number, files: { id: number; approve: boolean; reason?: string }[]) =>
-      req<{ ok: boolean; commitSha?: string; hookOutput?: string; error?: string }>('POST', `/admin/uploads/${id}/decide`, { files }),
+      req<{ queued?: boolean; ok?: boolean; commitSha?: string; hookOutput?: string; error?: string }>('POST', `/admin/uploads/${id}/decide`, { files }),
+    decideStatus: (id: number) =>
+      req<{ running: boolean; startedAt?: number; result?: { ok: boolean; commitSha?: string; hookOutput?: string; error?: string } }>('GET', `/admin/uploads/${id}/decide-status`),
     reports: (status?: string) => req<ReportView[]>('GET', '/admin/reports' + q({ status })),
     updateReport: (id: number, status: string, note: string) => req<unknown>('PATCH', `/admin/reports/${id}`, { status, note }),
     aliases: () => req<AliasCandidateView[]>('GET', '/admin/aliases'),

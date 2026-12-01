@@ -7,6 +7,7 @@ import { git } from '../src/git.ts';
 import { run } from '../src/db.ts';
 import { buildSubjects } from '../src/content.ts';
 import { readAppVersion } from '../src/context.ts';
+import { setDecideWaitMs } from '../src/uploads.ts';
 
 let t: Awaited<ReturnType<typeof makeTestApp>>;
 beforeAll(async () => { t = await makeTestApp(); }, 60000);
@@ -236,6 +237,26 @@ describe('업로드 → 승인 → 커밋 · push', () => {
     const mine = (await c.get('/uploads/mine')).json;
     expect(mine[0]).toMatchObject({ status: 'done', commitSha: d.json.commitSha });
     expect(mine[0].files[0]).toMatchObject({ status: 'approved', targetPath: target });
+  }, 60000);
+
+  it('반영이 오래 걸리면 queued 로 바로 응답 → decide-status 로 결과 확인 (프록시 100초 제한 대비)', async () => {
+    const c = await memberClient(t, 'leo', '레오');
+    const data = { ...newSubjectUpload, meta: { ...newSubjectUpload.meta, subject: '운영체제', grade: undefined, semester: undefined, exam: '중간고사', title: '백그라운드 반영 테스트' },
+      questions: [{ category: '테스트', question: '백그라운드 반영 테스트용 고유 문장입니다.', answer: true, explanation: 'x' }], terms: [] };
+    const up = await c.raw('POST', '/uploads', uploadForm([{ name: 'bg.json', data }]));
+    expect(up.status).toBe(200);
+    const id = up.json.upload.id, fid = up.json.upload.files[0].id;
+    const admin = await login(t.app);
+    setDecideWaitMs(0);
+    try {
+      const d = await admin.post(`/admin/uploads/${id}/decide`, { files: [{ id: fid, approve: true }] });
+      expect(d.json).toEqual({ queued: true });
+      expect((await admin.post(`/admin/uploads/${id}/decide`, { files: [{ id: fid, approve: true }] })).status).toBe(409); // 반영 중 중복 요청 거부
+      let st = (await admin.get(`/admin/uploads/${id}/decide-status`)).json;
+      for (let i = 0; st.running && i < 300; i++) { await new Promise((ok) => setTimeout(ok, 100)); st = (await admin.get(`/admin/uploads/${id}/decide-status`)).json; }
+      expect(st).toMatchObject({ running: false, result: { ok: true } });
+      expect((await admin.get(`/admin/uploads/${id}`)).json.files[0].status).toBe('approved');
+    } finally { setDecideWaitMs(60_000); }
   }, 60000);
 
   it('훅 실패 시 되돌림 · 대기 유지', async () => {

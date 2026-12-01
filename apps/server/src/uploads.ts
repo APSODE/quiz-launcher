@@ -140,6 +140,12 @@ function settleUpload(app: AppContext, uploadId: number, commitSha: string | nul
   run(app.db, 'UPDATE uploads SET status = ?, decided_at = ?, commit_sha = COALESCE(?, commit_sha) WHERE id = ?', left ? 'pending' : 'done', now(), commitSha, uploadId);
 }
 
+/** 관리자 결정 반영 작업(제출 id → 진행 · 결과). 메모리에만 둔다 — 서버가 재시작되면 사라지지만 결과는 DB(파일 상태 · 커밋)에 남는다 */
+let DECIDE_WAIT_MS = 60_000;
+/** 테스트용: 동기 대기 시간 바꾸기 */
+export const setDecideWaitMs = (ms: number) => { DECIDE_WAIT_MS = ms; };
+const decideJobs = new Map<number, { running: boolean; startedAt: number; result?: DecideResult }>();
+
 const uploadRow = (app: AppContext, id: number) => get<UploadRow>(app.db, 'SELECT * FROM uploads WHERE id = ?', id);
 const fileRow = (app: AppContext, uploadId: number, fileId: number) => get<FileRow>(app.db, 'SELECT * FROM upload_files WHERE id = ? AND upload_id = ?', fileId, uploadId);
 
@@ -337,6 +343,9 @@ export function uploadRoutes(): Hono<Env> {
     // 관리자 결정은 투표 조건과 무관하게 언제든 우선한다(자기 제출 포함). 관리자도 자기 제출에 투표는 못 함
     const uploader = get<{ username: string; nickname: string }>(app.db, 'SELECT username, nickname FROM users WHERE id = ?', up.user_id)!;
     const approved = decisions.filter((d) => d.approve).map((d) => ({ row: rows.get(d.id)!, data: JSON.parse(rows.get(d.id)!.raw_json) as UploadJson }));
+    if (decideJobs.get(up.id)?.running) fail(409, '이 제출은 이미 반영 중입니다. 잠시 뒤 결과를 확인하세요.');
+    // 커밋 · push(훅 검사)가 프록시 응답 제한(Cloudflare 100초)을 넘길 수 있어 백그라운드로 돌리고 바로 응답한다 → 화면은 decide-status 로 결과를 받는다
+    const job = async (): Promise<DecideResult> => {
     let result: DecideResult & { paths?: Map<number, string> } = { ok: true };
     // 잠금 안에서 다시 확인: 그 사이 투표로 결정된 파일은 빼고 커밋
     if (approved.length) result = await app.lock.run(async () => {
@@ -352,7 +361,22 @@ export function uploadRoutes(): Hono<Env> {
       settleUpload(app, up.id, committed ? result.commitSha ?? null : null);
     });
     const { paths: _p, ...out } = result;
-    return c.json(out);
+    return out;
+    };
+    const startedAt = now();
+    decideJobs.set(up.id, { running: true, startedAt });
+    const done = job().then(
+      (result) => { decideJobs.set(up.id, { running: false, startedAt, result }); return result; },
+      (e) => { const result = { ok: false, error: (e as Error).message || String(e) }; decideJobs.set(up.id, { running: false, startedAt, result }); return result; },
+    );
+    // 60초 안에 끝나면 결과를 바로 돌려주고, 넘으면 queued 로 응답(작업은 계속) → 화면이 decide-status 로 기다린다
+    const res = await Promise.race([done, new Promise<null>((ok) => setTimeout(() => ok(null), DECIDE_WAIT_MS).unref?.())]);
+    return c.json(res ?? { queued: true });
+  });
+
+  r.get('/admin/uploads/:id/decide-status', (c) => {
+    requireAdmin(c);
+    return c.json(decideJobs.get(int(c.req.param('id'), 'id')) ?? { running: false });
   });
 
   return r;

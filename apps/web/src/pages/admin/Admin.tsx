@@ -82,6 +82,21 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const [preview, setPreview] = useState<SetDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; commitSha?: string; hookOutput?: string; error?: string } | null>(null);
+  // 반영(커밋 · push)은 서버 백그라운드 작업 — 끝날 때까지 상태를 물어본다(프록시 100초 제한 회피). 화면을 다시 열어도 진행 중이면 이어서 기다린다
+  const waitDecide = async () => {
+    setBusy(true);
+    for (;;) {
+      let st;
+      try { st = await api.admin.decideStatus(id); } catch { await new Promise((ok) => setTimeout(ok, 5000)); continue; }
+      if (!st.running) {
+        setBusy(false);
+        if (st.result) { setResult(st.result); if (st.result.ok) toast('처리했습니다.', 'ok'); void loadManifest(true); r.reload(); }
+        return;
+      }
+      await new Promise((ok) => setTimeout(ok, 3000));
+    }
+  };
+  useEffect(() => { api.admin.decideStatus(id).then((st) => { if (st.running) void waitDecide(); }).catch(() => {}); }, [id]);
   if (preview) return <Player key={preview.path} title={'[미리보기] ' + preview.title} subtitle={preview.subject} items={preview.items.map((it) => ({ ...it, setPath: preview.path }))} session={null} backLabel="제출로 돌아가기" onBack={() => setPreview(null)} />;
   if (r.loading) return <Spinner />;
   if (r.error || !r.data) return <ErrorBox error={r.error || '없음'} onRetry={r.reload} />;
@@ -98,9 +113,11 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
     setBusy(true); setResult(null);
     try {
       const res = await api.admin.decide(id, pending.map((f) => ({ id: f.id, approve: !!dec[f.id].approve, reason: dec[f.id].approve ? undefined : dec[f.id].reason.trim() })));
-      setResult(res);
-      if (res.ok) { toast('처리했습니다.', 'ok'); void loadManifest(true); r.reload(); }
-    } catch (e) { setResult({ ok: false, error: (e as Error).message }); } finally { setBusy(false); }
+      if (res.queued) { await waitDecide(); return; }
+      setResult({ ok: !!res.ok, commitSha: res.commitSha, hookOutput: res.hookOutput, error: res.error }); setBusy(false);
+      if (res.ok) toast('처리했습니다.', 'ok');
+      void loadManifest(true); r.reload();
+    } catch (e) { setResult({ ok: false, error: (e as Error).message }); setBusy(false); }
   };
   return (
     <>
