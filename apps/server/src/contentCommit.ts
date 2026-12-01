@@ -20,7 +20,8 @@ export interface CommitOutcome {
  * prepare 는 pull · reload 뒤(최신 콘텐츠 기준)에 불린다. 쓸 파일과 커밋 메시지를 돌려주거나 { error } 로 중단한다.
  * prepare 안에서 fail() 을 던져도 된다(아직 아무것도 쓰지 않았으므로 되돌릴 것 없음).
  */
-export async function commitContent(app: AppContext, prepare: () => CommitPlan | { error: string }): Promise<CommitOutcome> {
+/** opts.rebaseOnPushFail=false: push 가 밀리면(그 사이 원격에 새 커밋) rebase 해서 다시 밀지 않고 실패로 돌려준다 — 집 PC 작업자용(서버가 대신 반영했을 수 있음) */
+export async function commitContent(app: AppContext, prepare: () => CommitPlan | { error: string }, opts: { rebaseOnPushFail?: boolean } = {}): Promise<CommitOutcome> {
   const dir = app.config.contentDir;
   const id = { name: app.config.gitAuthorName, email: app.config.gitAuthorEmail };
   const remote = await hasRemote(dir);
@@ -58,8 +59,10 @@ export async function commitContent(app: AppContext, prepare: () => CommitPlan |
   if (remote) {
     let push = await git(dir, ['push', 'origin', `HEAD:${app.config.contentBranch}`]);
     if (push.code !== 0) {
-      const pr = await git(dir, ['pull', '--rebase', 'origin', app.config.contentBranch], id);
-      push = pr.code === 0 ? await git(dir, ['push', 'origin', `HEAD:${app.config.contentBranch}`]) : pr;
+      if (opts.rebaseOnPushFail !== false) {
+        const pr = await git(dir, ['pull', '--rebase', 'origin', app.config.contentBranch], id);
+        push = pr.code === 0 ? await git(dir, ['push', 'origin', `HEAD:${app.config.contentBranch}`]) : pr;
+      }
       if (push.code !== 0) {
         app.pullWarning = { at: now(), output: 'push 실패(로컬에는 커밋됨): ' + (push.stdout + push.stderr).trim() };
         app.reloadNow();

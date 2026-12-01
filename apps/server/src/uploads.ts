@@ -13,6 +13,8 @@ import { all, countActiveVoters, get, run, tx } from './db.ts';
 import { requireAdmin, requireUser, type Env } from './auth.ts';
 import { commitContent, readCatalogFile, type ContentWrite } from './contentCommit.ts';
 import { body, fail, int, now } from './util.ts';
+import { commitViaWorker, findFilesCommit } from './commitWorker.ts';
+import { randomUUID } from 'node:crypto';
 
 type Checked = FileCheckResult & { data: UploadJson | null };
 
@@ -78,7 +80,19 @@ export function uploadView(app: AppContext, u: UploadRow): UploadView {
 export interface DecideResult { ok: boolean; commitSha?: string; hookOutput?: string; error?: string }
 
 /** 승인 반영: 최신 콘텐츠로 다시 검사 → 세트 파일 · (새 과목) 과목목록 쓰기 → 커밋 · push (contentCommit.ts). 잠금 안에서 실행 */
-async function commitApproved(app: AppContext, approved: { row: FileRow; data: UploadJson }[], uploader: { username: string; nickname: string }, via = ''): Promise<DecideResult & { paths?: Map<number, string> }> {
+export type ApprovedFile = { row: Pick<FileRow, 'id' | 'original_name' | 'raw_json'>; data: UploadJson };
+export type CommitApprovedResult = DecideResult & { paths?: Map<number, string> };
+
+/** 반영: 작업자(집 PC)가 켜져 있으면 거기서, 아니면 이 서버에서. 잠금 안에서 부를 것 */
+async function commitApprovedRouted(app: AppContext, approved: ApprovedFile[], uploader: { username: string; nickname: string }, via = ''): Promise<CommitApprovedResult> {
+  return (await commitViaWorker(app, approved, uploader, via)) ?? commitApproved(app, approved, uploader, via);
+}
+
+/** 커밋 메시지 끝에 Quiz-Job · Quiz-File 줄을 붙인다(작업자 응답이 끊겨도 원격 커밋으로 결과를 찾고, 같은 파일을 두 번 반영하지 않게) */
+export async function commitApproved(app: AppContext, approved: ApprovedFile[], uploader: { username: string; nickname: string }, via = '', jobId: string = randomUUID(), opts: { rebaseOnPushFail?: boolean } = {}): Promise<CommitApprovedResult> {
+  // 이미 반영된 파일이면(작업자 응답이 끊긴 뒤 다시 누름 등) 다시 커밋하지 않고 그 커밋을 쓴다
+  const prior = await findFilesCommit(app, approved.map((a) => a.row.id));
+  if (prior) return prior;
   const dir = app.config.contentDir;
   const paths = new Map<number, string>();
   const r = await commitContent(app, () => {
@@ -113,8 +127,9 @@ async function commitApproved(app: AppContext, approved: { row: FileRow; data: U
     }
     if (catChanged) writes.push({ path: '과목목록.json', content: formatCatalog(catalog) });
     const titles = approved.map((a) => `${a.data.meta.subject} ${a.data.meta.title}`);
-    return { writes, message: `업로드: ${uploader.nickname} — ${titles[0]}${titles.length > 1 ? ` 외 ${titles.length - 1}개` : ''}${via ? ` (${via} 승인)` : ''}` };
-  });
+    const trailer = `\n\nQuiz-Job: ${jobId}\n` + approved.map((a) => `Quiz-File: ${a.row.id} ${paths.get(a.row.id)}`).join('\n');
+    return { writes, message: `업로드: ${uploader.nickname} — ${titles[0]}${titles.length > 1 ? ` 외 ${titles.length - 1}개` : ''}${via ? ` (${via} 승인)` : ''}` + trailer };
+  }, opts);
   const { committed, ...out } = r;
   return committed ? { ...out, paths } : out;
 }
@@ -181,7 +196,7 @@ async function settleByVote(app: AppContext, uploadId: number, fileId: number): 
   if (up.status !== 'pending' || f.status !== 'pending') return { vote: v, decided: null };
   if (majority(v.approve, up.voter_count)) {
     const uploader = get<{ username: string; nickname: string }>(app.db, 'SELECT username, nickname FROM users WHERE id = ?', up.user_id)!;
-    const r = await commitApproved(app, [{ row: f, data: JSON.parse(f.raw_json) as UploadJson }], uploader, VOTE_DECIDER);
+    const r = await commitApprovedRouted(app, [{ row: f, data: JSON.parse(f.raw_json) as UploadJson }], uploader, VOTE_DECIDER);
     const committed = r.ok || (!!r.commitSha && !!r.paths);
     if (committed) tx(app.db, () => {
       run(app.db, "UPDATE upload_files SET status = 'approved', target_path = ?, decided_by = ? WHERE id = ? AND status = 'pending'", r.paths?.get(f.id) ?? null, VOTE_DECIDER, f.id);
@@ -350,7 +365,7 @@ export function uploadRoutes(): Hono<Env> {
     // 잠금 안에서 다시 확인: 그 사이 투표로 결정된 파일은 빼고 커밋
     if (approved.length) result = await app.lock.run(async () => {
       const still = approved.filter((a) => get(app.db, "SELECT 1 FROM upload_files WHERE id = ? AND status = 'pending'", a.row.id));
-      return still.length ? commitApproved(app, still, uploader) : { ok: true };
+      return still.length ? commitApprovedRouted(app, still, uploader) : { ok: true };
     });
     const committed = result.ok || (!!result.commitSha && !!result.paths);
     tx(app.db, () => {

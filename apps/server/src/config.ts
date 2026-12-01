@@ -18,6 +18,9 @@ export interface Config {
   uploadMaxFiles: number;
   uploadDailyLimit: number;
   trustProxy: TrustProxy;          // TRUST_PROXY: private(기본) | none | N — security.ts clientIp
+  /** 반영 작업자(집 PC, commitWorker.ts). 비우면 늘 이 서버에서 반영 */
+  commitWorkerUrl: string;
+  commitWorkerToken: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -36,5 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     uploadMaxFiles: Number(env.UPLOAD_MAX_FILES || 20),
     uploadDailyLimit: Number(env.UPLOAD_DAILY_LIMIT || 10),
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    commitWorkerUrl: (env.COMMIT_WORKER_URL || '').replace(/\/$/, ''),
+    commitWorkerToken: env.COMMIT_WORKER_TOKEN || '',
   };
 }
