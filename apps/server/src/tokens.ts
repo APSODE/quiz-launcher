@@ -11,14 +11,19 @@ import { body, fail, now, randomToken, sha256, str } from './util.ts';
 
 const DAY = 86400000;
 export const TOKEN_MAX_DAYS = 90;
+export const ADMIN_TOKEN_MAX_DAYS = 30;   // 관리자 토큰은 시험 범위 · 출제 규칙을 저장(커밋)할 수 있어 더 짧게
 export const TOKEN_MAX_ACTIVE = 5;
 const PREFIX = 'qt_';
 const TOUCH_MS = 3600000;   // 마지막 사용 시각은 한 시간에 한 번만 갱신
 
-/** scope 별로 토큰이 부를 수 있는 'METHOD 경로'. 관리자 scope 는 관리자 도구 단계에서 채운다 */
+/** scope 별로 토큰이 부를 수 있는 'METHOD 경로'. admin = 출제용 + 관리자 출제 도구(scope-feedback · quality-feedback) 용.
+ *  관리자 API 는 각 라우트의 requireAdmin 이 다시 검사한다(토큰 주인이 관리자가 아니게 되면 403) */
+const QUIZ_ROUTES = ['GET /api/auth/me', 'GET /api/rules', 'GET /api/content/manifest', 'POST /api/uploads/check'];
 const TOKEN_ROUTES: Record<ApiTokenScope, Set<string>> = {
-  quiz: new Set(['GET /api/auth/me', 'GET /api/rules', 'GET /api/content/manifest', 'POST /api/uploads/check']),
-  admin: new Set(),
+  quiz: new Set(QUIZ_ROUTES),
+  admin: new Set([...QUIZ_ROUTES,
+    'GET /api/admin/feedback', 'GET /api/admin/scope', 'POST /api/admin/scope/preview', 'PUT /api/admin/scope',
+    'GET /api/admin/rules', 'PUT /api/admin/rules']),
 };
 
 interface TokenRow { id: number; user_id: number; name: string; token_hash: string; hint: string; scope: ApiTokenScope; created_at: number; expires_at: number; last_used_at: number | null }
@@ -77,10 +82,12 @@ export function tokenRoutes(): Hono<Env> {
     const app = c.get('app');
     const b = await body(c);
     const name = str(b.name, '토큰 이름', { min: 1, max: 40 });
-    const days = b.expiresInDays == null ? TOKEN_MAX_DAYS : b.expiresInDays;
-    if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > TOKEN_MAX_DAYS) fail(400, `만료일은 1~${TOKEN_MAX_DAYS}일 사이 정수로 지정하세요.`);
     const scope = (b.scope ?? 'quiz') as ApiTokenScope;
-    if (scope !== 'quiz') fail(400, '지금은 출제용(quiz) 토큰만 발급할 수 있습니다.');
+    if (scope !== 'quiz' && scope !== 'admin') fail(400, 'scope 는 quiz · admin 중 하나입니다.');
+    if (scope === 'admin' && u.role !== 'admin') fail(403, '관리자 토큰은 관리자만 발급할 수 있습니다.');
+    const max = scope === 'admin' ? ADMIN_TOKEN_MAX_DAYS : TOKEN_MAX_DAYS;
+    const days = b.expiresInDays == null ? max : b.expiresInDays;
+    if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > max) fail(400, `만료일은 1~${max}일 사이 정수로 지정하세요.`);
     const t = now();
     const active = get<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM api_tokens WHERE user_id = ? AND expires_at > ?', u.id, t)!.n;
     if (active >= TOKEN_MAX_ACTIVE) fail(409, `유효한 토큰은 최대 ${TOKEN_MAX_ACTIVE}개입니다. 안 쓰는 토큰을 먼저 폐기하세요.`);

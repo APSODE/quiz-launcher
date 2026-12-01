@@ -47,7 +47,7 @@ export const api = {
   updateMe: (b: { nickname?: string; password?: string; currentPassword?: string }) => req<Me>('PATCH', '/me', b),
   /** 개인 API 토큰 (출제 도구용) */
   tokens: () => req<ApiTokenView[]>('GET', '/me/tokens'),
-  createToken: (name: string, expiresInDays: number) => req<ApiTokenCreated>('POST', '/me/tokens', { name, expiresInDays }),
+  createToken: (name: string, expiresInDays: number, scope: 'quiz' | 'admin' = 'quiz') => req<ApiTokenCreated>('POST', '/me/tokens', { name, expiresInDays, scope }),
   deleteToken: (id: number) => req<unknown>('DELETE', `/me/tokens/${id}`),
   // 콘텐츠
   manifest: () => req<Manifest>('GET', '/content/manifest'),

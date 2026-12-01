@@ -1,6 +1,6 @@
 # 설계: 출제 도구용 API 토큰 + 오프라인 대비 양식 보관
 
-상태: **1 · 2단계 코드 완료(로컬 테스트), 배포 전** · 3단계(관리자 도구) 남음 (2026-12-01)
+상태: 1 · 2단계 라이브(4a61b2a) · **3단계(관리자 도구) 코드 완료(로컬 테스트), 배포 전** (2026-12-01)
 관련: 출제 도구 묶음 `~/Desktop/agentic-study/quiz-tools-bundle` — 레포 clone · SSH 대신 API로 출제 정보를 받기 위함
 
 ## 1. 요구사항 (사용자 확정)
@@ -59,9 +59,18 @@
 - 오프라인 결과를 업로드 JSON META 에 넣는 것(3절 초안)은 하지 않음 — 모르는 필드는 업로드 오류. 대신 출력 · 규칙 md 머리말에 '로컬 저장본' 경고 줄.
 - quality-feedback 승인 대기(quality-pending.json)는 API 모드에서 합치지 않음(경고) → 3단계에서 관리자 API 저장으로 대체.
 
+## 4-2. 3단계(관리자 도구)에서 정한 것 (2026-12-01)
+
+- 관리자 토큰 = `scope: 'admin'`. **관리자 계정만** 발급, 만료 **1~30일**(출제용 90일보다 짧게 — 범위 · 규칙을 저장 · 커밋할 수 있어서). 웹 설정 화면에서 관리자에게만 '토큰 종류' 선택이 보인다. 목록에 '관리자' 표시.
+- 관리자 토큰 허용 API = 출제용 4개 + `GET /admin/feedback` · `GET /admin/scope` · `POST /admin/scope/preview` · `PUT /admin/scope` · `GET /admin/rules` · `PUT /admin/rules`. 각 라우트의 `requireAdmin` 이 다시 검사 → 토큰 주인이 관리자가 아니게 되면 403. 그 밖의 관리자 API(신고 처리 · 사용자 · 업로드 결정 등)는 토큰으로 안 됨.
+- 새 API(`apps/server/src/feedback.ts`): `GET /admin/feedback` = 확정(resolved) 신고 전부(신고 당시 setPath 의 세트 META · 질문 글이 같은 문항의 분류 · 상태 '세트 없음/문항 바뀜' — 예전 SSH 도구와 같은 판정) + 반려 파일(표시 문항의 원문 질문 · 보기 · 정답 · 해설). `GET /admin/scope?subject&exam` = 과목목록 항목 · 지금 범위(rev) · 그 시험 세트 단원 · 전역 출제 규칙.
+- 묶음: scope-feedback · quality-feedback 이 SSH · git · 레포 · node 없이 관리자 토큰만 쓴다(`QUIZ_ADMIN_TOKEN` → config.json `admin_token`, `quiz-api setup --admin`). 영향 계산은 서버 미리보기 API(서버 콘텐츠 기준). **승인하면 서버에 바로 저장**(rev 비교, 409 면 기록 안 하고 끝) → 붙여넣기 · 승인 대기 · origin 확인 흐름은 없앰(`--print` + `--mark-only` 로 수동 가능). quality-feedback 은 저장 실패 시에만 quality-pending.json 에 넣고 `pending` 이 재시도. 예전 대기(scope_feedback_pending)는 서버 범위와 대조해 정리만. node 보조 `scope-feedback.ts` 삭제, `QUIZ_SERVER_SSH` · `QUIZ_SERVER_CMD` · `*_LOCAL_DB` 삭제. quiz-prep 은 관리자 토큰이 없으면 ⓪ · ⓪' 을 조용히 건너뜀.
+- 묶음 기본 서버 주소 `quizapi.DEFAULT_URL = https://quiz.apsode.co.kr` (사용자 승인 — 주소 입력 불필요).
+- 함께 고친 기존 버그: `tools/check.js`(콘텐츠 pre-commit 검사)가 출제규칙.json · 시험 범위의 `pitfalls` 를 '모르는 필드'로 거부 → 관리자 화면에서 '자주 지적된 실수'를 저장해도 커밋이 막혔다. core(rules.ts · scope.ts)와 같게 허용.
+
 ## 5. 작업 순서 (사용자가 시작하라고 하면)
 
 1. ✅(코드 · 테스트, 배포 전) **서버** (`apps/server`): 개인 API 토큰 테이블(해시 저장) · 발급(만료 ≤ 90일 사용자 지정) · 폐기 · 목록 API, `Authorization: Bearer` 인증(출제 읽기 + 업로드 검사만), 웹 '내 설정' 화면, 양식 응답(`/api/rules`, manifest 범위)에 **ETag · If-None-Match → 304**. 로컬 테스트 후 배포는 사용자 승인(`push-image.sh`).
 2. ✅(코드 · 로컬 서버로 끝까지 확인) **묶음** (`quiz-tools-bundle`): API 클라이언트 모듈(토큰 · 주소 = `QUIZ_API_TOKEN` · `QUIZ_API_URL` → `~/.config/quiz-tools/config.json`), 양식 캐시(과목 × 시험마다 current · previous, ETag 대조, 오프라인이면 current + 경고, `--use-previous`), quiz-rules-md · quiz-upload-check · 범위 읽기를 API 우선으로(레포가 있으면 예비로 로컬). 오프라인이면 업로드 검사는 건너뛰고 경고.
-3. **관리자 도구**: scope-feedback · quality-feedback 의 SSH → 관리자 토큰 + `/api/admin/*`(반려 목록 API 없으면 추가). 끝나면 묶음에서 `QUIZ_SERVER_SSH` · DB 경로 언급 삭제.
+3. ✅(코드 · 로컬 서버로 끝까지 확인, 배포 전) **관리자 도구**: scope-feedback · quality-feedback 의 SSH → 관리자 토큰 + `/api/admin/*`(반려 목록 API 없으면 추가). 끝나면 묶음에서 `QUIZ_SERVER_SSH` · DB 경로 언급 삭제.
 4. 당신 PC에 묶음을 다시 설치해 원본(`~/.local`)과 하나로 맞출지 결정.
