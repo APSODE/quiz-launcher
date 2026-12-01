@@ -1,0 +1,20 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 Chapter 4 Network Layer OX 15문제 (세트 2)","topic":"Chapter 4 Network Layer","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42stt635rj","category":"IPv4 주소 부족","question":"수업에서 제시한 IPv4 주소 부족 대책 3가지는 NAT, DHCP, IPv6이다.","answer":true,"explanation":"IPv4 주소 부족 대책은 NAT, DHCP, IPv6 세 가지로 제시된다. [NAT p.4]","difficulty":"기초","source":"4장 [NAT p.4]"},
+  {"id":"umx42stt7h9cj","category":"사설주소","question":"192.168.0.0/16은 Class C 사설주소 대역이다.","answer":true,"explanation":"사설주소 대역은 Class A 10.0.0.0/8, Class B 172.16.0.0/12, Class C 192.168.0.0/16이다. [NAT p.7]","difficulty":"기초","source":"4장 [NAT p.7]"},
+  {"id":"umx42stt8973e","category":"사설주소","question":"사설 IP 주소만 가진 호스트는 주소 변환 없이 인터넷에 직접 접속할 수 있다.","answer":false,"explanation":"사설주소는 사설망 내부 전용 주소로 인터넷에 직접 접속할 수 없다. [NAT p.6]","difficulty":"기초","source":"4장 [NAT p.6]"},
+  {"id":"umx42stt9x32g","category":"DHCP Proxy Agent","question":"DHCP Proxy Agent는 단말에 메시지를 전달할 때 DHCP Server ID를 실제 DHCP 서버의 IP에서 자신의 IP로 바꾸어 전달한다.","answer":true,"explanation":"DHCP Proxy Agent는 DHCP Server ID를 실제 서버 IP에서 자신의 IP로 변경하여 단말에 전달한다. [NAT p.47]","difficulty":"표준","source":"4장 [NAT p.47]"},
+  {"id":"umx42stta89k6","category":"Proxy Server","question":"Proxy Server는 캐시를 이용해 클라이언트의 자원 접근을 빠르게 할 수 있다.","answer":true,"explanation":"Proxy Server는 클라이언트와 서버 사이에서 데이터를 중계하고 캐시로 자원 접근을 빠르게 한다. [NAT p.43]","difficulty":"기초","source":"4장 [NAT p.43]"},
+  {"id":"umx42sttbgjmf","category":"NAT 방식","question":"정적 NAT에서는 내부 장치가 통신을 시작할 때 사설 IP와 공인 IP의 매핑이 새로 만들어진다.","answer":false,"explanation":"정적 NAT는 사설 IP와 공인 IP를 미리 1:1로 고정 매핑해 두는 방식이다. [NAT p.12~13]","difficulty":"표준","source":"4장 [NAT p.12~13]"},
+  {"id":"umx42sttccdg0","category":"DHCP 메시지","question":"DHCP Discover 메시지의 출발지 IP 주소는 0.0.0.0이다.","answer":true,"explanation":"Discover는 SIP=0.0.0.0, DIP=255.255.255.255로 브로드캐스트 전송된다. [NAT p.27, 34]","difficulty":"기초","source":"4장 [NAT p.27, 34]"},
+  {"id":"umx42sttdbyut","category":"DHCP 메시지","question":"DHCP Discover는 Broadcast Flag 값이 0이면 브로드캐스트가 아닌 방식으로 전송된다.","answer":false,"explanation":"Broadcast Flag에 따라 전송 방식이 갈리는 것은 서버가 보내는 Offer·ACK이고, 단말이 보내는 Discover·Request는 항상 브로드캐스트다. [NAT p.27, 28, 32]","difficulty":"심화","source":"4장 [NAT p.27, 28, 32]"},
+  {"id":"umx42sttexll6","category":"DHCP 메시지","question":"DHCP Request를 브로드캐스트로 보내는 이유는 선택되지 않은 다른 DHCP 서버들이 제안했던 IP 할당을 유보하도록 하기 위해서이다.","answer":true,"explanation":"Request를 브로드캐스트하면 선택되지 않은 서버들도 이를 받아 자신이 제안한 IP 할당을 유보한다. [NAT p.30]","difficulty":"표준","source":"4장 [NAT p.30]"},
+  {"id":"umx42sttfqrqq","category":"DHCP Relay Agent","question":"DHCP Relay Agent가 메시지를 서버로 중계할 때 giaddr 필드에는 DHCP 서버의 IP 주소가 기록된다.","answer":false,"explanation":"Relay Agent는 giaddr(Gateway IP Address)에 서버 IP가 아니라 자신의 Downlink IP를 기록한다. [NAT p.39, 41]","difficulty":"표준","source":"4장 [NAT p.39, 41]"},
+  {"id":"umx42sttgo032","category":"UDP 단편화","question":"일부 방화벽이나 라우터가 단편 패킷을 차단할 수 있다는 점은 UDP 단편화를 권장하지 않는 이유 중 하나이다.","answer":true,"explanation":"UDP 단편화 비추천 이유는 손실 취약성, 재조합 비용 증가, 일부 방화벽/라우터의 단편 패킷 차단이다. [Ch.4 p.4-7]","difficulty":"기초","source":"4장 [Ch.4 p.4-7]"},
+  {"id":"umx42stthf398","category":"IPv6 전환","question":"IPv4에서 IPv6로의 전환은 모든 라우터를 한꺼번에 동시에 업그레이드하는 방식으로 이루어진다.","answer":false,"explanation":"모든 라우터를 동시에 업그레이드할 수 없어(No \"flag days\") 터널링을 사용한다. [Ch.4 p.4-18]","difficulty":"기초","source":"4장 [Ch.4 p.4-18]"},
+  {"id":"umx42stti4yz5","category":"IPv4 헤더","question":"IPv4 헤더의 Protocol 필드 값 1은 IGMP를 나타낸다.","answer":false,"explanation":"Protocol 값 1은 ICMP이고 IGMP는 2이다. [Ch.4 p.4-5]","difficulty":"표준","source":"4장 [Ch.4 p.4-5]"},
+  {"id":"umx42sttj53rh","category":"UDP 단편화","question":"UDP 데이터그램이 여러 조각으로 단편화되어 전송되던 중 한 조각만 손실되어도 그 데이터그램 전체를 잃게 된다.","answer":true,"explanation":"단편화된 UDP는 1조각만 손실돼도 전체가 폐기되므로 손실에 취약하다. [Ch.4 p.4-7]","difficulty":"기초","source":"4장 [Ch.4 p.4-7]"},
+  {"id":"umx42sttk0ykm","category":"NAT 장단점","question":"NAT를 사용하면 공인 IP 비용을 절감할 수 있다.","answer":true,"explanation":"여러 사설 IP가 적은 수의 공인 IP를 쓰므로 공인 IP 비용이 절감된다. [NAT p.9]","difficulty":"기초","source":"4장 [NAT p.9]"},
+];
