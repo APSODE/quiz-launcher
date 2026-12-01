@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Exam, Item, RawAnswer, SessionKind, SessionResult } from '@quiz/core';
 import { gradeAnswer } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
-import { catStyle, pct } from '../lib/util.ts';
+import { pct } from '../lib/util.ts';
 import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
 import { ItemExtras } from './ItemExtras.tsx';
-import { ItemBadges } from './DifficultyBadge.tsx';
+import { DifficultyBadge, ScopeBadge } from './DifficultyBadge.tsx';
 import { toast } from '../state.ts';
 
 export type PlayItem = Item & { setPath: string };
@@ -29,6 +29,12 @@ interface St { idx: number; raws: RawAnswer[]; oks: boolean[]; revealed: boolean
 const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected: null, input: '', showHint: false, finished: false });
 
 function KeyHint({ act }: { act: KeyAct }) { const t = keyHintText(act); return t ? <span class="key-hint">{t}</span> : null; }
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const KIND: Record<Item['type'], string> = { ox: 'OX', choice: '객관식', short: '단답' };
+/** 분류 · 난이도 · 범위 밖 의심 (띠 위 · 결과 줄에서 같은 모양) */
+function Meta({ it }: { it: Item }) {
+  return <>{it.category}{' · '}<DifficultyBadge item={it} />{it.outOfScope?.length ? <>{' · '}<ScopeBadge reasons={it.outOfScope} /></> : null}</>;
+}
 
 export function answerText(q: Item): string {
   if (q.type === 'ox') return q.answer ? 'O' : 'X';
@@ -135,75 +141,92 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
 
   useEffect(() => { if (q && q.type === 'short' && !st.revealed) shortRef.current?.focus(); }, [st.idx, st.revealed, run]); // eslint-disable-line
 
-  if (!total) return <div class="player-wrap"><div class="result-card">문항이 없습니다.<button class="primary-btn" style={{ marginTop: 16 }} onClick={onBack}>돌아가기</button></div></div>;
+  if (!total) return (
+    <div class="page narrow" style={{ paddingTop: 40 }}>
+      <div class="panel"><p style={{ marginBottom: 12 }}>문항이 없습니다.</p><button class="primary-btn" onClick={onBack}>돌아가기</button></div>
+    </div>
+  );
+
+  const back = <button class="back" onClick={onBack}>← {backLabel || '돌아가기'}</button>;
+  const titleLine = run.label + (subtitle ? ' — ' + subtitle : '');
 
   if (st.finished) {
     const score = st.oks.filter(Boolean).length;
     const p = pct(score, total);
-    const grade = p >= 90 ? '🏆 완벽합니다!' : p >= 70 ? '👍 잘 하셨습니다!' : p >= 50 ? '📚 조금 더 복습이 필요합니다.' : '💪 개념을 다시 정리해 보세요.';
     const wrongN = st.oks.filter((x) => !x).length;
-    const order = run.items.map((it, i) => ({ it, i })).sort((a, b) => Number(st.oks[a.i]) - Number(st.oks[b.i]));
+    const grade = wrongN === 0 ? '전부 맞혔어요.' : p >= 70 ? `잘 했어요. 틀린 ${wrongN}문제만 다시 보면 돼요.` : p >= 50 ? '조금 더 복습이 필요해요.' : '개념을 다시 정리해 보세요.';
+    const idx = run.items.map((it, i) => ({ it, i }));
+    const wrongs = idx.filter(({ i }) => !st.oks[i]);
+    const rights = idx.filter(({ i }) => st.oks[i]);
+    const detail = (it: PlayItem, i: number) => (
+      <div class="det">
+        <span class="meta"><Meta it={it} /></span>
+        {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
+        <span>정답 <span class="hl" style={{ fontWeight: 700 }}>{answerText(it)}</span></span>
+        {!st.oks[i] && <span class="strike">내 답 {rawText(it, st.raws[i])}</span>}
+        {it.explanation && <span class="ex">{it.explanation}</span>}
+        {it.source && <span class="source-line">출처 {it.source}</span>}
+        <ItemExtras itemId={it.itemId} setPath={it.setPath} disabled={!run.session}
+          lead={run.session ? <button class={pinned.has(it.itemId) ? 'on' : ''} onClick={() => togglePin(it.itemId)}>{pinned.has(it.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button> : null} />
+      </div>
+    );
     return (
-      <div class="player-wrap">
-        <button class="back-btn" onClick={onBack}>← {backLabel || '돌아가기'}</button>
-        <div class="result-card wide">
-          <div style={{ fontSize: 48, marginBottom: 12 }}>📊</div>
-          <div class="result-sub">{run.label}{subtitle ? ' · ' + subtitle : ''}</div>
-          <div class="result-title">최종 결과</div>
-          <div class="result-score-box">
-            <div class="result-score">{score}<span class="result-total"> / {total}</span></div>
-            <div class="result-pct">{p}점</div>
-          </div>
-          <div class="result-grade">{grade}</div>
-          <div class="answer-dots">{st.oks.map((a, i) => <div key={i} class={'answer-dot ' + (a ? 'ok' : 'ng')}>{i + 1}</div>)}</div>
+      <div class="play">
+        <section class="pband rband"><div class="pband-in">
+          <div class="pbar">{back}<span class="m">결과</span></div>
+          <span class="title" style={{ marginTop: 6 }}>{titleLine}</span>
+          <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {total} · {p}점</span></div>
+          <p class="grade">{grade}</p>
+          <div class="rgrid">{st.oks.map((a, i) => <span key={i} class={a ? '' : 'ng'}>{i + 1}</span>)}</div>
+        </div></section>
+        <div class="page narrow">
           {run.session ? (
-            <div class={'banner ' + (saved.state === 'error' ? 'err' : saved.state === 'queued' ? 'warn' : 'info')}>
+            <div class={'banner ' + (saved.state === 'error' ? 'err' : saved.state === 'queued' ? 'warn' : saved.state === 'saved' ? 'ok' : 'info')}>
               {saved.state === 'saving' && '기록 저장 중…'}
-              {saved.state === 'saved' && (saved.result?.duplicate ? '이미 저장된 기록입니다.' : saved.result?.counted ? '✅ 기록을 저장했습니다(리더보드 · 복습에 반영).' : '✅ 기록을 저장했습니다(오답 분석에만 반영 — 부분 풀이).')}
-              {saved.state === 'queued' && '📴 서버에 연결하지 못해 기록을 대기열에 두었습니다. 연결되면 자동으로 보냅니다.'}
-              {saved.state === 'error' && <>⚠️ 기록이 저장되지 않았습니다: {saved.error}</>}
+              {saved.state === 'saved' && (saved.result?.duplicate ? '이미 저장된 기록입니다.' : saved.result?.counted ? <><b>기록을 저장했어요.</b> 리더보드 · 복습에 반영됩니다.</> : <><b>기록을 저장했어요.</b> 부분 풀이라 오답 분석에만 반영됩니다.</>)}
+              {saved.state === 'queued' && '서버에 연결하지 못해 기록을 대기열에 두었어요. 연결되면 자동으로 보냅니다.'}
+              {saved.state === 'error' && <>기록이 저장되지 않았습니다: {saved.error}</>}
               {saved.state === 'saved' && saved.result && saved.result.score !== score && <div class="muted">서버 채점: {saved.result.score} / {saved.result.total}</div>}
             </div>
           ) : <div class="banner warn">미리보기 — 기록하지 않습니다.</div>}
-          <div class="result-actions">
-            <button class="primary-btn" onClick={restartSame}>다시 풀기</button>
-            {wrongN > 0 && <button class="primary-btn purple-btn" onClick={retryWrong}>틀린 {wrongN}문제만 다시 풀기</button>}
+          <div class="panel result-actions">
+            <button class="primary-btn" onClick={restartSame}>다시 풀기 <span class="m">Enter</span></button>
+            {wrongN > 0 && <button class="primary-btn ghost" onClick={retryWrong}>틀린 {wrongN}문제만 다시 풀기</button>}
           </div>
-          <div class="wrong-list">
-            {order.map(({ it, i }) => (
-              <div key={it.itemId + i} class={'wrong-item' + (st.oks[i] ? ' okk' : '')}>
-                <div class="q">{st.oks[i] ? '✅' : '❌'} {i + 1}. {it.question}</div>
-                <div class="badge-row"><ItemBadges item={it} /></div>
-                {it.type === 'choice' && it.choices && <div class="muted" style={{ marginTop: 2 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</div>}
-                <div class="a">정답: {answerText(it)}</div>
-                {!st.oks[i] && <div class="mine">내 답: {rawText(it, st.raws[i])}</div>}
-                {it.explanation && <div class="ex">{it.explanation}</div>}
-                {it.source && <div class="source-line">출처: {it.source}</div>}
-                <div class="btn-row" style={{ marginTop: 6 }}>
-                  {run.session && <button class={'mini' + (pinned.has(it.itemId) ? ' on' : '')} onClick={() => togglePin(it.itemId)}>📌 {pinned.has(it.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button>}
+          {wrongs.length > 0 && <>
+            <div class="sec">틀린 문제<span class="m">{wrongs.length}</span></div>
+            <div class="rows">
+              {wrongs.map(({ it, i }) => (
+                <div key={it.itemId + i} class="ritem">
+                  <div class="qline"><span class="n ng">{i + 1}</span><span class="tx">{it.question}</span></div>
+                  {detail(it, i)}
                 </div>
-                <ItemExtras itemId={it.itemId} setPath={it.setPath} disabled={!run.session} />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>}
+          {rights.length > 0 && <>
+            <div class="sec">맞힌 문제<span class="m">{rights.length}</span></div>
+            <div class="rows">
+              {rights.map(({ it, i }) => (
+                <details key={it.itemId + i} class="ritem">
+                  <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{it.question}</span><span class="open">펼치기</span></div></summary>
+                  {detail(it, i)}
+                </details>
+              ))}
+            </div>
+          </>}
         </div>
       </div>
     );
   }
 
-  const progress = (st.idx / total) * 100;
-  const barColor = q.type === 'ox' ? '#60a5fa' : q.type === 'choice' ? '#fb923c' : '#a78bfa';
   const ok = st.revealed ? st.oks[st.idx] : false;
   const last = st.idx + 1 >= total;
-  const nextBtn = <button class="primary-btn" style={{ marginTop: 8 }} onClick={next}>{last ? '결과 보기' : '다음 문제 →'}</button>;
-  const explain = (extra?: preact.ComponentChildren) => (
-    <div class={'explanation ' + (ok ? 'correct' : 'wrong')}>
-      <div class="label" style={{ color: ok ? '#15803d' : '#dc2626' }}>{ok ? '✅ 정답입니다!' : '❌ 오답입니다.'}</div>
-      {extra}
-      <div class="desc">{q.explanation}</div>
-      {q.source && <div class="source-line">출처: {q.source}</div>}
-    </div>
-  );
+  const score = st.oks.filter(Boolean).length;
+  const cellCls = (i: number) => i === st.idx ? 'c' : i < st.oks.length ? (st.oks[i] ? 'd' : 'x') : '';
+  const explain = (q.explanation || q.source) ? (
+    <div class="panel"><p class="explain">{q.explanation}{q.source && <span class="src">{q.explanation ? ' — ' : ''}출처 {q.source}</span>}</p></div>
+  ) : null;
 
   let body: preact.ComponentChildren;
   if (q.type === 'ox') {
@@ -213,68 +236,88 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       if (st.selected === v) return 'ox-btn wrong';
       return 'ox-btn dim';
     };
-    const sub = (v: boolean) => st.revealed ? (q.answer === v ? <span class="sub">정답</span> : st.selected === v ? <span class="sub">오답</span> : null) : <KeyHint act={v ? 'o' : 'x'} />;
+    const sub = (v: boolean) => st.revealed
+      ? <span class="sub">{q.answer === v ? (st.selected === v ? '정답 · 내 답' : '정답') : st.selected === v ? '내 답' : ' '}</span>
+      : <span class="sub"><KeyHint act={v ? 'o' : 'x'} /></span>;
     body = <>
-      <div class="ox-grid">
-        <button class={cls(true)} disabled={st.revealed} onClick={() => answer(true)}>O{sub(true)}</button>
-        <button class={cls(false)} disabled={st.revealed} onClick={() => answer(false)}>X{sub(false)}</button>
-      </div>
-      {st.revealed && <>{explain()}{nextBtn}</>}
+      <div class="panel"><div class="ox-grid">
+        <button class={cls(true)} disabled={st.revealed} onClick={() => answer(true)}><span class="big-ox">O</span>{sub(true)}</button>
+        <button class={cls(false)} disabled={st.revealed} onClick={() => answer(false)}><span class="big-ox">X</span>{sub(false)}</button>
+      </div></div>
+      {st.revealed && explain}
     </>;
   } else if (q.type === 'choice') {
     body = <>
-      <div class="choice-list">
+      <div class="rows choices">
         {(q.choices || []).map((c, i) => {
-          let cls = 'choice-btn';
-          if (st.revealed) cls += i === q.answerIndex ? ' correct' : i === st.selected ? ' wrong' : ' dim';
+          const isAns = i === q.answerIndex, mine = i === st.selected;
+          let cls = 'choice';
+          if (st.revealed) cls += isAns ? ' correct' : mine ? ' wrong' : ' dim';
+          const tg = st.revealed ? (isAns && mine ? '정답 · 내 답' : isAns ? '정답' : mine ? '내 답' : '') : '';
           return <button key={i} class={cls} disabled={st.revealed} onClick={() => answer(i)}>
-            <span class="num">{i + 1}.</span><span>{c}</span>{!st.revealed && i < 6 && <KeyHint act={('c' + (i + 1)) as KeyAct} />}
+            <span class="num">{i + 1}</span>
+            <span class="tx">{st.revealed && isAns ? <span class="hl">{c}</span> : c}</span>
+            <span class="tg">{st.revealed ? tg : i < 6 ? <KeyHint act={('c' + (i + 1)) as KeyAct} /> : null}</span>
           </button>;
         })}
       </div>
-      {st.revealed && <>{explain(!ok && q.answerIndex != null && q.answerIndex >= 0 ? <div class="answer-text">정답: {answerText(q)}</div> : null)}{nextBtn}</>}
+      {st.revealed && explain}
     </>;
   } else if (!st.revealed) {
     body = <>
-      <textarea ref={shortRef} class="short-input" placeholder="답을 입력하세요..." value={st.input}
-        onInput={(e) => setSt({ ...stRef.current, input: (e.target as HTMLTextAreaElement).value })}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); answer(stRef.current.input); } }} />
-      {q.hint && String(q.hint).trim() && <>
-        <button class="hint-btn" onClick={() => setSt({ ...st, showHint: !st.showHint })}>💡 힌트 보기</button>
-        {st.showHint && <div class="hint-box">💡 {q.hint}</div>}
-      </>}
-      <button class="primary-btn purple-btn" style={{ marginTop: 12 }} onClick={() => answer(st.input)}>제출</button>
+      <div class="panel">
+        <label class="answer-label" for="short-answer">답</label>
+        <textarea id="short-answer" ref={shortRef} class="input" placeholder="답을 입력하세요" value={st.input}
+          onInput={(e) => setSt({ ...stRef.current, input: (e.target as HTMLTextAreaElement).value })}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); answer(stRef.current.input); } }} />
+        {q.hint && String(q.hint).trim() && <div style={{ marginTop: 10 }}>
+          <button class="linkbtn" style={{ fontWeight: 700 }} onClick={() => setSt({ ...st, showHint: !st.showHint })}>{st.showHint ? '힌트 닫기' : '힌트 보기'}</button>
+          {st.showHint && <p class="hint-note">{q.hint}</p>}
+        </div>}
+      </div>
     </>;
   } else {
     body = <>
-      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', marginTop: 16, marginBottom: 4, fontSize: 14, color: '#475569' }}>
-        내 답: <strong style={{ color: '#1e293b' }}>{st.input || '(미입력)'}</strong>
+      <div class="panel" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div class="my-answer"><span class="k">내 답</span><span class={ok ? '' : 'strike'}>{st.input || '(미입력)'}</span></div>
+        <div class="my-answer"><span class="k">정답</span><span class="hl" style={{ fontWeight: 700 }}>{answerText(q)}</span></div>
       </div>
-      {explain(!ok ? <div class="answer-text">정답: {answerText(q)}</div> : null)}
-      {nextBtn}
+      {explain}
     </>;
   }
 
   return (
-    <div class="player-wrap">
-      {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
-      <div class="player-card">
-        <div class="player-header">
-          <button class="header-back" onClick={onBack} title={backLabel}>←</button>
-          <div class="header-title">{run.label}{subtitle ? ' · ' + subtitle : ''}</div>
-          <div class="header-progress-text">{st.idx + 1}/{total}</div>
+    <div class="play">
+      <section class="pband"><div class="pband-in">
+        <div class="pbar">{back}<span class="m">{score}점 · {st.oks.length}/{total} 완료</span></div>
+        <div class={'seg' + (total > 40 ? ' dense' : '')}>{run.items.map((_, i) => <span key={i} class={cellCls(i)} />)}</div>
+        <div class="qhead">
+          <span class="big">{pad2(st.idx + 1)}</span><span class="qmeta">/ {pad2(total)} · {KIND[q.type]}</span>
+          {st.revealed && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : '✕ 틀림'}</span>}
         </div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" style={{ width: progress + '%', background: barColor }} /></div>
-        <div class="player-body">
-          <div class="badge-row">
-            <span class="cat-badge" style={catStyle(q.category)}>{q.category}</span>
-            <ItemBadges item={q} />
-          </div>
-          <p class="question-text">{q.question}</p>
+        <div class="qtags">{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></div>
+        <h1 class="q">{q.question}</h1>
+      </div></section>
+      <div class="pwrap">
+        <div class="pmain">
+          {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
           {body}
-          {st.revealed && <ItemExtras key={q.itemId} itemId={q.itemId} setPath={q.setPath} disabled={!run.session} />}
-          <div class="score-info">현재 점수: {st.oks.filter(Boolean).length}점 / {st.oks.length}문제 완료</div>
+          <div class="pfoot">
+            {st.revealed && <ItemExtras key={q.itemId} itemId={q.itemId} setPath={q.setPath} disabled={!run.session} />}
+            {st.revealed
+              ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
+              : q.type === 'short'
+                ? <><span class="kbd-note">Enter 제출 · Shift+Enter 줄바꿈</span><button class="primary-btn" onClick={() => answer(st.input)}>제출</button></>
+                : null}
+          </div>
         </div>
+        <aside class="paside">
+          <div class="sec" style={{ paddingTop: 14 }}>문항<span class="m">{total}</span></div>
+          <div class="numgrid">{run.items.map((_, i) => <span key={i} class={cellCls(i)}>{i + 1}</span>)}</div>
+          <p class="note" style={{ fontSize: 12 }}>검정 맞음 · 주황 틀림 · 연두 지금</p>
+          <div class="sec">단축키</div>
+          <p class="note" style={{ fontSize: 12 }}>보기 번호 · <span class="m">O / X</span> 고르기 · <span class="m">Enter</span> 다음<br /><a href="/settings">설정에서 바꾸기</a></p>
+        </aside>
       </div>
     </div>
   );

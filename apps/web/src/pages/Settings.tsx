@@ -1,4 +1,4 @@
-// ⚙️ 설정: 닉네임 · 비밀번호, 과목 표시(10.4), 단축키
+// 설정: 닉네임 · 비밀번호, 과목 표시(10.4), 단축키
 import { useEffect, useState } from 'preact/hooks';
 import type { SubjectNode } from '@quiz/core';
 import { api } from '../api.ts';
@@ -10,9 +10,7 @@ import { Page, Spinner } from '../components/common.tsx';
 export function SettingsPage() {
   useEffect(() => { void loadManifest(); }, []);
   return (
-    <Page narrow>
-      <h1>⚙️ 설정</h1>
-      <p class="lead">계정 · 과목 표시는 서버에 저장되고, 단축키는 이 기기에만 저장됩니다.</p>
+    <Page narrow title="설정" lead={<><span class="m">{me.value?.username} · {me.value?.role === 'admin' ? '관리자' : '멤버'}</span> — 계정 · 과목 표시는 서버에, 단축키는 이 기기에 저장됩니다.</>}>
       <Profile />
       <SubjectPrefs />
       <KeySettings />
@@ -35,16 +33,14 @@ function Profile() {
     try { me.value = await api.updateMe({ password: pw, currentPassword: cur }); setCur(''); setPw(''); setPw2(''); toast('비밀번호를 바꿨습니다.', 'ok'); } catch (e) { toast((e as Error).message, 'err'); }
   };
   return (
-    <div class="panel">
-      <h3>계정</h3>
-      <div class="muted" style={{ marginBottom: 10 }}>아이디 <b>{u.username}</b> · {u.role === 'admin' ? '관리자' : '멤버'}</div>
-      <label class="field"><span>닉네임</span>
-        <div class="btn-row"><input class="input" style={{ flex: 1, width: 'auto' }} value={nick} onInput={(e) => setNick((e.target as HTMLInputElement).value)} /><button class="btn" onClick={saveNick}>저장</button></div></label>
+    <><div class="sec">계정</div><div class="panel">
+      <label class="field"><span>닉네임 <span class="muted" style={{ fontWeight: 400 }}>리더보드에 보임</span></span>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}><input class="input" style={{ flex: 1, width: 'auto' }} value={nick} onInput={(e) => setNick((e.target as HTMLInputElement).value)} /><button class="btn" onClick={saveNick}>저장</button></div></label>
       <label class="field"><span>현재 비밀번호</span><input class="input" type="password" autoComplete="current-password" value={cur} onInput={(e) => setCur((e.target as HTMLInputElement).value)} /></label>
-      <label class="field"><span>새 비밀번호 (8자 이상)</span><input class="input" type="password" autoComplete="new-password" value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} /></label>
+      <label class="field"><span>새 비밀번호 <span class="muted" style={{ fontWeight: 400 }}>8자 이상</span></span><input class="input" type="password" autoComplete="new-password" value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} /></label>
       <label class="field"><span>새 비밀번호 확인</span><input class="input" type="password" autoComplete="new-password" value={pw2} onInput={(e) => setPw2((e.target as HTMLInputElement).value)} /></label>
-      <button class="btn" onClick={savePw}>비밀번호 바꾸기</button>
-    </div>
+      <button class="btn ghost" onClick={savePw}>비밀번호 바꾸기</button>
+    </div></>
   );
 }
 
@@ -73,27 +69,27 @@ function SubjectPrefs() {
     } catch (e) { prefs.value = old; toast((e as Error).message, 'err'); }
   };
   return (
-    <div class="panel">
-      <h3>과목 표시</h3>
-      <p class="muted" style={{ marginBottom: 8 }}>끈 과목은 탐색 메뉴에서 빠집니다. 리더보드와 기록에는 영향이 없습니다. 새 과목은 처음에 표시됩니다.</p>
+    <>
+      <div class="sec">과목 표시</div>
+      <p class="note" style={{ padding: '0 4px 10px' }}>끈 과목은 홈 목록에서 빠져요. 리더보드와 기록에는 영향 없음. 새 과목은 처음엔 켜져 있어요.</p>
       {[...groups.values()].sort((a, b) => a.order - b.order).map((g) => (
-        <div key={g.label} style={{ marginTop: 10 }}>
-          <div class="btn-row" style={{ justifyContent: 'space-between' }}>
+        <div key={g.label} class="panel" style={{ paddingTop: 12, paddingBottom: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBottom: 4 }}>
             <b style={{ fontSize: 13 }}>{g.label}</b>
-            <span class="btn-row">
-              <button class="mini" onClick={() => save(g.list.map((s) => ({ subject: s.subject, hidden: false })))}>전부 표시</button>
-              <button class="mini" onClick={() => save(g.list.map((s) => ({ subject: s.subject, hidden: true })))}>전부 숨김</button>
+            <span class="links">
+              <button onClick={() => save(g.list.map((s) => ({ subject: s.subject, hidden: false })))}>전부 표시</button>
+              <button onClick={() => save(g.list.map((s) => ({ subject: s.subject, hidden: true })))}>전부 숨김</button>
             </span>
           </div>
           {g.list.sort((a, b) => a.subject.localeCompare(b.subject, 'ko')).map((s) => (
-            <div key={s.subject} class="pref-row">
-              <span>{s.subject} <span class="muted">{s.exams.join(' · ')}</span></span>
-              <label class="switch"><input type="checkbox" checked={!hidden.has(s.subject)} onChange={(e) => save([{ subject: s.subject, hidden: !(e.target as HTMLInputElement).checked }])} /></label>
-            </div>
+            <label key={s.subject} class="pref-row" style={{ cursor: 'pointer', borderTop: '1px solid var(--line)' }}>
+              <span style={hidden.has(s.subject) ? { color: 'var(--sub)' } : undefined}>{s.subject} <span class="m muted">{s.exams.join(' · ')}</span></span>
+              <span class="switch"><input type="checkbox" role="switch" aria-label={`${s.subject} 표시`} checked={!hidden.has(s.subject)} onChange={(e) => save([{ subject: s.subject, hidden: !(e.target as HTMLInputElement).checked }])} /></span>
+            </label>
           ))}
         </div>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -117,23 +113,25 @@ function KeySettings() {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [wait, draft]);
   return (
-    <div class="panel">
-      <h3>⌨️ 정답 선택 단축키</h3>
-      <p class="muted">키 위치 기준이라 한/영 상태와 무관합니다. Enter는 다음 단계 진행 전용입니다.</p>
-      <div class="legacy-practice" style={{ marginTop: 8 }}>
+    <>
+      <div class="sec">정답 고르기 단축키</div>
+      <p class="note" style={{ padding: '0 4px 10px' }}>키 위치 기준이라 한/영 상태와 상관없어요. Enter는 다음으로 넘어가기 전용.</p>
+      <div class="panel">
+      <div class="legacy-practice">
         {KEY_ACTIONS.map((a) => (
           <div key={a.id} class="key-row">
             <span class="lbl">{a.label}</span>
-            {draft[a.id].map((c, i) => <span key={c} class="key-chip">{keyName(c)}<button onClick={() => setDraft({ ...draft, [a.id]: draft[a.id].filter((_, j) => j !== i) })}>✕</button></span>)}
+            {draft[a.id].map((c, i) => <span key={c} class="key-chip">{keyName(c)}<button aria-label={`${keyName(c)} 키 빼기`} onClick={() => setDraft({ ...draft, [a.id]: draft[a.id].filter((_, j) => j !== i) })}>✕</button></span>)}
             <button class={'key-add' + (wait === a.id ? ' wait' : '')} onClick={() => setWait(wait === a.id ? null : a.id)}>{wait === a.id ? '키를 누르세요…' : '+ 추가'}</button>
           </div>
         ))}
         <div class="key-warn">{warn}</div>
       </div>
-      <div class="btn-row" style={{ marginTop: 8 }}>
-        <button class="btn" onClick={() => { saveKeys(draft); toast('단축키를 저장했습니다.', 'ok'); }}>저장</button>
-        <button class="btn ghost" onClick={() => setDraft(JSON.parse(JSON.stringify(KEY_DEFAULT)))}>기본값으로</button>
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <button class="primary-btn" style={{ flex: 1 }} onClick={() => { saveKeys(draft); toast('단축키를 저장했습니다.', 'ok'); }}>저장</button>
+        <button class="btn ghost" style={{ minHeight: 56 }} onClick={() => setDraft(JSON.parse(JSON.stringify(KEY_DEFAULT)))}>기본값으로</button>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-// 📊 오답 분석 (시험별, 서버 데이터) + 📌 다시 풀 목록 + 틀린 문제 다시 풀기(partial)
+// 오답 분석 (시험별, 서버 데이터) + 다시 풀 목록 + 틀린 문제 다시 풀기(partial)
 import { useEffect, useState } from 'preact/hooks';
 import type { Analysis, Exam } from '@quiz/core';
 import { api } from '../api.ts';
@@ -59,56 +59,52 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
   const totalN = a.units.reduce((s, u) => s + u.n, 0), totalW = a.units.reduce((s, u) => s + u.wrong, 0);
 
   return (
-    <Page>
-      <nav class="crumbs"><a href={back}>← {subject} {exam}</a></nav>
-      <h1>📊 오답 분석</h1>
-      <p class="lead">{subject} · {exam} · 지금까지 {totalN}문항 풀이, 오답률 {pct(totalW, totalN)}%</p>
-      <div class="btn-row" style={{ marginBottom: 16 }}>
-        <button class="btn purple" disabled={!wrongNow.length} onClick={() => startPlay(`${subject} 틀린 문제 다시 풀기`, wrongNow.map((x) => ({ itemId: x.itemId, setPath: x.setPath })))}>❌ 최근에 틀린 {wrongNow.length}문제 다시 풀기</button>
-        <button class="btn" disabled={!pinRefs.length} onClick={() => startPlay(`${subject} 📌 다시 풀 목록`, pinRefs)}>📌 다시 풀 목록 풀기 ({pinRefs.length})</button>
-        <button class="btn ghost" disabled={!pins.size} onClick={clearPins}>📌 목록 비우기</button>
-        <button class="btn ghost" onClick={reset}>↺ 오답 분석 새로 시작</button>
+    <Page back={{ href: back, label: `${subject} ${exam}` }} title="오답 분석"
+      lead={<span class="m">지금까지 {totalN}문항 풀이 · 오답률 {pct(totalW, totalN)}%</span>}>
+      <div class="panel result-actions">
+        <button class="primary-btn split" disabled={!wrongNow.length} onClick={() => startPlay(`${subject} 틀린 문제 다시 풀기`, wrongNow.map((x) => ({ itemId: x.itemId, setPath: x.setPath })))}>최근에 틀린 문제 다시 풀기<span class="m">{wrongNow.length} →</span></button>
+        <button class="primary-btn ghost split" disabled={!pinRefs.length} onClick={() => startPlay(`${subject} 다시 풀 목록`, pinRefs)}>다시 풀 목록 풀기<span class="m">{pinRefs.length} →</span></button>
+        <div class="links" style={{ paddingTop: 4 }}>
+          <button disabled={!pins.size} onClick={clearPins}>다시 풀 목록 비우기</button>
+          <button onClick={reset}>오답 분석 새로 시작</button>
+        </div>
       </div>
-      {!totalN && <div class="banner info">아직 기록이 없습니다. 세트를 끝까지 풀면 기록이 쌓입니다.</div>}
+      {!totalN && <div class="banner">아직 기록이 없습니다. 세트를 끝까지 풀면 기록이 쌓입니다.</div>}
 
-      {a.units.length > 0 && <div class="panel weak-box">
-        <h3>장별 오답률</h3>
+      {a.units.length > 0 && <><div class="sec">장별 오답률</div><div class="panel weak-box">
         <table class="weak-hist"><thead><tr><th>장</th><th>오답률</th><th>틀림 / 풀이</th></tr></thead><tbody>
           {[...a.units].sort((x, y) => unitSort(x.unit, y.unit)).map((u) => <tr key={u.unit}><td>{u.unit}</td><td><Bar rate={u.n ? u.wrong / u.n : 0} /> {pct(u.wrong, u.n)}%</td><td>{u.wrong} / {u.n}</td></tr>)}
         </tbody></table>
-      </div>}
+      </div></>}
 
-      {a.categories.length > 0 && <div class="panel weak-box">
-        <h3>범위(category)별 오답률</h3>
+      {a.categories.length > 0 && <><div class="sec">범위별 오답률</div><div class="panel weak-box">
         <table class="weak-hist"><thead><tr><th>범위</th><th>장</th><th>오답률</th><th>틀림 / 풀이</th></tr></thead><tbody>
           {[...a.categories].sort((x, y) => y.wrong / (y.n || 1) - x.wrong / (x.n || 1)).map((c) => <tr key={c.category}><td>{c.category}</td><td>{c.unit}</td><td><Bar rate={c.n ? c.wrong / c.n : 0} /> {pct(c.wrong, c.n)}%</td><td>{c.wrong} / {c.n}</td></tr>)}
         </tbody></table>
-      </div>}
+      </div></>}
 
-      {itemsSorted.length > 0 && <div class="panel weak-box">
-        <h3>자주 틀린 문제</h3>
+      {itemsSorted.length > 0 && <><div class="sec">자주 틀린 문제<span class="m">{itemsSorted.length}</span></div><div class="panel weak-box">
         {itemsSorted.map((x) => {
           const it = texts.get(x.itemId);
           return (
             <div key={x.itemId} class="weak-q">
               <div class="q">{it ? it.question : <span class="muted">{x.itemId}</span>}</div>
-              {it && <div class="a">정답: {answerText(it)}</div>}
+              {it && <div class="a">정답 <span class="hl" style={{ fontWeight: 700 }}>{answerText(it)}</span></div>}
               {it?.explanation && <div class="ex">{it.explanation}</div>}
-              <div class="muted" style={{ marginTop: 2 }}>{x.category} · {x.unit} · 틀림 {x.wrong} / 풀이 {x.n} · 마지막 {x.lastOk ? '✅' : '❌'} {fmtDate(x.at)}
-                {' '}<button class={'mini' + (pins.has(x.itemId) ? ' on' : '')} onClick={() => togglePin(x.itemId)}>📌</button></div>
+              <div class="muted m" style={{ marginTop: 4 }}>{x.category} · {x.unit} · 틀림 {x.wrong} / 풀이 {x.n} · 마지막 <span class={x.lastOk ? '' : 'warn'}>{x.lastOk ? '맞음' : '틀림'}</span> {fmtDate(x.at)}</div>
+              <div class="links"><button class={pins.has(x.itemId) ? 'on' : ''} onClick={() => togglePin(x.itemId)}>{pins.has(x.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button></div>
             </div>
           );
         })}
-      </div>}
+      </div></>}
 
-      {a.sets.length > 0 && <div class="panel weak-box">
-        <h3>세트별 기록</h3>
+      {a.sets.length > 0 && <><div class="sec">세트별 기록</div><div class="panel weak-box">
         <table class="weak-hist"><thead><tr><th>세트</th><th>최근 점수</th><th>풀이 횟수</th><th>마지막</th></tr></thead><tbody>
           {a.sets.map((s) => { const lr = s.runs[s.runs.length - 1]; return <tr key={s.setPath}><td>{s.title}</td><td>{lr ? `${lr.score} / ${lr.total}` : '-'}</td><td>{s.runs.length}</td><td>{fmtDate(lr?.at)}</td></tr>; })}
         </tbody></table>
-      </div>}
-      <p class="muted">이 화면의 다시 풀기는 부분 풀이로 기록되어 오답 분석에만 반영됩니다(리더보드 · 복습 제외).</p>
-      <p class="muted"><a href="#" onClick={(e) => { e.preventDefault(); navigate(back); }}>← {subject} {exam}로 돌아가기</a></p>
+      </div></>}
+      <p class="note" style={{ padding: '12px 4px 0' }}>이 화면의 다시 풀기는 부분 풀이로 기록되어 오답 분석에만 반영됩니다(리더보드 · 복습 제외).</p>
+      <p class="note" style={{ padding: '4px 4px 0' }}><a href="#" onClick={(e) => { e.preventDefault(); navigate(back); }}>← {subject} {exam}로 돌아가기</a></p>
     </Page>
   );
 }

@@ -2,11 +2,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Exam } from '@quiz/core';
 import { manifest, loadManifest } from '../state.ts';
-import { navigate } from '../lib/router.ts';
 import { subjectHome } from '../lib/nav.ts';
 import { keyAction, keyEventUsable, enterUsable } from '../lib/keys.ts';
 import { ensureLegacyLoaded, PRACTICE_MODULES, practiceInExam, setCurrent, pluginErrors, type PracticeModule } from '../legacy/runtime.ts';
-import { Page, Spinner, ErrorBox } from '../components/common.tsx';
+import { Page, PageHead, Spinner, ErrorBox } from '../components/common.tsx';
 import '../styles/legacy-practice.css';
 
 export function PracticePage({ subject, exam, id }: { subject: string; exam: Exam; id: string }) {
@@ -43,16 +42,11 @@ export function PracticePage({ subject, exam, id }: { subject: string; exam: Exa
 
   if (err) return <Page><ErrorBox error={err} /></Page>;
   if (mod === undefined) return <Spinner text="연습 메뉴를 불러오는 중…" />;
-  if (mod === null) return <Page><div class="banner warn">연습 메뉴 "{id}"를 찾을 수 없습니다.{pluginErrors.length ? <><br />플러그인 오류: {pluginErrors.join(' / ')}</> : null}</div><a href={back}>← 돌아가기</a></Page>;
+  if (mod === null) return <Page><div class="banner warn">연습 메뉴 "{id}"를 찾을 수 없습니다.{pluginErrors.length ? <><br />플러그인 오류: {pluginErrors.join(' / ')}</> : null}</div><a href={back}>돌아가기</a></Page>;
   return (
-    <div class="legacy-practice">
-      <div class="pr-topbar"><button onClick={() => navigate(back)}>← {subject} {exam}</button></div>
-      <div class="pr-header">
-        <div style={{ fontSize: 28 }}>{mod.icon}</div>
-        <h2>{mod.title}</h2>
-        <p>{mod.desc}</p>
-      </div>
-      <div class="pr-body" ref={root} />
-    </div>
+    <>
+      <PageHead back={{ href: back, label: `${subject} ${exam}` }} title={mod.title} lead={mod.desc} />
+      <div class="legacy-practice"><div class="pr-body" ref={root} /></div>
+    </>
   );
 }

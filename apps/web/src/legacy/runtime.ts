@@ -56,8 +56,8 @@ function practiceCats(id: string, items?: { cat?: unknown }[]) {
 }
 function practiceEmpty(id: string) {
   const errs = pdataFiles(id).map((p) => [p.filename, pdataEval(p).err] as const).filter((x) => x[1]);
-  return `<div class="pr-card"><h3 class="pr-h">📭 문항 데이터가 없습니다</h3><div class="pr-sub">과목 폴더의 <b>연습/</b> 아래에 <code>META.practice: '${escHtml(id)}'</code> 인 .jsx 파일이 레포에 있어야 합니다.`
-    + (errs.length ? '<br><span style="color:#b91c1c">⚠️ 읽지 못한 파일<br>' + errs.map(([f, e]) => escHtml(f + ' — ' + e)).join('<br>') + '</span>' : '') + '</div></div>';
+  return `<div class="pr-card"><h3 class="pr-h">문항 데이터가 없습니다</h3><div class="pr-sub">과목 폴더의 <b>연습/</b> 아래에 <code>META.practice: '${escHtml(id)}'</code> 인 .jsx 파일이 레포에 있어야 합니다.`
+    + (errs.length ? '<br><span style="color:#B8420F">읽지 못한 파일<br>' + errs.map(([f, e]) => escHtml(f + ' — ' + e)).join('<br>') + '</span>' : '') + '</div></div>';
 }
 function prRand(min: number, max: number) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 function prInt(id: string) {

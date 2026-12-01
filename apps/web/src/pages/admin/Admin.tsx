@@ -1,4 +1,4 @@
-// 🛠 관리자: 업로드 승인 · 신고 · 별칭 후보 · 시험 범위 · 초대 링크 · 계정 · 콘텐츠
+// 관리자: 업로드 승인 · 신고 · 별칭 후보 · 시험 범위 · 초대 링크 · 계정 · 콘텐츠
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Difficulty, Exam, ExamScope, ExamScopeInput, ReportView, RulesSaveResult, ScopePreview, ScopeSaveResult, SetDetail, UploadView } from '@quiz/core';
 import { DEFAULT_DIFFICULTY_MIX, DIFFICULTIES, EXAMS, validateExamScope } from '@quiz/core';
@@ -19,9 +19,8 @@ export function AdminPage({ tab }: { tab: string }) {
   if (me.value?.role !== 'admin') return <Page><div class="banner err">관리자만 볼 수 있습니다.</div></Page>;
   const t = TABS.some(([k]) => k === tab) ? tab : 'uploads';
   return (
-    <Page>
-      <h1>🛠 관리자</h1>
-      <div class="tabs">{TABS.map(([k, l]) => <a key={k} href={'/admin/' + k} class={t === k ? 'on' : ''}>{l}</a>)}</div>
+    <Page title="관리자" extra={<nav class="tabs">{TABS.map(([k, l]) => <a key={k} href={'/admin/' + k} class={t === k ? 'on' : ''}>{l}</a>)}</nav>}>
+      <div style={{ height: 8 }} />
       {t === 'uploads' && <Uploads />}
       {t === 'reports' && <Reports />}
       {t === 'aliases' && <Aliases />}
@@ -75,8 +74,8 @@ function Uploads() {
   return (
     <>
       <Attention onOpen={setOpen} />
-      <div class="btn-row" style={{ marginBottom: 10 }}>
-        {[['pending', '대기'], ['done', '처리 완료'], ['cancelled', '취소'], ['', '전체']].map(([k, l]) => <button key={k} class={'mini' + (status === k ? ' on' : '')} onClick={() => setStatus(k)}>{l}</button>)}
+      <div class="tabs" style={{ marginTop: 8 }}>
+        {[['pending', '대기'], ['done', '처리 완료'], ['cancelled', '취소'], ['', '전체']].map(([k, l]) => <button key={k} class={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}
       </div>
       {pendingUps.length > 0 && (
         <div class="panel" style={{ marginBottom: 12 }}>
@@ -92,7 +91,7 @@ function Uploads() {
               {bulkBusy ?? `결정 확정 — 제출 ${chosen.length}건 반영 (승인 ${chosen.filter((u) => bulk[u.id]).length} · 반려 ${chosen.filter((u) => !bulk[u.id]).length}, 제출마다 커밋 하나)`}
             </button>
           )}
-          {bulkLog.length > 0 && <div style={{ marginTop: 8 }}>{bulkLog.map((x) => <div key={x.id} class={x.ok ? 'muted' : 'err-text'}>#{x.id} {x.ok ? '✅' : '⚠️'} {x.text}</div>)}</div>}
+          {bulkLog.length > 0 && <div style={{ marginTop: 8 }}>{bulkLog.map((x) => <div key={x.id} class={x.ok ? 'muted' : 'err-text'}>#{x.id} {x.ok ? '완료' : '실패'} · {x.text}</div>)}</div>}
         </div>
       )}
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner info">해당하는 제출이 없습니다.</div> : (
@@ -121,7 +120,7 @@ function Attention({ onOpen }: { onOpen: (id: number) => void }) {
   if (r.loading || r.error || !r.data?.length) return null;
   return (
     <div class="panel">
-      <h3>⚖️ 판단 필요 ({r.data.length})</h3>
+      <h3>판단 필요 <span class="m muted">{r.data.length}</span></h3>
       {r.data.map((f) => (
         <div key={f.id} class="btn-row" style={{ marginTop: 6 }}>
           <b>#{f.uploadId}</b><span>{f.subject} · {f.title}</span><span class="muted">{f.uploader.nickname} · {fmtDate(f.createdAt)}</span>
@@ -194,7 +193,7 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
           <CheckResultView r={f} />
           <div class="btn-row" style={{ margin: '-6px 0 16px' }}>
             {statusPill(f.status)}
-            <button class="btn sm ghost" onClick={() => openPreview(f.id)}>👀 미리보기로 풀어 보기</button>
+            <button class="btn sm ghost" onClick={() => openPreview(f.id)}>미리보기로 풀어 보기</button>
             {f.vote && <VoteProgress v={f.vote} />}
             {f.status === 'rejected' && u.status !== 'cancelled' && <button class="btn sm ghost" onClick={() => revive(f.id)}>↩ 되살리기</button>}
             {f.status === 'pending' ? <>
@@ -211,7 +210,7 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
       {pending.length > 0 && <button class="btn" disabled={!ready || busy} onClick={decide}>{busy ? '처리 중 (커밋 · push)…' : '결정 확정 — 승인한 파일을 커밋 하나로 반영'}</button>}
       {result && (
         <div class={'banner ' + (result.ok ? 'info' : 'err')} style={{ marginTop: 12 }}>
-          {result.ok ? `✅ 반영했습니다${result.commitSha ? ` (커밋 ${result.commitSha.slice(0, 10)})` : ''}.` : `⚠️ ${result.error || '실패'}`}
+          {result.ok ? `반영했습니다${result.commitSha ? ` (커밋 ${result.commitSha.slice(0, 10)})` : ''}.` : `실패: ${result.error || '알 수 없는 오류'}`}
           {result.hookOutput && <pre class="out" style={{ marginTop: 8 }}>{result.hookOutput}</pre>}
         </div>
       )}
@@ -237,13 +236,13 @@ function Reports() {
   };
   return (
     <>
-      <div class="btn-row" style={{ marginBottom: 10 }}>
-        {[['open', '열림'], ['resolved', '처리함'], ['dismissed', '기각'], ['', '전체']].map(([k, l]) => <button key={k} class={'mini' + (status === k ? ' on' : '')} onClick={() => setStatus(k)}>{l}</button>)}
+      <div class="tabs" style={{ marginTop: 8 }}>
+        {[['open', '열림'], ['resolved', '처리함'], ['dismissed', '기각'], ['', '전체']].map(([k, l]) => <button key={k} class={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}
       </div>
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner info">해당하는 신고가 없습니다.</div> :
         r.data.map((x) => (
           <div key={x.id} class="panel">
-            <div class="btn-row"><Pill tone="blue">{x.type}</Pill><b>{x.reporter}</b><span class="muted">{fmtDate(x.createdAt)}</span><span class="muted">{x.itemId}</span>{scopeLinkFor(x) && <a class="btn sm ghost" href={scopeLinkFor(x)!}>📌 시험 범위 보기</a>}</div>
+            <div class="btn-row"><b style={{ fontSize: 13 }}>{x.type}</b><b>{x.reporter}</b><span class="muted">{fmtDate(x.createdAt)}</span><span class="muted">{x.itemId}</span>{scopeLinkFor(x) && <a class="btn sm ghost" href={scopeLinkFor(x)!}>시험 범위 보기</a>}</div>
             <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, marginTop: 6 }}><b>{x.snapshot.question}</b></div>
             <div class="muted">정답: {JSON.stringify(x.snapshot.answer)} · {x.snapshot.setPath}</div>
             {x.snapshot.explanation && <div class="muted">해설: {x.snapshot.explanation}</div>}
@@ -420,7 +419,7 @@ function ScopeEditor() {
         </div>
       )}
       <details class="panel" style={{ marginBottom: 10 }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 14 }}>📋 JSON 붙여넣기</summary>
+        <summary class="scope-head"><span>JSON 붙여넣기</span><span class="m">펼치기</span></summary>
         <p class="muted" style={{ fontSize: 12, margin: '6px 0' }}>scope-feedback apply 가 출력한 범위 JSON (units · excludedUnits · include · exclude · avoid · trend · difficultyMix · note) 또는 {'{subject, exam, scope}'} 형태. rev · updatedAt 은 무시합니다. 입력란만 채우고 저장하지 않습니다.</p>
         <textarea class="input" style={{ minHeight: 120, fontFamily: 'monospace', fontSize: 12 }} value={jsonText}
           onInput={(e) => { setJsonText((e.target as HTMLTextAreaElement).value); setJsonErrors([]); }} placeholder='{"units":["8장"],"include":[],"exclude":[]}' />
@@ -486,15 +485,15 @@ function ScopeEditor() {
         <label class="field"><span>메모</span>
           <input class="input" value={form.note} onInput={(e) => set({ note: (e.target as HTMLInputElement).value })} placeholder="11/18 공지 기준" /></label>
         <div class="btn-row">
-          <button class="btn ghost" disabled={!!busy} onClick={runPreview}>{busy === 'preview' ? '계산 중…' : '👀 미리보기 (범위 밖 의심 계산)'}</button>
+          <button class="btn ghost" disabled={!!busy} onClick={runPreview}>{busy === 'preview' ? '계산 중…' : '미리보기 (범위 밖 의심 계산)'}</button>
           <button class="btn" disabled={!!busy} onClick={save}>{busy === 'save' ? '저장 중 (커밋 · push)…' : `저장 (커밋 · push → rev ${baseRev + 1})`}</button>
         </div>
       </div>
       {result && (
         <div class={'banner ' + (result.ok ? 'info' : 'err')} style={{ marginTop: 12 }}>
           {result.ok
-            ? `✅ 저장했습니다${result.rev != null ? ` (rev ${result.rev})` : ''}${result.commitSha ? ` · 커밋 ${result.commitSha.slice(0, 10)}` : ''}${result.suspectCount != null ? ` · 범위 밖 의심 ${result.suspectCount}문항` : ''}.`
-            : `⚠️ ${result.error || '실패'}`}
+            ? `저장했습니다${result.rev != null ? ` (rev ${result.rev})` : ''}${result.commitSha ? ` · 커밋 ${result.commitSha.slice(0, 10)}` : ''}${result.suspectCount != null ? ` · 범위 밖 의심 ${result.suspectCount}문항` : ''}.`
+            : `실패: ${result.error || '알 수 없는 오류'}`}
           {result.conflict && <> <button class="mini" onClick={() => { void loadManifest(true); }}>새로고침</button></>}
           {result.hookOutput && <pre class="out" style={{ marginTop: 8 }}>{result.hookOutput}</pre>}
         </div>
@@ -539,10 +538,10 @@ function RulesEditor() {
   };
   return (
     <details class="panel" style={{ marginBottom: 10 }}>
-      <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 14 }}>🤖 전역 출제 규칙 — 내지 말 것 <span class="muted">{r.data ? (r.data.rev ? `(rev ${r.data.rev}${r.data.updatedAt ? ' · ' + r.data.updatedAt : ''})` : '(없음)') : ''}</span></summary>
+      <summary class="scope-head" style={{ justifyContent: 'flex-start' }}>전역 출제 규칙 — 내지 말 것 <span class="m">{r.data ? (r.data.rev ? `(rev ${r.data.rev}${r.data.updatedAt ? ' · ' + r.data.updatedAt : ''})` : '(없음)') : ''}</span></summary>
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} />}
       {r.data && <>
-        <p class="muted" style={{ fontSize: 12, margin: '6px 0' }}>모든 과목 · 시험에 적용되는 "이런 문제는 내지 말 것" 목록. "🤖 출제 규칙 받기" md 에 들어가고, 업로드의 meta.rulesRev 가 지금 rev 보다 낮으면 경고합니다. 시험별 추가 · 예외는 아래 범위 편집의 "내지 말 것" 칸에 적으세요.</p>
+        <p class="muted" style={{ fontSize: 12, margin: '6px 0' }}>모든 과목 · 시험에 적용되는 "이런 문제는 내지 말 것" 목록. "출제 규칙 받기" md 에 들어가고, 업로드의 meta.rulesRev 가 지금 rev 보다 낮으면 경고합니다. 시험별 추가 · 예외는 아래 범위 편집의 "내지 말 것" 칸에 적으세요.</p>
         <label class="field"><span>내지 말 것 (한 줄에 하나 · "유형 — 설명 · 예" 형식 권장)</span>
           <textarea class="input" style={{ minHeight: 120 }} value={avoid} onInput={(e) => setAvoid((e.target as HTMLTextAreaElement).value)} placeholder="단축키 · 메뉴 위치 등 도구 조작법 — 예: VS Code 단축키" /></label>
         <label class="field"><span>메모 (md 의 "내지 말 것" 끝에 붙음)</span>
@@ -553,7 +552,7 @@ function RulesEditor() {
         </div>
         {result && (
           <div class={'banner ' + (result.ok ? 'info' : 'err')} style={{ marginTop: 12 }}>
-            {result.ok ? `✅ 저장했습니다${result.rev != null ? ` (rev ${result.rev})` : ''}${result.commitSha ? ` · 커밋 ${result.commitSha.slice(0, 10)}` : ''}.` : `⚠️ ${result.error || '실패'}`}
+            {result.ok ? `저장했습니다${result.rev != null ? ` (rev ${result.rev})` : ''}${result.commitSha ? ` · 커밋 ${result.commitSha.slice(0, 10)}` : ''}.` : `실패: ${result.error || '알 수 없는 오류'}`}
             {result.hookOutput && <pre class="out" style={{ marginTop: 8 }}>{result.hookOutput}</pre>}
           </div>
         )}
@@ -637,14 +636,14 @@ function Content() {
   const s = r.data;
   return (
     <>
-      <button class="btn" disabled={busy} onClick={reload}>🔄 콘텐츠 새로고침 (git pull)</button>
+      <button class="btn" disabled={busy} onClick={reload}>콘텐츠 새로고침 (git pull)</button>
       <p class="muted" style={{ margin: '6px 0 14px' }}>보통은 GitHub webhook 으로 자동 반영됩니다. webhook 이 실패했을 때 쓰세요.</p>
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : s && (
         <div class="panel">
           <div>현재 커밋 <code>{s.head}</code></div>
           <div>contentVersion <code>{s.contentVersion}</code></div>
           <div style={{ marginTop: 6 }}>마지막 webhook: {s.lastWebhook ? `${fmtDate(s.lastWebhook.at)} · ${s.lastWebhook.result} (${s.lastWebhook.delivery})` : '없음'}</div>
-          {s.pullWarning && <div class="banner err" style={{ marginTop: 10 }}>⚠️ pull 실패 ({fmtDate(s.pullWarning.at)})<pre class="out" style={{ marginTop: 6 }}>{s.pullWarning.output}</pre></div>}
+          {s.pullWarning && <div class="banner err" style={{ marginTop: 10 }}>pull 실패 ({fmtDate(s.pullWarning.at)})<pre class="out" style={{ marginTop: 6 }}>{s.pullWarning.output}</pre></div>}
           {s.loadErrors.length > 0 && <div class="banner warn" style={{ marginTop: 10 }}>읽지 못한 파일 {s.loadErrors.length}개<ul class="msg-list">{s.loadErrors.map((e) => <li key={e.path} class="warn">{e.path} — {e.error}</li>)}</ul></div>}
         </div>
       )}

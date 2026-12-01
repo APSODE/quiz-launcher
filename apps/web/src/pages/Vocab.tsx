@@ -1,11 +1,11 @@
-// 📝 단어 암기 테스트 (내장, 기록 없음) · 🔎 용어 확인 — 그 시험의 용어만 (기존 실행기 VT_ · memory 코드를 옮김)
+// 단어 암기 테스트 (내장, 기록 없음) · 용어 확인 — 그 시험의 용어만 (기존 실행기 VT_ · memory 코드를 옮김)
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Exam, Term } from '@quiz/core';
 import { checkTermAnswer, normalizeTerm } from '@quiz/core';
 import { api } from '../api.ts';
 import { manifest } from '../state.ts';
 import { subjectHome } from '../lib/nav.ts';
-import { catStyle, groupColor, shuffle } from '../lib/util.ts';
+import { shuffle } from '../lib/util.ts';
 import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
 
@@ -55,10 +55,8 @@ export function VocabPage({ subject, exam }: { subject: string; exam: Exam }) {
   const t = useTerms(subject, exam);
   const back = subjectHome(manifest.value, subject, exam);
   return (
-    <Page>
-      <nav class="crumbs"><a href={back}>← {subject} {exam}</a></nav>
-      <h1>📝 단어 암기 테스트</h1>
-      <p class="lead">{subject} · {exam} 용어집으로 시험을 봅니다. 기록은 저장하지 않습니다.</p>
+    <Page narrow back={{ href: back, label: `${subject} ${exam}` }} title="단어 암기 테스트"
+      lead={<><span class="m">용어집 {t.data?.length ?? 0}개</span> · 기록은 저장하지 않습니다.</>}>
       {t.loading ? <Spinner /> : t.error ? <ErrorBox error={t.error} onRetry={t.reload} /> : <div class="legacy-practice"><Vocab all={t.data || []} subject={subject} /></div>}
     </Page>
   );
@@ -127,7 +125,7 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
 
   if (!all.length) return (
     <div class="pr-card">
-      <h3 class="pr-h">📭 이 시험의 용어집이 없습니다</h3>
+      <h3 class="pr-h">이 시험의 용어집이 없습니다</h3>
       <div class="pr-sub">용어집은 <code>{subject}/단어집/</code> 폴더의 JSX(또는 업로드 JSON의 <code>terms</code>)에서 읽습니다. 용어집 META 의 <code>exam</code> 이 이 시험과 같아야 합니다.<br />
         형식: <code>{'{ terms: ["대표 표기", "다른 표기"], group: "4장", desc: "한 줄 정의" }'}</code></div>
     </div>
@@ -155,20 +153,21 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
           <div class="mstat"><span class="red">{R.miss}</span>틀린 입력</div>
         </div>
         <div class="memory-input-wrap">
-          <input ref={inputRef} class="memory-input" autoComplete="off" placeholder="기억나는 용어를 입력하세요..." onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } }} />
+          <input ref={inputRef} class="memory-input" autoComplete="off" placeholder="기억나는 용어를 입력하세요" onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } }} />
           <button class="memory-submit" onClick={add}>입력</button>
         </div>
-        <div class="pr-actions" style={{ margin: '0 0 12px' }}>
-          <button class="pr-btn ghost" onClick={() => setRecall({ ...R, revealed: !R.revealed })}>👀 남은 용어 보기</button>
-          <button class="pr-btn ghost" onClick={() => setRecall({ pool: R.pool, found: new Set(), feed: [], miss: 0, revealed: false })}>↺ 처음부터</button>
-          <button class="pr-btn ghost" onClick={() => setRecall(null)}>← 설정으로</button>
+        <div class="links" style={{ padding: '0 4px 4px' }}>
+          <button onClick={() => setRecall({ ...R, revealed: !R.revealed })}>{R.revealed ? '남은 용어 닫기' : '남은 용어 보기'}</button>
+          <button onClick={() => setRecall({ pool: R.pool, found: new Set(), feed: [], miss: 0, revealed: false })}>처음부터</button>
+          <button onClick={() => setRecall(null)}>설정으로</button>
         </div>
-        {R.revealed && <div class="pr-answer"><b>맞추지 못한 용어 {rest.length}개</b><br />{rest.length ? rest.map((e, i) => <span key={i} class="pr-chip">{primary(e)}</span>) : '없음 🎉'}</div>}
+        {R.revealed && <><div class="sec">남은 용어<span class="m">{rest.length}</span></div><p class="note" style={{ padding: '0 4px 8px' }}>{rest.length ? rest.map(primary).join(' · ') : '없어요. 전부 기억했어요.'}</p></>}
+        {R.feed.length > 0 && <div class="sec">입력한 순서<span class="m">{R.feed.length}</span></div>}
         <div class="memory-feed">{R.feed.map((f, i) => f.kind === 'hit'
-          ? <div key={i} class="feed-item hit"><span class="feed-icon">✅</span><div><div class="feed-word">{f.word}</div><div class="feed-info"><span class="feed-chapter" style={{ background: groupColor(f.e!.group) + '22', color: groupColor(f.e!.group) }}>{f.e!.group}</span>{primary(f.e!)}{f.e!.desc ? ' — ' + f.e!.desc : ''}</div></div></div>
+          ? <div key={i} class="feed-item hit"><span class="feed-icon">○</span><div><div class="feed-word"><span class="hl">{f.word}</span> <span class="feed-chapter">{f.e!.group}</span></div><div class="feed-info">{primary(f.e!)}{f.e!.desc ? ' — ' + f.e!.desc : ''}</div></div></div>
           : f.kind === 'dup'
-            ? <div key={i} class="feed-item"><span class="feed-icon">🔁</span><div><div class="feed-word">{f.word}</div><div class="feed-info">이미 입력한 용어입니다.</div></div></div>
-            : <div key={i} class="feed-item miss"><span class="feed-icon">❌</span><div><div class="feed-word">{f.word}</div><div class="feed-info" style={{ color: '#ef4444' }}>선택한 범위의 용어집에 없는 표기입니다.</div></div></div>)}
+            ? <div key={i} class="feed-item"><span class="feed-icon" style={{ color: 'var(--sub)' }}>=</span><div><div class="feed-word" style={{ color: 'var(--sub)', fontWeight: 500 }}>{f.word}</div><div class="feed-info">이미 입력했어요.</div></div></div>
+            : <div key={i} class="feed-item miss"><span class="feed-icon">✕</span><div><div class="feed-word strike" style={{ fontWeight: 500 }}>{f.word}</div><div class="feed-info">선택한 범위의 용어집에 없는 표기예요.</div></div></div>)}
         </div>
       </div>
     );
@@ -178,38 +177,37 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
   if (run && run.idx < run.items.length) {
     const R = run, it = R.items[R.idx], e = it.e;
     return (
-      <div class="pr-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <span class="pr-chip">{R.mode === 'choice' ? '객관식' : '주관식'}</span>
-          <span class="pr-sub">{R.idx + 1} / {R.items.length} · 현재 {R.score}점</span>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '4px 4px 8px' }}>
+          <span class="m" style={{ fontSize: 13 }}><b style={{ fontSize: 22 }}>{String(R.idx + 1).padStart(2, '0')}</b> / {R.items.length} · {R.mode === 'choice' ? '객관식' : '주관식'}</span>
+          <span class="m muted">{R.score}점 · {e.group}</span>
         </div>
-        <div class="progress-bar-bg" style={{ borderRadius: 2, marginBottom: 14 }}><div class="progress-bar-fill" style={{ width: (R.idx / R.items.length) * 100 + '%', background: '#6366f1' }} /></div>
-        <span class="cat-badge" style={catStyle(e.group)}>{e.group}</span>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style={{ width: (R.idx / R.items.length) * 100 + '%' }} /></div>
         <p class="question-text">다음 설명에 해당하는 용어는?{'\n\n'}{doMask ? mask(e) : String(e.desc)}</p>
         {R.mode === 'choice' ? (
           <div class="choice-list">{it.opts!.map((o, i) => {
             let cls = 'choice-btn';
             if (R.revealed) cls += normalizeTerm(o) === normalizeTerm(primary(e)) ? ' correct' : i === R.selected ? ' wrong' : ' dim';
             const hint = i < 6 ? keyHintText(('c' + (i + 1)) as KeyAct) : '';
-            return <button key={i} class={cls} disabled={R.revealed} onClick={() => pick(i)}><span class="num">{i + 1}.</span><span>{o}</span>{!R.revealed && hint && <span class="key-hint">{hint}</span>}</button>;
+            return <button key={i} class={cls} disabled={R.revealed} onClick={() => pick(i)}><span class="num">{i + 1}</span><span>{o}</span><span>{!R.revealed && hint && <span class="key-hint">{hint}</span>}</span></button>;
           })}</div>
         ) : !R.revealed && <>
-          <input ref={inputRef} class="memory-input" style={{ width: '100%', marginTop: 14 }} autoComplete="off" placeholder="용어를 입력하세요..." value={R.input}
+          <div class="panel"><input ref={inputRef} class="memory-input" style={{ width: '100%' }} autoComplete="off" placeholder="용어를 입력하세요" value={R.input}
             onInput={(ev) => setRun({ ...runRef.current!, input: (ev.target as HTMLInputElement).value })}
-            onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); submit(); } }} />
-          <button class="primary-btn purple-btn" style={{ marginTop: 12 }} onClick={submit}>제출</button>
+            onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); submit(); } }} /></div>
+          <button class="primary-btn" onClick={submit}>제출</button>
         </>}
         {R.revealed && <>
           <div class={'explanation ' + (R.last ? 'correct' : 'wrong')} style={{ marginTop: 12 }}>
-            <div class="label" style={{ color: R.last ? '#15803d' : '#dc2626' }}>{R.last ? '✅ 정답입니다!' : '❌ 오답입니다.'}</div>
-            {R.mode === 'type' && <div class="desc">내 답: {R.input || '(미입력)'}</div>}
-            <div class="answer-text">정답: {primary(e)}</div>
+            <div class="label">{R.last ? '○ 맞음' : '✕ 틀림'}</div>
+            {R.mode === 'type' && <div class="desc">내 답 <span class={R.last ? '' : 'strike'}>{R.input || '(미입력)'}</span></div>}
+            <div class="answer-text">정답 <span class="hl">{primary(e)}</span></div>
             {e.terms.length > 1 && <div class="desc">인정 표기: {e.terms.join(' / ')}</div>}
             <div class="desc">{e.desc}</div>
           </div>
-          <button class="primary-btn" onClick={next}>{R.idx + 1 >= R.items.length ? '결과 보기' : '다음 문제 →'}</button>
+          <button class="primary-btn split" onClick={next}>{R.idx + 1 >= R.items.length ? '결과 보기' : '다음 문제'}<span class="m">Enter →</span></button>
         </>}
-        <div class="pr-actions"><button class="pr-btn ghost" onClick={() => setRun(null)}>← 설정으로</button></div>
+        <div class="links" style={{ padding: '12px 4px 0' }}><button onClick={() => setRun(null)}>설정으로</button></div>
       </div>
     );
   }
@@ -218,27 +216,26 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
   if (run) {
     const R = run, n = R.items.length, p = Math.round((R.score / n) * 100);
     const wrong = R.results.filter((r) => !r.ok);
-    const grade = p >= 90 ? '🏆 완벽합니다!' : p >= 70 ? '👍 잘 하셨습니다!' : p >= 50 ? '📚 조금 더 복습이 필요합니다.' : '💪 용어를 다시 정리해 보세요.';
+    const grade = !wrong.length ? '전부 맞혔어요.' : p >= 70 ? `잘 했어요. 틀린 ${wrong.length}개만 다시 보면 돼요.` : p >= 50 ? '조금 더 복습이 필요해요.' : '용어를 다시 정리해 보세요.';
     return (
       <div>
-        <div class="pr-card" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 40 }}>📊</div>
-          <div class="result-title">단어 암기 테스트 결과</div>
-          <div class="result-score-box"><div class="result-score">{R.score}<span class="result-total"> / {n}</span></div><div class="result-pct">{p}점</div></div>
+        <div class="pr-card">
+          <div class="result-title">결과</div>
+          <div class="result-score-box"><div class="result-score">{R.score}</div><div class="result-pct">/ {n} · {p}점</div></div>
           <div class="result-grade">{grade}</div>
           <div class="answer-dots">{R.results.map((r, i) => <div key={i} class={'answer-dot ' + (r.ok ? 'ok' : 'ng')}>{i + 1}</div>)}</div>
-          <div class="pr-actions" style={{ justifyContent: 'center' }}>
-            {wrong.length > 0 && <button class="pr-btn indigo" onClick={() => begin(shuffle(wrong.map((r) => r.e)), R.mode)}>❌ 틀린 {wrong.length}개 다시 풀기</button>}
-            <button class="pr-btn" onClick={start}>🔁 같은 설정으로 새로 풀기</button>
-            <button class="pr-btn ghost" onClick={() => setRun(null)}>설정으로</button>
+          <div class="result-actions">
+            <button class="primary-btn" onClick={start}>같은 설정으로 새로 풀기</button>
+            {wrong.length > 0 && <button class="primary-btn ghost" onClick={() => begin(shuffle(wrong.map((r) => r.e)), R.mode)}>틀린 {wrong.length}개 다시 풀기</button>}
           </div>
+          <div class="links" style={{ paddingTop: 8 }}><button onClick={() => setRun(null)}>설정으로</button></div>
         </div>
-        {wrong.length > 0 && <div class="pr-card"><h3 class="pr-h">틀린 용어</h3>{wrong.map((r, i) => (
-          <div key={i} class="feed-item miss" style={{ marginBottom: 8, boxShadow: 'none', border: '1px solid #fee2e2' }}>
-            <span class="feed-icon">❌</span>
-            <div><div class="feed-word">{primary(r.e)}</div>
-              <div class="feed-info">{r.e.terms.length > 1 && <>표기: {r.e.terms.join(' / ')}<br /></>}{r.e.desc}{r.answer && <><br /><span style={{ color: '#ef4444' }}>내 답: {r.answer}</span></>}</div></div>
-          </div>))}</div>}
+        {wrong.length > 0 && <><div class="sec">틀린 용어<span class="m">{wrong.length}</span></div><div class="memory-feed">{wrong.map((r, i) => (
+          <div key={i} class="feed-item miss">
+            <span class="feed-icon">✕</span>
+            <div><div class="feed-word"><span class="hl">{primary(r.e)}</span></div>
+              <div class="feed-info">{r.e.terms.length > 1 && <>표기: {r.e.terms.join(' / ')}<br /></>}{r.e.desc}{r.answer && <><br /><span class="strike">내 답 {r.answer}</span></>}</div></div>
+          </div>))}</div></>}
       </div>
     );
   }
@@ -247,31 +244,35 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
   const us = unitsOf(all);
   const poolN = pool().length;
   return (
-    <div class="pr-card">
-      <h3 class="pr-h">출제 방식</h3>
-      <div class="pr-actions" style={{ marginTop: 0 }}>
-        {MODES.map((m) => <button key={m.id} class={'pr-btn' + (mode === m.id ? ' indigo' : ' ghost')} onClick={() => setMode(m.id)}>{m.name}</button>)}
+    <div>
+      <div class="sec">출제 방식</div>
+      <div class="rows">
+        {MODES.map((m) => (
+          <label key={m.id} class="rowlink" style={{ gridTemplateColumns: '28px 1fr', cursor: 'pointer', alignItems: 'baseline' }}>
+            <input type="radio" name="vocab-mode" checked={mode === m.id} onChange={() => setMode(m.id)} />
+            <div><span class="t">{mode === m.id ? <span class="hl">{m.name}</span> : m.name}</span><span class="d">{m.desc}</span></div>
+          </label>
+        ))}
       </div>
-      <p class="pr-sub" style={{ margin: '6px 0 14px' }}>{MODES.find((m) => m.id === mode)!.desc}</p>
-      <h3 class="pr-h">범위 (단원) <span class="pr-sub">· 선택 {poolN}개 / 전체 {all.length}개</span></h3>
-      <div class="pr-actions" style={{ marginTop: 0 }}>
-        {us.map((u) => <button key={u.name} class={'pr-btn' + (units.has(u.name) ? ' indigo' : ' ghost')} onClick={() => { const n = new Set(units); if (n.has(u.name)) n.delete(u.name); else n.add(u.name); setUnits(n); }}>{u.name} ({u.count})</button>)}
+      <div class="sec">범위 (단원)<span class="m">선택 {poolN} / 전체 {all.length}</span></div>
+      <div class="btn-row" style={{ padding: '0 4px' }}>
+        {us.map((u) => <button key={u.name} class={'mini' + (units.has(u.name) ? ' on' : '')} aria-pressed={units.has(u.name)} onClick={() => { const n = new Set(units); if (n.has(u.name)) n.delete(u.name); else n.add(u.name); setUnits(n); }}>{u.name} <span class="m" style={{ fontWeight: 500, marginLeft: 4 }}>{u.count}</span></button>)}
       </div>
-      <div class="pr-actions">
-        <button class="pr-btn ghost" onClick={() => setUnits(new Set(us.map((u) => u.name)))}>전체 선택</button>
-        <button class="pr-btn ghost" onClick={() => setUnits(new Set())}>전체 해제</button>
+      <div class="links" style={{ padding: '6px 4px 0' }}>
+        <button onClick={() => setUnits(new Set(us.map((u) => u.name)))}>전체 선택</button>
+        <button onClick={() => setUnits(new Set())}>전체 해제</button>
       </div>
-      {mode !== 'recall' && <div style={{ marginTop: 14, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label class="pr-sub">문제 수 <input type="number" min={1} class="input" style={{ width: 80, display: "inline-block", padding: "4px 8px" }} value={count} onInput={(e) => setCount(parseInt((e.target as HTMLInputElement).value, 10) || 1)} /></label>
-        <label class="pr-sub"><input type="checkbox" checked={doMask} onChange={(e) => setDoMask((e.target as HTMLInputElement).checked)} /> 설명 속 정답 용어 가리기(○○)</label>
-      </div>}
-      {warn && <p class="err-text" style={{ marginTop: 10 }}>{warn}</p>}
-      <button class="primary-btn" style={{ marginTop: 16 }} onClick={start}>시작</button>
+      {mode !== 'recall' && <><div class="sec">옵션</div><div class="panel">
+        <label class="field" style={{ maxWidth: 160 }}><span>문제 수</span><input type="number" min={1} class="input m" value={count} onInput={(e) => setCount(parseInt((e.target as HTMLInputElement).value, 10) || 1)} /></label>
+        <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, minHeight: 36 }}><input type="checkbox" checked={doMask} onChange={(e) => setDoMask((e.target as HTMLInputElement).checked)} />설명 속 정답 용어 가리기 (○○)</label>
+      </div></>}
+      {warn && <p class="err-text" style={{ margin: '10px 4px 0' }}>{warn}</p>}
+      <button class="primary-btn split" style={{ marginTop: 14 }} onClick={start}>시작<span class="m">{mode === 'recall' ? `용어 ${poolN}개 →` : `${Math.min(count, poolN)}문제 →`}</span></button>
     </div>
   );
 }
 
-// 🔎 용어 확인
+// 용어 확인
 export function TermsPage({ subject, exam }: { subject: string; exam: Exam }) {
   const t = useTerms(subject, exam);
   const back = subjectHome(manifest.value, subject, exam);
@@ -292,10 +293,8 @@ export function TermsPage({ subject, exam }: { subject: string; exam: Exam }) {
   };
   const hit = log.filter((l) => l.e).length;
   return (
-    <Page>
-      <nav class="crumbs"><a href={back}>← {subject} {exam}</a></nav>
-      <h1>🔎 용어 확인</h1>
-      <p class="lead">{subject} · {exam} 용어집({t.data?.length ?? 0}개)에 포함되는지 확인합니다.</p>
+    <Page narrow back={{ href: back, label: `${subject} ${exam}` }} title="용어 확인"
+      lead={<>이 시험 용어집(<span class="m">{t.data?.length ?? 0}개</span>)에 있는 말인지 확인합니다.</>}>
       {t.loading ? <Spinner /> : t.error ? <ErrorBox error={t.error} onRetry={t.reload} /> : <>
         <div class="memory-stats">
           <div class="mstat"><span class="blue">{log.length}</span>확인</div>
@@ -303,12 +302,12 @@ export function TermsPage({ subject, exam }: { subject: string; exam: Exam }) {
           <div class="mstat"><span class="red">{log.length - hit}</span>없음</div>
         </div>
         <div class="memory-input-wrap">
-          <input ref={ref} class="memory-input" autoComplete="off" placeholder="용어를 입력하세요..." onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); check(); } }} />
+          <input ref={ref} class="memory-input" autoComplete="off" placeholder="용어를 입력하세요" onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); check(); } }} />
           <button class="memory-submit" onClick={check}>확인</button>
         </div>
         <div class="memory-feed">{log.map((l, i) => l.e
-          ? <div key={i} class="feed-item hit"><span class="feed-icon">✅</span><div><div class="feed-word">{l.word}</div><div class="feed-info"><span class="feed-chapter" style={{ background: groupColor(l.e.group) + '22', color: groupColor(l.e.group) }}>{l.e.group}</span>{l.e.terms.join(' / ')}{l.e.desc ? ' — ' + l.e.desc : ''}</div></div></div>
-          : <div key={i} class="feed-item miss"><span class="feed-icon">❌</span><div><div class="feed-word">{l.word}</div><div class="feed-info">용어집에 없습니다.</div></div></div>)}
+          ? <div key={i} class="feed-item hit"><span class="feed-icon">○</span><div><div class="feed-word"><span class="hl">{l.word}</span> <span class="feed-chapter">{l.e.group}</span></div><div class="feed-info">{l.e.terms.join(' / ')}{l.e.desc ? ' — ' + l.e.desc : ''}</div></div></div>
+          : <div key={i} class="feed-item miss"><span class="feed-icon">✕</span><div><div class="feed-word strike" style={{ fontWeight: 500 }}>{l.word}</div><div class="feed-info">용어집에 없어요.</div></div></div>)}
         </div>
       </>}
     </Page>

@@ -1,4 +1,4 @@
-// 세트 풀이(/q?path=) · 오늘의 복습(/review) · 오답 다시 풀기 · 📌 목록 풀기
+// 세트 풀이(/q?path=) · 오늘의 복습(/review) · 오답 다시 풀기 · 다시 풀 목록 풀기
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Difficulty, Exam, SetDetail } from '@quiz/core';
 import { DIFFICULTIES, effective3 } from '@quiz/core';
@@ -31,12 +31,14 @@ export function PlaySet({ path }: { path: string }) {
   const hasDiff = DIFFICULTIES.some((d) => counts[d] > 0);
   const chips = hasDiff ? (
     <div class="diff-filter">
-      <span>난이도</span>
-      {DIFF_FILTERS.map((f) => {
-        const n = f === '전체' ? all.length : counts[f];
-        return <button key={f} class={filter === f ? 'on' : ''} disabled={!n} onClick={() => setFilter(f)}>{f} {n}</button>;
-      })}
-      {filter !== '전체' && <span class="note">일부 문항만 풀면 부분 풀이로 기록합니다(리더보드 · 복습 미반영).</span>}
+      <span class="lab">난이도</span>
+      <div class="tabs">
+        {DIFF_FILTERS.map((f) => {
+          const n = f === '전체' ? all.length : counts[f];
+          return <button key={f} class={filter === f ? 'on' : ''} disabled={!n} onClick={() => setFilter(f)}>{f}<span class="m">{n}</span></button>;
+        })}
+      </div>
+      <span class="note">{filter === '전체' ? '전체 말고 하나를 고르면 부분 풀이로 기록돼요(리더보드 · 복습에 안 들어감).' : '일부 문항만 풀면 부분 풀이로 기록합니다(리더보드 · 복습 미반영).'}</span>
     </div>
   ) : undefined;
   // 필터를 걸면 부분 풀이(partial) — 리더보드 · SRS 에 반영하지 않는다
@@ -55,13 +57,9 @@ export function PlayReview({ subject, exam }: { subject: string; exam: Exam }) {
   if (r.loading) return <Spinner text="복습 목록을 만드는 중…" />;
   if (r.error || !r.data) return <Page><ErrorBox error={r.error || '복습 목록을 만들지 못했습니다.'} onRetry={r.reload} /></Page>;
   if (!r.data.items.length) return (
-    <Page narrow>
-      <div class="result-card" style={{ margin: '40px auto' }}>
-        <div style={{ fontSize: 44 }}>🎉</div>
-        <div class="result-title">오늘 복습할 문항이 없습니다</div>
-        <p class="muted" style={{ marginBottom: 16 }}>세트를 끝까지 풀면 그 문항이 복습 대상이 됩니다. 복습할 때가 되면 여기에 나타나요.</p>
-        <button class="primary-btn" onClick={() => navigate(back)}>← {subject} {exam}</button>
-      </div>
+    <Page narrow back={{ href: back, label: `${subject} ${exam}` }} title="오늘 복습할 문항이 없어요"
+      lead="세트를 끝까지 풀면 그 문항이 복습 대상이 됩니다. 복습할 때가 되면 여기에 나타나요.">
+      <div style={{ marginTop: 8 }}><button class="primary-btn" onClick={() => navigate(back)}>{subject} {exam}로 돌아가기</button></div>
     </Page>
   );
   return <Player key={r.data.batchId} title={`${subject} 오늘의 복습`} subtitle={exam} items={r.data.items}

@@ -9,12 +9,12 @@ export function DifficultyBadge({ item }: { item: DiffItem }) {
   const title = v.level
     ? `첫 풀이 ${v.n}명 · 정답률 ${v.rate}%${v.expected ? ` · 출제 예상: ${v.expected}` : ''}`
     : `첫 풀이 ${v.n}명 — ${DIFFICULTY_MIN_SOLVERS}명 이상 풀면 정답률로 난이도를 보여 줍니다`;
-  return <span class={'diff-badge ' + (v.level ? 'lv' + v.level : 'measuring')} title={title}>{v.level ? `난이도: ${v.label}` : v.label}</span>;
+  return <span class={'diff-badge ' + (v.level ? 'lv' + v.level : 'measuring')} title={title}>{v.level ? `난이도 ${v.label}` : v.label}</span>;
 }
 
 export function ScopeBadge({ reasons }: { reasons?: string[] }) {
   if (!reasons || !reasons.length) return null;
-  return <span class="scope-badge" title={reasons.join('\n')}>⚠️ 범위 밖 의심</span>;
+  return <span class="scope-badge" title={reasons.join('\n')}>범위 밖 의심</span>;
 }
 
 /** 카테고리 옆에 붙는 배지 묶음 */
