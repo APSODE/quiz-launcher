@@ -8,6 +8,7 @@ import {
 import type { AppContext } from './context.ts';
 import { all, get, run, tx, UPSERT_FIRST_ATTEMPT } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
+import { withEtag } from './tokens.ts';
 import { body, fail, int, now, str } from './util.ts';
 
 const KINDS_S: SessionKind[] = ['set', 'review', 'partial'];
@@ -180,7 +181,12 @@ export function recordRoutes(): Hono<Env> {
   const r = new Hono<Env>();
 
   // ── 콘텐츠 ──
-  r.get('/content/manifest', (c) => { requireUser(c); const app = c.get('app'); return c.json({ ...app.content.manifest(app.nicknames()), appVersion: app.appVersion }); });
+  r.get('/content/manifest', (c) => {
+    requireUser(c);
+    const app = c.get('app');
+    const json = JSON.stringify({ ...app.content.manifest(app.nicknames()), appVersion: app.appVersion });
+    return withEtag(c, json, () => c.body(json, 200, { 'content-type': 'application/json' }));
+  });
   r.get('/content/set', (c) => {
     requireUser(c);
     const app = c.get('app');

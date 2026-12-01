@@ -1,6 +1,6 @@
 # 설계: 출제 도구용 API 토큰 + 오프라인 대비 양식 보관
 
-상태: **요구사항 · 결정 확정 (2-1) · 코드 작업 전** (2026-12-01)
+상태: **1 · 2단계 코드 완료(로컬 테스트), 배포 전** · 3단계(관리자 도구) 남음 (2026-12-01)
 관련: 출제 도구 묶음 `~/Desktop/agentic-study/quiz-tools-bundle` — 레포 clone · SSH 대신 API로 출제 정보를 받기 위함
 
 ## 1. 요구사항 (사용자 확정)
@@ -50,9 +50,18 @@
 
 처음 미결이던 7개(토큰 기록 위치 · 대조 방식 · 오프라인 검사 · 저장 단위 · 직전본 쓰임 · 관리자 SSH · 만료/개수)는 **2-1절에서 모두 결정**했다. 3절 초안과 다르면 2-1절이 우선.
 
+## 4-1. 구현하면서 정한 것 (2026-12-01)
+
+- 양식 = **`GET /api/rules?subject=&exam=&format=json`** (`RulesForm`: md · rulesRev · scopeRev · avoid · pitfalls · 과목목록 entry · 난이도 기준표). manifest 는 쓰지 않는다 — 과목 × 시험 한 단위로 캐시. 새 과목은 400 대신 `entry: null`(md 다운로드는 그대로 400).
+- ETag: 규칙 md 는 날마다 바뀌는 `생성일` 줄을 빼고 해시. manifest 에도 ETag(웹용).
+- 토큰: `qt_` + 32바이트, sha256 · 끝 4자만 저장, `scope` 칼럼(quiz | admin — admin 은 3단계). 토큰 허용 API = `GET /auth/me` · `GET /rules` · `GET /content/manifest` · `POST /uploads/check`. Bearer 요청은 Origin 검사 면제(쿠키가 아니라 CSRF 무관), 토큰 관리는 세션으로만.
+- 묶음: `share/quiz-tools/quizapi.py` + `quiz-api`(setup · status · sync · forget). `QUIZ_SOURCE=auto|api|repo`(토큰 있으면 api). quiz-rules-md · quiz-upload-check · vault.py(규칙 · meta · 기준표 · 범위 · 과목 항목) · gemini-quiz(과목 · 업로드 양식) · quiz-prep 이 API 우선. 토큰 모드면 node · 레포 불필요(difficulty · trivia · 관리자 도구 제외).
+- 오프라인 결과를 업로드 JSON META 에 넣는 것(3절 초안)은 하지 않음 — 모르는 필드는 업로드 오류. 대신 출력 · 규칙 md 머리말에 '로컬 저장본' 경고 줄.
+- quality-feedback 승인 대기(quality-pending.json)는 API 모드에서 합치지 않음(경고) → 3단계에서 관리자 API 저장으로 대체.
+
 ## 5. 작업 순서 (사용자가 시작하라고 하면)
 
-1. **서버** (`apps/server`): 개인 API 토큰 테이블(해시 저장) · 발급(만료 ≤ 90일 사용자 지정) · 폐기 · 목록 API, `Authorization: Bearer` 인증(출제 읽기 + 업로드 검사만), 웹 '내 설정' 화면, 양식 응답(`/api/rules`, manifest 범위)에 **ETag · If-None-Match → 304**. 로컬 테스트 후 배포는 사용자 승인(`push-image.sh`).
-2. **묶음** (`quiz-tools-bundle`): API 클라이언트 모듈(토큰 · 주소 = `QUIZ_API_TOKEN` · `QUIZ_API_URL` → `~/.config/quiz-tools/config.json`), 양식 캐시(과목 × 시험마다 current · previous, ETag 대조, 오프라인이면 current + 경고, `--use-previous`), quiz-rules-md · quiz-upload-check · 범위 읽기를 API 우선으로(레포가 있으면 예비로 로컬). 오프라인이면 업로드 검사는 건너뛰고 경고.
+1. ✅(코드 · 테스트, 배포 전) **서버** (`apps/server`): 개인 API 토큰 테이블(해시 저장) · 발급(만료 ≤ 90일 사용자 지정) · 폐기 · 목록 API, `Authorization: Bearer` 인증(출제 읽기 + 업로드 검사만), 웹 '내 설정' 화면, 양식 응답(`/api/rules`, manifest 범위)에 **ETag · If-None-Match → 304**. 로컬 테스트 후 배포는 사용자 승인(`push-image.sh`).
+2. ✅(코드 · 로컬 서버로 끝까지 확인) **묶음** (`quiz-tools-bundle`): API 클라이언트 모듈(토큰 · 주소 = `QUIZ_API_TOKEN` · `QUIZ_API_URL` → `~/.config/quiz-tools/config.json`), 양식 캐시(과목 × 시험마다 current · previous, ETag 대조, 오프라인이면 current + 경고, `--use-previous`), quiz-rules-md · quiz-upload-check · 범위 읽기를 API 우선으로(레포가 있으면 예비로 로컬). 오프라인이면 업로드 검사는 건너뛰고 경고.
 3. **관리자 도구**: scope-feedback · quality-feedback 의 SSH → 관리자 토큰 + `/api/admin/*`(반려 목록 API 없으면 추가). 끝나면 묶음에서 `QUIZ_SERVER_SSH` · DB 경로 언급 삭제.
 4. 당신 PC에 묶음을 다시 설치해 원본(`~/.local`)과 하나로 맞출지 결정.

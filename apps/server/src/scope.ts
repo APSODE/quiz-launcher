@@ -1,13 +1,14 @@
 // 시험 범위 (과목목록.json 의 scope[시험]) 미리보기 · 저장 — 관리자 전용. 출제 규칙(출제규칙.json) 받기 · 저장도 여기
 import { Hono } from 'hono';
 import {
-  formatCatalog, scopeIssues, validateExamScope, validateWritingRules, formatWritingRules, buildWritingRules, EXAMS,
-  type Exam, type ExamScope, type ScopePreview, type ScopeSaveResult, type RulesSaveResult, type WritingRules,
+  formatCatalog, scopeIssues, validateExamScope, validateWritingRules, formatWritingRules, buildWritingRules, EXAMS, DIFFICULTY_RUBRIC_MD,
+  type Exam, type RulesForm, type ExamScope, type ScopePreview, type ScopeSaveResult, type RulesSaveResult, type WritingRules,
 } from '@quiz/core';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppContext } from './context.ts';
 import { requireAdmin, requireUser, type Env } from './auth.ts';
+import { withEtag } from './tokens.ts';
 import { commitContent, readCatalogFile } from './contentCommit.ts';
 import { body, fail, int, str } from './util.ts';
 
@@ -77,7 +78,7 @@ export function scopeRoutes(): Hono<Env> {
     return c.json(res);
   });
 
-  // 출제 규칙 md 받기 (로그인 사용자): 전역 규칙 + 이 시험 범위 + 난이도 기준 + 양식
+  // 출제 규칙 md 받기 (로그인 사용자 · API 토큰): 전역 규칙 + 이 시험 범위 + 난이도 기준 + 양식. format=json 이면 출제 도구용 양식(RulesForm)
   r.get('/rules', (c) => {
     requireUser(c);
     const app = c.get('app');
@@ -85,13 +86,28 @@ export function scopeRoutes(): Hono<Env> {
     const exam = c.req.query('exam') as Exam;
     if (!EXAMS.includes(exam)) fail(400, 'exam 은 중간고사 · 기말고사 중 하나여야 합니다.');
     const { catalog, rules } = app.content.data;
-    if (!app.content.subjects.some((s) => s.subject === subject) && !catalog.some((e) => e.subject === subject)) fail(400, `없는 과목입니다: ${subject}`);
+    const known = app.content.subjects.some((s) => s.subject === subject) || catalog.some((e) => e.subject === subject);
+    // 출제 도구 양식(format=json)은 새 과목도 준다(entry: null → 도구가 학년 · 학기를 따로 받음). md 다운로드는 오타 방지로 400
+    if (!known && c.req.query('format') !== 'json') fail(400, `없는 과목입니다: ${subject}`);
     const md = buildWritingRules({ catalog, rules, subject, exam, date: new Date().toISOString().slice(0, 10) });
+    const stable = md.replace(/^> - 생성일: .*$/m, '');   // ETag 는 날마다 바뀌는 '생성일' 줄을 빼고
+    if (c.req.query('format') === 'json') {
+      // 출제 도구용 양식: md + rev · 내지 말 것 · 자주 지적된 실수 · 과목목록 항목 · 난이도 기준표
+      const entry = catalog.find((e) => e.subject === subject) ?? null;
+      const scope = entry?.scope?.[exam];
+      const form: RulesForm = {
+        subject, exam, md,
+        rulesRev: rules && rules.rev > 0 ? rules.rev : null, scopeRev: scope?.rev ?? null,
+        avoid: [...(rules?.avoid ?? []), ...(scope?.avoid ?? [])], pitfalls: [...(rules?.pitfalls ?? []), ...(scope?.pitfalls ?? [])],
+        entry, rubric: DIFFICULTY_RUBRIC_MD,
+      };
+      return withEtag(c, 'json\n' + JSON.stringify({ ...form, md: stable }), () => c.json(form));
+    }
     const name = `출제규칙_${subject}_${exam}.md`;
-    return c.body(md, 200, {
+    return withEtag(c, stable, () => c.body(md, 200, {
       'content-type': 'text/markdown; charset=utf-8',
       'content-disposition': `attachment; filename="rules.md"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase())}`,
-    });
+    }));
   });
 
   // 전역 출제 규칙 (관리자). 파일이 없으면 rev 0 · 빈 목록

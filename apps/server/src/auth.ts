@@ -6,9 +6,10 @@ import type { AppContext } from './context.ts';
 import { get, run, tx } from './db.ts';
 import { body, fail, hashPassword, now, randomToken, sha256, str, verifyPassword } from './util.ts';
 import { AttemptLimiter, clientIp } from './security.ts';
+import { bearerAuth } from './tokens.ts';
 
 export interface UserRow { id: number; username: string; nickname: string; role: 'admin' | 'member'; status: 'active' | 'suspended'; password_hash: string; created_at: number }
-export type Env = { Variables: { user: UserRow | null; app: AppContext } };
+export type Env = { Variables: { user: UserRow | null; app: AppContext; authVia: 'session' | 'token' | null } };
 
 const COOKIE = 'qsid';
 const DAY = 86400000;
@@ -52,10 +53,12 @@ function startSession(c: Context<Env>, app: AppContext, userId: number): void {
   });
 }
 
-/** 쿠키 → user. 쓸 때마다 만료 연장(하루에 한 번만 갱신) */
+/** 쿠키 → user. 쓸 때마다 만료 연장(하루에 한 번만 갱신). Bearer 토큰이 있으면 tokens.ts 가 대신 인증 */
 export const sessionMiddleware: MiddlewareHandler<Env> = async (c, next) => {
   const app = c.get('app');
   c.set('user', null);
+  c.set('authVia', null);
+  if (bearerAuth(c)) return next();   // Authorization: Bearer → 토큰으로만 인증(쿠키 무시)
   const token = getCookie(c, COOKIE);
   if (token) {
     const s = get<{ id: number; user_id: number; expires_at: number; last_seen_at: number }>(app.db,
@@ -65,6 +68,7 @@ export const sessionMiddleware: MiddlewareHandler<Env> = async (c, next) => {
       const u = get<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', s.user_id);
       if (u && u.status === 'active') {
         c.set('user', u);
+        c.set('authVia', 'session');
         if (t - s.last_seen_at > DAY) run(app.db, 'UPDATE auth_sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?', t, t + SESSION_MS, s.id);
       }
     } else if (s) run(app.db, 'DELETE FROM auth_sessions WHERE id = ?', s.id);

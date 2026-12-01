@@ -91,6 +91,13 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     if (!cols('upload_votes').has('flags')) db.exec('ALTER TABLE upload_votes ADD COLUMN flags TEXT');
     if (!cols('upload_files').has('reject_flags')) db.exec('ALTER TABLE upload_files ADD COLUMN reject_flags TEXT');
   },
+  // 5: 개인 API 토큰(출제 도구용). 원문 대신 sha256 · 끝 4자(hint)만
+  `
+  CREATE TABLE IF NOT EXISTS api_tokens (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL,
+    token_hash TEXT UNIQUE NOT NULL, hint TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'quiz',
+    created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_used_at INTEGER);
+  CREATE INDEX IF NOT EXISTS api_tokens_user ON api_tokens (user_id);
+  `,
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

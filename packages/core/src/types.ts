@@ -259,6 +259,19 @@ export interface CommentView { id: number; itemId: string; nickname: string; min
 
 // ── 관리자 ──
 export interface InviteView { id: number; url: string | null; expiresAt: number; maxUses: number; usedCount: number; revoked: boolean; createdAt: number }
+/** 출제 양식 (GET /api/rules?subject=&exam=&format=json) — 출제 도구가 과목 × 시험마다 캐시하는 단위. ETag 로 대조 */
+export interface RulesForm {
+  subject: string; exam: Exam;
+  md: string;                       // format 없이 받는 출제 규칙 md 와 같음
+  rulesRev: number | null; scopeRev: number | null;
+  avoid: string[]; pitfalls: string[];   // 전역 + 이 시험
+  entry: CatalogEntry | null;       // 과목목록 항목(grade · semester · 모든 시험의 scope). 과목목록에 없으면 null
+  rubric: string;                   // 난이도 기준표 md (DIFFICULTY_RUBRIC_MD)
+}
+/** 개인 API 토큰 (GET /api/me/tokens). 원문은 발급 응답(ApiTokenCreated.token)에만 한 번 */
+export type ApiTokenScope = 'quiz' | 'admin';
+export interface ApiTokenView { id: number; name: string; hint: string; scope: ApiTokenScope; createdAt: number; expiresAt: number; lastUsedAt: number | null; expired: boolean }
+export interface ApiTokenCreated extends ApiTokenView { token: string }
 export interface AdminUserView { id: number; username: string; nickname: string; role: Role; status: 'active' | 'suspended'; createdAt: number }
 export interface AliasCandidateView { id: number; oldId: string; newId: string; similarity: number; setPath: string; oldQuestion: string; newQuestion: string; status: 'open' | 'confirmed' | 'dismissed' }
 /** 범위 미리보기 (POST /api/admin/scope/preview {subject, exam, scope}) — 커밋 없이 의심 문항 계산 */

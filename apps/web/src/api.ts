@@ -4,7 +4,7 @@ import type {
   LeaderboardRow, FileCheckResult, UploadView, ReportView, ReportType, CommentView, InviteView, AdminUserView,
   AliasCandidateView, ContentStatus, Exam, ScopePreviewRequest, ScopePreview, ScopeSaveRequest, ScopeSaveResult,
   RulesSaveRequest, RulesSaveResult, WritingRules,
-  ReviewFileView, UploadVoteInput, VoteResult, ItemFlag,
+  ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -45,6 +45,10 @@ export const api = {
   register: (b: { token: string; username: string; nickname: string; password: string }) => req<Me>('POST', '/auth/register', b, { quiet401: true }),
   reset: (token: string, password: string) => req<unknown>('POST', '/auth/reset', { token, password }, { quiet401: true }),
   updateMe: (b: { nickname?: string; password?: string; currentPassword?: string }) => req<Me>('PATCH', '/me', b),
+  /** 개인 API 토큰 (출제 도구용) */
+  tokens: () => req<ApiTokenView[]>('GET', '/me/tokens'),
+  createToken: (name: string, expiresInDays: number) => req<ApiTokenCreated>('POST', '/me/tokens', { name, expiresInDays }),
+  deleteToken: (id: number) => req<unknown>('DELETE', `/me/tokens/${id}`),
   // 콘텐츠
   manifest: () => req<Manifest>('GET', '/content/manifest'),
   set: (path: string) => req<SetDetail>('GET', '/content/set' + q({ path })),
