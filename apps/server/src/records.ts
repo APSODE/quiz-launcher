@@ -2,7 +2,7 @@
 import { Hono } from 'hono';
 import {
   gradeAnswer, newCardState, reviewCard, EXAMS,
-  type Analysis, type Exam, type LeaderboardRow, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
+  type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -136,6 +136,28 @@ function dueCards(app: AppContext, userId: number, subject: string, exam: Exam):
     .filter((c) => { const ref = app.content.data.items.get(c.item_id); return ref && ref.exam === exam; });
 }
 
+/** 홈 요약: 과목 · 시험별 오늘 복습 수 · 마지막 풀이 시각, 최근 풀이 5개 */
+export function homeSummary(app: AppContext, userId: number): HomeSummary {
+  const due = new Map<string, HomeSummary['due'][number]>();
+  for (const c of all<{ item_id: string; subject: string }>(app.db, 'SELECT item_id, subject FROM srs_cards WHERE user_id = ? AND due <= ?', userId, now())) {
+    const ref = app.content.data.items.get(c.item_id);
+    if (!ref) continue;
+    const k = c.subject + '\0' + ref.exam;
+    const x = due.get(k) ?? { subject: c.subject, exam: ref.exam, due: 0 };
+    x.due++; due.set(k, x);
+  }
+  const last = all<{ subject: string; exam: Exam; at: number }>(app.db,
+    'SELECT subject, exam, MAX(finished_at) AS at FROM quiz_sessions WHERE user_id = ? GROUP BY subject, exam', userId);
+  const recent = all<{ kind: SessionKind; subject: string; exam: Exam; set_path: string | null; score: number; total: number; finished_at: number }>(app.db,
+    'SELECT kind, subject, exam, set_path, score, total, finished_at FROM quiz_sessions WHERE user_id = ? ORDER BY finished_at DESC, id DESC LIMIT 5', userId)
+    .map((r) => ({
+      kind: r.kind, subject: r.subject, exam: r.exam, setPath: r.set_path,
+      title: r.set_path ? app.content.data.sets.get(r.set_path)?.summary.title ?? null : null,
+      score: r.score, total: r.total, finishedAt: r.finished_at,
+    }));
+  return { due: [...due.values()], last, recent };
+}
+
 export function leaderboard(app: AppContext): LeaderboardRow[] {
   const rows = all<{ user_id: number; item_id: string; correct: number }>(app.db,
     `SELECT a.user_id, a.item_id, a.correct FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
@@ -254,6 +276,7 @@ export function recordRoutes(): Hono<Env> {
     const subject = str(c.req.query('subject'), 'subject'), exam = examOf(c.req.query('exam'));
     return c.json({ subject, exam, due: dueCards(c.get('app'), u.id, subject, exam).length });
   });
+  r.get('/me/home', (c) => c.json(homeSummary(c.get('app'), requireUser(c).id)));
   r.post('/review/batches', async (c) => {
     const u = requireUser(c);
     const app = c.get('app');

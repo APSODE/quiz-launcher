@@ -157,6 +157,12 @@ export interface Analysis {
 
 // ── 복습 ──
 export interface ReviewSummary { subject: string; exam: Exam; due: number }
+/** 홈 요약 (GET /me/home): 과목 · 시험별 복습 수와 마지막 풀이, 최근 풀이 기록 */
+export interface HomeSummary {
+  due: { subject: string; exam: Exam; due: number }[];
+  last: { subject: string; exam: Exam; at: number }[];
+  recent: { kind: SessionKind; subject: string; exam: Exam; setPath: string | null; title: string | null; score: number; total: number; finishedAt: number }[];
+}
 export interface ReviewBatch { batchId: number; subject: string; exam: Exam; items: (Item & { setPath: string })[] }
 
 // ── 리더보드 ──

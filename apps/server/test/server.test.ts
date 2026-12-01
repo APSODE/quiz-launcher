@@ -145,6 +145,11 @@ describe('세션 · 리더보드 · SRS', () => {
     const full = await c.post('/sessions', { clientSessionId: 'e-3', kind: 'review', subject: s.summary.subject, exam: '중간고사', reviewBatchId: b.json.batchId, startedAt: 1, finishedAt: Date.now(), answers: answersFor(b.json.items) });
     expect(full.json.counted).toBe(true);
     expect((await c.get('/review/summary' + q)).json.due).toBe(0);
+    const home = (await c.get('/me/home')).json;
+    expect(home.due).toEqual([]);
+    expect(home.last).toEqual([{ subject: s.summary.subject, exam: '중간고사', at: expect.any(Number) }]);
+    expect(home.recent.map((x: any) => x.kind)).toEqual(['review', 'review', 'set']);
+    expect(home.recent[2].title).toBe(s.summary.title);
     const me = (await c.get('/leaderboard')).json.find((x: any) => x.nickname === '에린');
     expect(me.attempts).toBe(s.items.length * 2);
   });

@@ -1,10 +1,10 @@
 // 탐색 (홈): 학년 → 학기 → 시험 → 과목 (설계 10.4) + 과목(시험별) 화면
 import { useEffect, useState } from 'preact/hooks';
-import type { Exam, ExamScope, SetSummary, SubjectNode, Manifest } from '@quiz/core';
-import { DEFAULT_DIFFICULTY_MIX, DIFFICULTIES } from '@quiz/core';
+import type { Exam, ExamScope, SetSummary, SubjectNode, Manifest, HomeSummary } from '@quiz/core';
+import { DEFAULT_DIFFICULTY_MIX, DIFFICULTIES, EXAMS } from '@quiz/core';
 import { manifest, manifestError, hiddenSet, loadManifest } from '../state.ts';
 import { navigate, qs } from '../lib/router.ts';
-import { autoSkip, crumbs, explorePath, nextLevel, visibleSubjects, type NavPos, findSubject } from '../lib/nav.ts';
+import { autoSkip, crumbs, explorePath, nextLevel, visibleSubjects, type NavPos, findSubject, parseExplore, gradeLabel, semLabel, subjectHome } from '../lib/nav.ts';
 import { lsGet, lsSet, unitSort } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
 import { api } from '../api.ts';
@@ -37,7 +37,184 @@ export function Explore({ pos }: { pos: NavPos }) {
   useEffect(() => { void loadManifest(); }, [JSON.stringify(pos)]);
   if (!m) return manifestError.value ? <Page><ErrorBox error={manifestError.value} onRetry={() => loadManifest(true)} /></Page> : <Spinner />;
   if (pos.subject && pos.exam) return <Subject m={m} pos={pos} />;
-  return <ExploreLevels m={m} pos={pos} />;
+  return <ExploreHome m={m} pos={pos} />;
+}
+
+/** 넓은 화면(861px 이상)인가 */
+function useWide(): boolean {
+  const q = '(min-width: 861px)';
+  const [wide, setWide] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const mq = matchMedia(q), f = () => setWide(mq.matches);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return wide;
+}
+
+/** 데스크톱은 한 화면 대시보드(학기 · 시험 탭 + 과목 표), 모바일은 단계별 줄 목록 */
+function ExploreHome({ m, pos }: { m: Manifest; pos: NavPos }) {
+  return useWide() ? <DeskHome m={m} pos={pos} /> : <ExploreLevels m={m} pos={pos} />;
+}
+
+// ───────── 데스크톱 홈 (B안) ─────────
+interface Term_ { grade: number | null; semester?: 1 | 2 }
+const termKey = (t: Term_) => `${t.grade}-${t.semester ?? ''}`;
+const termLabel = (t: Term_) => t.grade == null ? gradeLabel(null) : `${gradeLabel(t.grade)} ${semLabel(t.semester!)}`;
+const inTerm = (s: SubjectNode, t: Term_) => s.grade === t.grade && (t.grade == null || s.semester === t.semester);
+
+function lastPos(): NavPos | null {
+  const last = lsGet<LastLoc | null>(LAST_KEY, null);
+  if (!last) return null;
+  try { return parseExplore(last.path.split('/').filter(Boolean).map(decodeURIComponent)); } catch { return null; }
+}
+
+/** "오늘" · "어제" · "N일 전" · "MM.DD" */
+function ago(t: number): string {
+  const day = (x: number) => { const d = new Date(x); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const n = Math.round((day(Date.now()) - day(t)) / 86400000);
+  if (n <= 0) return '오늘';
+  if (n === 1) return '어제';
+  if (n < 7) return `${n}일 전`;
+  const d = new Date(t);
+  return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
+  const subs = visibleSubjects(m, hiddenSet.value);
+  const home = useAsync(() => api.home(), []);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => { if (!(e.target as Element).closest?.('.term-pick')) setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('click', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', esc); };
+  }, [menu]);
+
+  // 학기 목록 (최신 먼저, 미분류는 맨 뒤)
+  const terms: Term_[] = [];
+  for (const s of subs) {
+    const t: Term_ = { grade: s.grade, semester: s.grade == null ? undefined : (s.semester ?? undefined) };
+    if (t.grade != null && !t.semester) continue;
+    if (!terms.some((x) => termKey(x) === termKey(t))) terms.push(t);
+  }
+  terms.sort((a, b) => a.grade == null ? 1 : b.grade == null ? -1 : b.grade - a.grade || (b.semester ?? 0) - (a.semester ?? 0));
+  const last = lastPos();
+  const lastInfo = lsGet<LastLoc | null>(LAST_KEY, null);
+  const pick = (p: NavPos | null | undefined) => p && p.grade !== undefined ? terms.find((t) => t.grade === p.grade && (p.grade == null || !p.semester || t.semester === p.semester)) : undefined;
+  const term = pick(pos) ?? pick(last) ?? terms[0];
+
+  if (!term) {
+    return <Page title="문제 실행기">
+      <div class="banner">보이는 과목이 없습니다. {m.subjects.length ? <><a href="/settings">설정</a>에서 숨긴 과목을 다시 표시할 수 있어요.</> : '아직 콘텐츠가 없습니다.'}</div>
+    </Page>;
+  }
+  const termSubs = subs.filter((s) => inTerm(s, term));
+  const exams = EXAMS.filter((e) => termSubs.some((s) => s.exams.includes(e)));
+  // 기본 시험: 주소 → 마지막으로 본 시험 → 문제 세트가 있는 가장 늦은 시험
+  const hasSets = (e: Exam) => m.sets.some((x) => x.exam === e && x.kind !== '단어집' && x.questionCount > 0 && termSubs.some((n) => n.subject === x.subject));
+  const exam: Exam = pos.exam && exams.includes(pos.exam) ? pos.exam
+    : last?.exam && exams.includes(last.exam) && pick(last) === term ? last.exam
+    : [...exams].reverse().find(hasSets) ?? exams[exams.length - 1];
+  const list = termSubs.filter((s) => s.exams.includes(exam)).sort((a, b) => a.subject.localeCompare(b.subject, 'ko'));
+  const tPos: NavPos = { grade: term.grade, semester: term.semester };
+
+  const h = home.data;
+  const dueOf = (subject: string) => h?.due.find((x) => x.subject === subject && x.exam === exam)?.due ?? 0;
+  const lastOf = (subject: string) => h?.last.find((x) => x.subject === subject && x.exam === exam)?.at;
+  const dueList = list.map((s) => ({ s, n: dueOf(s.subject) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  const dueTotal = dueList.reduce((a, x) => a + x.n, 0);
+  const recentLink = (r: HomeSummary['recent'][number]) => r.kind === 'set' && r.setPath && r.title ? '/q' + qs({ path: r.setPath }) : subjectHome(m, r.subject, r.exam);
+
+  return <>
+    <section class="phead deskhead">
+      <div class="phead-in">
+        <span class="term m">{termLabel(term)}</span>
+        <nav class="tabs" aria-label="시험">
+          {exams.map((e) => (
+            <a key={e} href={explorePath({ ...tPos, exam: e })} class={e === exam ? 'on' : ''} aria-current={e === exam ? 'page' : undefined}>
+              {e}<span class="m">{termSubs.filter((s) => s.exams.includes(e)).length}</span>
+            </a>
+          ))}
+          {terms.length > 1 && (
+            <span class="term-pick">
+              <button type="button" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}>다른 학기 <span aria-hidden="true">▾</span></button>
+              {menu && (
+                <div class="term-menu" role="menu">
+                  {terms.map((t) => (
+                    <a key={termKey(t)} role="menuitem" href={explorePath({ grade: t.grade, semester: t.semester })} class={termKey(t) === termKey(term) ? 'on' : ''}>
+                      <span>{termLabel(t)}</span><span class="m">{subs.filter((s) => inTerm(s, t)).length}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </span>
+          )}
+        </nav>
+      </div>
+    </section>
+    <div class="page deskhome">
+      <div class="desk-main">
+        <div class="sec">과목<span class="m">{list.length}</span></div>
+        <div class="table-wrap">
+          <table class="table subj-table">
+            <thead><tr><th>과목</th><th class="n">세트</th><th class="n">문제</th><th class="n">용어</th><th class="n">오늘 복습</th><th class="n">마지막 풀이</th><th><span class="sr">열기</span></th></tr></thead>
+            <tbody>
+              {list.map((node) => {
+                const sets = m.sets.filter((x) => x.subject === node.subject && x.exam === exam);
+                const qsets = sets.filter((x) => x.kind !== '단어집');
+                const qn = qsets.reduce((a, x) => a + x.questionCount, 0);
+                const tn = sets.reduce((a, x) => a + x.termCount, 0);
+                const href = explorePath({ ...tPos, exam, subject: node.subject });
+                const due = dueOf(node.subject), at = lastOf(node.subject);
+                return (
+                  <tr key={node.subject}>
+                    <td><a class="sname" href={href}>{node.subject}</a></td>
+                    <td class="n">{qsets.length}</td>
+                    <td class="n">{qn}</td>
+                    <td class="n">{tn || '—'}</td>
+                    <td class="n">{due > 0 ? <a class="tag ok" href={'/review' + qs({ subject: node.subject, exam })}>복습 {due}</a> : <span class="dim">—</span>}</td>
+                    <td class="n when">{at ? ago(at) : <span class="dim">—</span>}</td>
+                    <td class="open"><a class="btn sm ghost" href={href} aria-label={`${node.subject} 열기`}>열기</a></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {!list.length && <p class="note">이 학기 {exam}에는 보이는 과목이 없어요.</p>}
+        {hiddenSet.value.size > 0 && <p class="note" style={{ padding: '4px 4px 0' }}>숨긴 과목 {hiddenSet.value.size}개는 여기 안 보여요. <a href="/settings">설정</a>에서 다시 표시할 수 있어요.</p>}
+      </div>
+      <aside class="desk-side">
+        {lastInfo && (
+          <a class="resume" href={lastInfo.path}>
+            <span class="k">이어서</span>
+            <span class="v">{findSubject(m, last?.subject ?? '')?.subject ?? lastInfo.label}</span>
+            {last?.exam && <span class="k">{last.grade == null ? '미분류' : `${last.grade}학년 ${last.semester}학기`} · {last.exam}</span>}
+          </a>
+        )}
+        <div class="panel side-card">
+          <div class="sec">오늘의 복습<span class="m">{h ? `${dueTotal}문항` : ''}</span></div>
+          {home.error && <p class="err-text">복습 정보를 불러오지 못했습니다.</p>}
+          {h && !dueList.length && <p class="note">지금 복습할 문항이 없어요.</p>}
+          {dueList.map(({ s, n }) => (
+            <a key={s.subject} class="side-row" href={'/review' + qs({ subject: s.subject, exam })}><span>{s.subject}</span><span class="m ok-ink">{n}</span></a>
+          ))}
+        </div>
+        <div class="panel side-card">
+          <div class="sec">최근 기록</div>
+          {h && !h.recent.length && <p class="note">아직 푼 기록이 없어요.</p>}
+          {h?.recent.map((r, i) => (
+            <a key={i} class="side-row" href={recentLink(r)}>
+              <span class="nm">{r.subject} · {r.kind === 'review' ? '복습' : (r.title?.startsWith(r.subject) ? r.title.slice(r.subject.length).trim() : r.title) || '골라 풀기'}</span>
+              <span class={'m' + (r.total && r.score / r.total < 0.5 ? ' bad' : '')}>{r.score}/{r.total}</span>
+            </a>
+          ))}
+        </div>
+      </aside>
+    </div>
+  </>;
 }
 
 function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {

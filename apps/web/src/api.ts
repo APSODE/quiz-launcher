@@ -1,6 +1,6 @@
 // API 클라이언트 (docs/설계_v2.md 14장). 타입 계약은 @quiz/core.
 import type {
-  Me, Manifest, SetDetail, Term, SessionSubmit, SessionResult, Analysis, SubjectPref, ReviewSummary, ReviewBatch,
+  Me, Manifest, SetDetail, Term, SessionSubmit, SessionResult, Analysis, SubjectPref, ReviewSummary, HomeSummary, ReviewBatch,
   LeaderboardRow, FileCheckResult, UploadView, ReportView, ReportType, CommentView, InviteView, AdminUserView,
   AliasCandidateView, ContentStatus, Exam, ScopePreviewRequest, ScopePreview, ScopeSaveRequest, ScopeSaveResult,
   RulesSaveRequest, RulesSaveResult, WritingRules,
@@ -61,6 +61,7 @@ export const api = {
   prefs: () => req<SubjectPref[]>('GET', '/me/subject-prefs'),
   setPrefs: (subjects: SubjectPref[]) => req<SubjectPref[]>('PUT', '/me/subject-prefs', { subjects }),
   reviewSummary: (subject: string, exam: Exam) => req<ReviewSummary>('GET', '/review/summary' + q({ subject, exam })),
+  home: () => req<HomeSummary>('GET', '/me/home'),
   reviewBatch: (subject: string, exam: Exam) => req<ReviewBatch>('POST', '/review/batches', { subject, exam }),
   leaderboard: () => req<LeaderboardRow[]>('GET', '/leaderboard'),
   // 업로드
