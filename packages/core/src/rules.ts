@@ -3,7 +3,7 @@
 import { DIFFICULTIES, type Catalog, type Exam, type WritingRules } from './types.ts';
 import { DEFAULT_DIFFICULTY_MIX } from './difficulty.ts';
 
-const RULES_KEYS = new Set(['rev', 'updatedAt', 'avoid', 'note']);
+const RULES_KEYS = new Set(['rev', 'updatedAt', 'avoid', 'pitfalls', 'note']);
 
 /** 출제규칙.json 검사 · 정규화. 잘못되면 rules = null + 오류. requireRev = false 면 관리자 입력처럼 rev 없이도 받는다(rev = 0) */
 export function validateWritingRules(v: unknown, opts: { requireRev?: boolean } = {}): { rules: WritingRules | null; errors: string[] } {
@@ -21,6 +21,10 @@ export function validateWritingRules(v: unknown, opts: { requireRev?: boolean } 
     else avoid = [...new Set(o.avoid.map((s: string) => s.normalize('NFC').trim()))];
   }
   const rules: WritingRules = { rev: (o.rev as number | undefined) ?? 0, avoid };
+  if (o.pitfalls !== undefined) {
+    if (!Array.isArray(o.pitfalls) || o.pitfalls.some((s) => typeof s !== 'string' || !s.trim())) errors.push('pitfalls 는 비어 있지 않은 문자열 배열');
+    else if (o.pitfalls.length) rules.pitfalls = [...new Set(o.pitfalls.map((s: string) => s.normalize('NFC').trim()))];
+  }
   if (typeof o.updatedAt === 'string') rules.updatedAt = o.updatedAt;
   if (o.note !== undefined) {
     if (typeof o.note !== 'string') errors.push('note 는 문자열');
@@ -34,6 +38,7 @@ export function formatWritingRules(r: WritingRules): string {
   const o: Record<string, unknown> = { rev: r.rev };
   if (r.updatedAt) o.updatedAt = r.updatedAt;
   o.avoid = r.avoid;
+  if (r.pitfalls?.length) o.pitfalls = r.pitfalls;
   if (r.note) o.note = r.note;
   return JSON.stringify(o, null, 2) + '\n';
 }
@@ -111,7 +116,7 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 
 export interface BuildWritingRulesInput { catalog: Catalog; rules: WritingRules | null | undefined; subject: string; exam: Exam; date: string }
 
-/** AI 출제 에이전트용 출제 규칙 md (머리말 · 내지 말 것 · 시험 범위 · 난이도 기준 · 좋은 문제 기준 · 업로드 양식) */
+/** AI 출제 에이전트용 출제 규칙 md (머리말 · 내지 말 것 · 자주 지적된 실수 · 시험 범위 · 난이도 기준 · 좋은 문제 기준 · 업로드 양식) */
 export function buildWritingRules({ catalog, rules, subject, exam, date }: BuildWritingRulesInput): string {
   const subj = subject.normalize('NFC').trim();
   const entry = catalog.find((c) => c.subject === subj);
@@ -134,6 +139,16 @@ export function buildWritingRules({ catalog, rules, subject, exam, date }: Build
   if (!g.length && !s.length) L.push('- (등록된 항목 없음 — 수업의 핵심 개념이 아닌 도구 조작법 · 수업 운영 정보 같은 지엽적인 내용은 피한다)');
   if (rules?.note) L.push('', rules.note);
   L.push('');
+
+  // 신고 · 반려로 반복 지적된 실수 (전역 + 이 시험). 없으면 절을 넣지 않는다
+  const pg = rules?.pitfalls ?? [], ps = scope?.pitfalls ?? [];
+  if (pg.length || ps.length) {
+    L.push('## 자주 지적된 실수', '');
+    L.push('검수 · 신고에서 반복해 지적된 실수다. 문항을 쓸 때 피하고, 다 쓴 뒤 문항마다 하나씩 다시 점검한다.', '');
+    for (const x of pg) L.push(`- ${x}`);
+    if (ps.length) { if (pg.length) L.push('', `이 시험(${subj} ${exam})에서:`, ''); for (const x of ps) L.push(`- ${x}`); }
+    L.push('');
+  }
 
   L.push('## 시험 범위', '');
   if (!scope) L.push(`등록된 범위가 없다. 받은 수업 자료 안에서 고르게 출제하고 \`meta.scopeRev\` 는 뺀다.`, '');

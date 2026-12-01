@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { validateWritingRules, formatWritingRules, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD } from '../src/index.ts';
+import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD } from '../src/index.ts';
 
 const catalog = validateCatalog([
   { subject: '운영체제', grade: 2, semester: 2, scope: { 기말고사: { rev: 3, updatedAt: '2026-11-20', units: ['7장', '8장'], include: ['페이지 교체'], exclude: ['Belady'], avoid: ['리눅스 명령어 옵션'], trend: '계산 비중 큼', difficultyMix: { 기초: 2, 표준: 5, 심화: 3 } } } },
@@ -61,5 +61,20 @@ describe('buildWritingRules', () => {
   it('기준표 · 양식 상수', () => {
     expect(DIFFICULTY_RUBRIC_MD).toMatch(/^# 난이도 3단계 기준표/);
     expect(QUESTION_GUIDE_MD).toContain('0부터 세는 번호');
+  });
+});
+
+describe('자주 지적된 실수 (pitfalls)', () => {
+  it('검사 · 형식 · md 절 (전역 + 시험, 없으면 절 없음)', () => {
+    expect(validateWritingRules({ rev: 1, avoid: [], pitfalls: [' p1 ', 'p1', 'p2'] }).rules).toEqual({ rev: 1, avoid: [], pitfalls: ['p1', 'p2'] });
+    expect(validateWritingRules({ rev: 1, avoid: [], pitfalls: [] }).rules).toEqual({ rev: 1, avoid: [] });
+    expect(validateWritingRules({ rev: 1, avoid: [], pitfalls: [''] }).errors[0]).toMatch(/pitfalls/);
+    expect(formatWritingRules({ rev: 2, avoid: ['a'], pitfalls: ['p'] })).toBe('{\n  "rev": 2,\n  "avoid": [\n    "a"\n  ],\n  "pitfalls": [\n    "p"\n  ]\n}\n');
+    const sc = validateExamScope({ rev: 1, units: [], include: [], exclude: [], pitfalls: ['s1', 's1'] });
+    expect(sc.scope?.pitfalls).toEqual(['s1']);
+    const cat = [{ subject: '운영체제', grade: 2, semester: 2, scope: { 기말고사: { rev: 1, units: [], include: [], exclude: [], pitfalls: ['계산 문제는 단위를 적는다'] } } }] as any;
+    const md = buildWritingRules({ catalog: cat, rules: { rev: 3, avoid: ['x'], pitfalls: ['보기는 같은 범주로'] }, subject: '운영체제', exam: '기말고사', date: 'd' });
+    expect(md).toMatch(/## 내지 말 것[\s\S]*## 자주 지적된 실수\n\n[^\n]+\n\n- 보기는 같은 범주로\n\n이 시험\(운영체제 기말고사\)에서:\n\n- 계산 문제는 단위를 적는다\n\n## 시험 범위/);
+    expect(buildWritingRules({ catalog: cat, rules: { rev: 3, avoid: [] }, subject: '운영체제', exam: '중간고사', date: 'd' })).not.toContain('자주 지적된 실수');
   });
 });

@@ -56,6 +56,7 @@ export interface ExamScope {
   include: string[];         // 표시용
   exclude: string[];         // 키워드: 공백 제거 · 소문자 후 category · topic · question 에 들어 있으면 범위 밖 의심
   avoid?: string[];          // 이 시험에서 내지 말 문제 유형 · 전역 규칙의 예외 (출제 규칙 md 에만 쓰임, 판정 안 함)
+  pitfalls?: string[];       // 이 과목 · 시험에서 신고 · 반려로 반복 지적된 실수 (출제 규칙 md '자주 지적된 실수', 판정 안 함)
   trend?: string;            // 출제 경향 (표시용)
   difficultyMix?: Partial<Record<Difficulty, number>>;   // 기본 3:5:2
   note?: string;
@@ -65,6 +66,7 @@ export interface WritingRules {
   rev: number;               // 1부터, 저장할 때마다 +1
   updatedAt?: string;        // YYYY-MM-DD
   avoid: string[];           // 내지 말 문제 유형 (한 줄씩, "유형 — 설명 · 예" 형식 권장)
+  pitfalls?: string[];       // 신고 · 반려로 반복 지적된 문항 작성 실수 (quality-feedback 이 후보를 만들고 관리자가 승인)
   note?: string;
 }
 /** 관리자가 보내는 범위 (rev · updatedAt 제외) */
@@ -270,7 +272,7 @@ export interface ScopePreview {
 export interface ScopeSaveRequest extends ScopePreviewRequest { baseRev: number }
 export interface ScopeSaveResult { ok: boolean; rev?: number; commitSha?: string; hookOutput?: string; suspectCount?: number; error?: string }
 /** 관리자 전역 출제 규칙 저장 (PUT /api/admin/rules). rev · updatedAt 은 서버가 정한다 */
-export interface RulesSaveRequest { rules: { avoid: string[]; note?: string }; baseRev: number }
+export interface RulesSaveRequest { rules: { avoid: string[]; pitfalls?: string[]; note?: string }; baseRev: number }
 export type RulesSaveResult = Omit<ScopeSaveResult, 'suspectCount'>;
 export interface ContentStatus { head: string; contentVersion: string; lastWebhook: { at: number; delivery: string; result: string } | null; pullWarning: { at: number; output: string } | null; loadErrors: { path: string; error: string }[] }
 
