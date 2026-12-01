@@ -94,9 +94,10 @@ const CSP = [
   "default-src 'self'",
   // 기존 연습 플러그인이 인라인 onclick 과 Function 평가(연습 문항 데이터)를 쓴다
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
+  // 글꼴: Google Fonts (Gothic A1 · IBM Plex Mono) — 스타일시트는 googleapis, 파일은 gstatic
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self'",
   "frame-src 'self'",            // 연습 화면의 결과 미리 보기는 srcdoc iframe
   "object-src 'none'",

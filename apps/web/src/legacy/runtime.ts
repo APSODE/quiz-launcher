@@ -116,31 +116,44 @@ let loadedPluginSig: string | null = null;   // 이 페이지에서 실행한 �
 const pluginSig = (m: Manifest) => m.plugins.map((p) => p.path + '#' + p.hash).sort().join('|');
 /** 이 페이지에서 이미 실행한 플러그인과 매니페스트의 플러그인이 다른가 (플러그인은 다시 실행할 수 없어 새로고침해야 한다) */
 export function pluginsChanged(m: Manifest): boolean { return loadedPluginSig !== null && loadedPluginSig !== pluginSig(m); }
-/** 매니페스트의 플러그인 · 연습 데이터를 한 번만 불러온다. 콘텐츠 버전이 바뀌면 연습 데이터만 다시 읽는다(플러그인은 새로고침 필요). */
+const ranPlugins = new Set<string>();   // 이 페이지에서 이미 실행한 플러그인 (다시 실행하면 전역이 겹친다)
+const runErrors: string[] = [];          // 실행 중 오류 — 다시 시도해도 같으므로 남겨 둔다
+let fetchFailed = false;
+/** 플러그인 · 연습 데이터 파일 일부를 받지 못했나 (서버가 느리거나 끊겼을 때) — 다음 호출이 다시 시도한다 */
+export function legacyLoadFailed(): boolean { return fetchFailed; }
+/** 매니페스트의 플러그인 · 연습 데이터를 불러온다. 성공하면 콘텐츠 버전이 바뀔 때까지 재사용하고,
+ *  받기에 실패한 파일이 있으면 다음 호출 때 그 파일만 다시 받는다. 콘텐츠 버전이 바뀌면 연습 데이터는 다시 읽고,
+ *  플러그인 목록이 바뀌었으면 새로고침해야 한다(pluginsChanged). */
 export function ensureLegacyLoaded(m: Manifest): Promise<void> {
-  if (loaded && loadedVersion === m.contentVersion) return loaded;
-  const first = !loaded;
+  if (loaded && loadedVersion === m.contentVersion && !fetchFailed) return loaded;
   loadedVersion = m.contentVersion;
+  fetchFailed = false;
+  if (loadedPluginSig === null) loadedPluginSig = pluginSig(m);
   loaded = (async () => {
     installGlobals();
+    const fetchErr: string[] = [];
     const pd = await Promise.all(m.practiceData.map(async (f) => {
       try {
         const code = await api.raw(f.path);
         const meta = findMeta(code);
         return meta.practice ? { filename: f.path, practice: String(meta.practice), code } : null;
-      } catch (e) { pluginErrors.push(f.path + ' — ' + (e as Error).message); return null; }
+      } catch (e) { fetchErr.push(f.path + ' — ' + (e as Error).message); return null; }
     }));
     pdata = pd.filter((x): x is PdataRec => !!x);
-    if (!first) return;
-    loadedPluginSig = pluginSig(m);
-    const sorted = [...m.plugins].sort((a, b) => a.path.localeCompare(b.path, 'ko'));
-    const codes = await Promise.all(sorted.map((p) => api.raw(p.path).catch((e: Error) => { pluginErrors.push(p.path + ' — ' + e.message); return null; })));
-    sorted.forEach((p, i) => {
-      const code = codes[i];
-      if (code == null) return;
-      const e = runPlugin(p.path, code);
-      if (e) pluginErrors.push(p.path + ' — ' + e);
-    });
+    // 처음 실행한 플러그인 목록과 같을 때만 (못 받은 것을) 실행 — 목록이 바뀌었으면 새로고침 안내가 따로 뜬다
+    if (!pluginsChanged(m)) {
+      const todo = [...m.plugins].filter((p) => !ranPlugins.has(p.path)).sort((a, b) => a.path.localeCompare(b.path, 'ko'));
+      const codes = await Promise.all(todo.map((p) => api.raw(p.path).catch((e: Error) => { fetchErr.push(p.path + ' — ' + e.message); return null; })));
+      todo.forEach((p, i) => {
+        const code = codes[i];
+        if (code == null) return;
+        ranPlugins.add(p.path);
+        const e = runPlugin(p.path, code);
+        if (e) runErrors.push(p.path + ' — ' + e);
+      });
+    }
+    pluginErrors.splice(0, pluginErrors.length, ...runErrors, ...fetchErr);
+    if (fetchErr.length) fetchFailed = true;
   })();
   return loaded;
 }

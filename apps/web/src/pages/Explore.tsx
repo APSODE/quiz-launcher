@@ -9,12 +9,13 @@ import { lsGet, lsSet, unitSort } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
 import { api } from '../api.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
-import { ensureLegacyLoaded, practicesFor, type PracticeModule } from '../legacy/runtime.ts';
+import { ensureLegacyLoaded, legacyLoadFailed, practicesFor, type PracticeModule } from '../legacy/runtime.ts';
+import { DeskSubject } from './DeskSubject.tsx';
 
 const LAST_KEY = 'quizV2.lastSubject';
 interface LastLoc { path: string; label: string }
 
-function Crumbs({ pos, subs }: { pos: NavPos; subs: SubjectNode[] }) {
+export function Crumbs({ pos, subs }: { pos: NavPos; subs: SubjectNode[] }) {
   const list = crumbs(pos);
   return (
     <nav class="crumbs">
@@ -41,7 +42,7 @@ export function Explore({ pos }: { pos: NavPos }) {
 }
 
 /** 넓은 화면(861px 이상)인가 */
-function useWide(): boolean {
+export function useWide(): boolean {
   const q = '(min-width: 861px)';
   const [wide, setWide] = useState(() => matchMedia(q).matches);
   useEffect(() => {
@@ -253,7 +254,7 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
   );
 }
 
-function setKindLabel(s: SetSummary): string {
+export function setKindLabel(s: SetSummary): string {
   const t = s.typeCounts, kinds = (['ox', 'choice', 'short'] as const).filter((k) => t[k] > 0);
   if (kinds.length > 1) return '혼합';
   return kinds[0] === 'ox' ? 'OX' : kinds[0] === 'choice' ? '객관식' : '단답';
@@ -279,10 +280,15 @@ function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
   );
 }
 
-const KIND_ORDER = ['일반문제', '모의고사', '기출'] as const;
+/** 연습 메뉴 파일 일부를 못 받았을 때 (서버가 느리거나 끊김) */
+export function PracticeRetry({ onRetry }: { onRetry: () => void }) {
+  return <p class="note warn" style={{ padding: '10px 0' }}>연습 메뉴 일부를 불러오지 못했어요. <button type="button" class="linkbtn" onClick={onRetry}>다시 시도</button></p>;
+}
+
+export const KIND_ORDER = ['일반문제', '모의고사', '기출'] as const;
 
 /** 이번 시험 범위 (과목목록 scope) — 접어 두는 패널 */
-function ScopePanel({ scope, suspectTotal }: { scope: ExamScope; suspectTotal: number }) {
+export function ScopePanel({ scope, suspectTotal }: { scope: ExamScope; suspectTotal: number }) {
   const mix = { ...DEFAULT_DIFFICULTY_MIX, ...(scope.difficultyMix || {}) };
   return (
     <details class="panel" style={{ marginTop: 10 }}>
@@ -304,27 +310,46 @@ function ScopePanel({ scope, suspectTotal }: { scope: ExamScope; suspectTotal: n
   );
 }
 
-function Subject({ m, pos }: { m: Manifest; pos: NavPos }) {
+/** 과목(시험별) 화면이 쓰는 데이터 — 모바일 · 데스크톱 공통 */
+export function useSubjectData(m: Manifest, pos: NavPos) {
   const subject = pos.subject!, exam = pos.exam as Exam;
   const node = findSubject(m, subject);
-  const hidden = hiddenSet.value.has(subject);
   const sets = m.sets.filter((s) => s.subject === subject && s.exam === exam);
   const quizSets = sets.filter((s) => s.kind !== '단어집' && s.questionCount > 0);
-  const termN = sets.reduce((a, s) => a + s.termCount, 0);
+  const vocab = sets.filter((s) => s.kind === '단어집');
   const label = `${node?.grade == null ? '미분류' : `${node.grade}학년 ${node.semester}학기`} ${exam} ${subject}`;
   useEffect(() => { if (node) lsSet(LAST_KEY, { path: explorePath(pos), label } satisfies LastLoc); }, [subject, exam]);
   const review = useAsync(() => api.reviewSummary(subject, exam), [subject, exam]);
   const [practices, setPractices] = useState<PracticeModule[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let alive = true;
-    ensureLegacyLoaded(m).then(() => { if (alive) setPractices(practicesFor(subject, exam)); }, () => { if (alive) setPractices([]); });
+    ensureLegacyLoaded(m).then(
+      () => { if (alive) { setPractices(practicesFor(subject, exam)); setFailed(legacyLoadFailed()); } },
+      () => { if (alive) { setPractices([]); setFailed(true); } });
     return () => { alive = false; };
-  }, [subject, exam, m.contentVersion]);
-  const subs = visibleSubjects(m, hiddenSet.value);
-  const ctx = qs({ subject, exam });
-  const scope = node?.scope?.[exam];
-  const suspectTotal = quizSets.reduce((a, s) => a + (s.suspectCount ?? 0), 0);
+  }, [subject, exam, m.contentVersion, tries]);
+  return {
+    subject, exam, node, sets, quizSets, vocab, review, practices, practicesFailed: failed,
+    retryPractices: () => { setPractices(null); setTries((n) => n + 1); },
+    hidden: hiddenSet.value.has(subject),
+    termN: sets.reduce((a, s) => a + s.termCount, 0),
+    qTotal: quizSets.reduce((a, s) => a + s.questionCount, 0),
+    scope: node?.scope?.[exam],
+    suspectTotal: quizSets.reduce((a, s) => a + (s.suspectCount ?? 0), 0),
+    ctx: qs({ subject, exam }),
+  };
+}
 
+function Subject({ m, pos }: { m: Manifest; pos: NavPos }) {
+  return useWide() ? <DeskSubject m={m} pos={pos} /> : <MobileSubject m={m} pos={pos} />;
+}
+
+function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
+  const d = useSubjectData(m, pos);
+  const { subject, exam, node, hidden, sets, quizSets, termN, review, practices, scope, suspectTotal, ctx } = d;
+  const subs = visibleSubjects(m, hiddenSet.value);
   const qTotal = quizSets.reduce((a, s) => a + s.questionCount, 0);
   return (
     <Page crumbs={<Crumbs pos={pos} subs={subs} />} title={<>{subject}<span class="aside">{exam}</span></>}
@@ -343,6 +368,7 @@ function Subject({ m, pos }: { m: Manifest; pos: NavPos }) {
         {practices?.map((p) => (
           <a key={p.id} class="rowlink" href={'/practice' + qs({ subject, exam, id: p.id })}><div><span class="t">{p.title}</span><span class="d">연습 메뉴 · {p.desc}</span></div><span class="arr">→</span></a>
         ))}
+        {d.practicesFailed && <PracticeRetry onRetry={d.retryPractices} />}
       </div>
 
       {scope && <ScopePanel scope={scope} suspectTotal={suspectTotal} />}
