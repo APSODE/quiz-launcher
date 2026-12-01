@@ -180,8 +180,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       <div class="det">
         <span class="meta"><Meta it={it} /></span>
         {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
-        <span>정답 <span class="hl" style={{ fontWeight: 700 }}>{answerText(it)}</span></span>
-        {!st.oks[i] && <span class="strike">내 답 {rawText(it, st.raws[i])}</span>}
+        <div class="ans-row">
+          <span class="ans ok"><span class="k">정답</span><b>{answerText(it)}</b></span>
+          {!st.oks[i] && <span class="ans ng"><span class="k">내 답</span><b>{rawText(it, st.raws[i]) || '(안 씀)'}</b></span>}
+        </div>
         {it.explanation && <span class="ex">{it.explanation}</span>}
         {it.source && <span class="source-line">출처 {it.source}</span>}
         {flagCtl(it)}
@@ -189,16 +191,33 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           lead={run.session ? <button class={pinned.has(it.itemId) ? 'on' : ''} onClick={() => togglePin(it.itemId)}>{pinned.has(it.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button> : null} />
       </div>
     );
+    // 번호 칸 → 그 문항으로 (맞힌 문항은 펼침)
+    const jump = (i: number) => {
+      const el = document.getElementById('r-' + i);
+      if (!el) return;
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    };
     return (
       <div class="play">
         <section class="pband rband"><div class="pband-in">
           <div class="pbar">{back}<span class="m">결과</span></div>
           <span class="title" style={{ marginTop: 6 }}>{titleLine}</span>
-          <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {total} · {p}점</span></div>
-          <p class="grade">{grade}</p>
-          <div class="rgrid">{st.oks.map((a, i) => <span key={i} class={(a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
+          <div class="rhero">
+            <div class="rsum">
+              <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {total} · {p}점</span></div>
+              <p class="grade">{grade}</p>
+              <div class="rcount"><span class="ok">맞음 <b>{total - wrongN}</b></span><span class="ng">틀림 <b>{wrongN}</b></span></div>
+            </div>
+            <div class="rgrid-wrap">
+              <div class="rgrid">{st.oks.map((a, i) => <button type="button" key={i} title={`${i + 1}번 ${a ? '맞음' : '틀림'} — 눌러서 보기`} class={(a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')} onClick={() => jump(i)}>{i + 1}</button>)}</div>
+              <span class="rgrid-hint">번호를 누르면 그 문제로 이동</span>
+            </div>
+          </div>
         </div></section>
-        <div class="page narrow">
+        <div class="page rpage">
+          <aside class="rside">
           {run.session ? (
             <div class={'banner ' + (saved.state === 'error' ? 'err' : saved.state === 'queued' ? 'warn' : saved.state === 'saved' ? 'ok' : 'info')}>
               {saved.state === 'saving' && '기록 저장 중…'}
@@ -223,11 +242,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <button class="primary-btn" onClick={restartSame}>다시 풀기 <span class="m">Enter</span></button>
             {wrongN > 0 && <button class="primary-btn ghost" onClick={retryWrong}>틀린 {wrongN}문제만 다시 풀기</button>}
           </div>
+          </aside>
+          <div class="rmain">
           {wrongs.length > 0 && <>
             <div class="sec">틀린 문제<span class="m">{wrongs.length}</span></div>
             <div class="rows">
               {wrongs.map(({ it, i }) => (
-                <div key={it.itemId + i} class="ritem">
+                <div key={it.itemId + i} id={'r-' + i} class="ritem">
                   <div class="qline"><span class="n ng">{i + 1}</span><span class="tx">{it.question}</span></div>
                   {detail(it, i)}
                 </div>
@@ -238,13 +259,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="sec">맞힌 문제<span class="m">{rights.length}</span></div>
             <div class="rows">
               {rights.map(({ it, i }) => (
-                <details key={it.itemId + i} class="ritem">
+                <details key={it.itemId + i} id={'r-' + i} class="ritem">
                   <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{it.question}</span><span class="open">펼치기</span></div></summary>
                   {detail(it, i)}
                 </details>
               ))}
             </div>
           </>}
+          </div>
         </div>
       </div>
     );

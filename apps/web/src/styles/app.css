@@ -104,8 +104,8 @@
 .flag-list button.flag-type.edit { border: 1px solid #F2B59C; cursor: pointer; font-family: inherit; line-height: 1.6; }
 .flag-list button.flag-type.edit:hover, .flag-list button.flag-type.edit.on { background: var(--bad-tag); border-color: var(--bad-tag); color: #fff; }
 .flag-editor { margin: 8px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--bg); }
-.numgrid span.fl, .rgrid span.fl { position: relative; }
-.numgrid span.fl::after, .rgrid span.fl::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #E0301E; }
+.numgrid span.fl { position: relative; }
+.numgrid span.fl::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #E0301E; }
 .comment { padding: 12px 0; font-size: 14px; }
 .comment + .comment { border-top: 1px solid var(--line); }
 .comment .who { font-weight: 700; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
@@ -116,9 +116,43 @@
 .rband .big { font-size: 88px; }
 .rband .grade { margin-top: 12px; font-size: 17px; font-weight: 700; }
 .rgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 16px; max-width: 560px; }
-.rgrid span { height: 30px; border: 1px solid #555; border-radius: 6px; font-family: var(--mono); font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--band-ink); }
-.rgrid span.ng { background: var(--bad-band); border-color: var(--bad-band); color: #111; font-weight: 600; }
+.rgrid button { all: unset; box-sizing: border-box; cursor: pointer; height: 30px; border: 1px solid #555; border-radius: 6px; font-family: var(--mono); font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--band-ink); }
+.rgrid button:hover { border-color: var(--band-ink); }
+.rgrid button:focus-visible { outline: 2px solid var(--sage); outline-offset: 1px; }
+.rgrid button.ng { background: var(--bad-band); border-color: var(--bad-band); color: #111; font-weight: 600; }
+.rgrid button.ng:hover { filter: brightness(1.08); }
+.rgrid button.fl { position: relative; }
+.rgrid button.fl::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #E0301E; }
+.rgrid-hint { display: none; margin-top: 8px; font-size: 12px; color: var(--band-sub); }
+.rcount { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; color: var(--band-sub); }
+.rcount b { font-family: var(--mono); font-size: 15px; margin-left: 2px; }
+.rcount .ok b { color: var(--sage); }
+.rcount .ng b { color: var(--bad-band); }
 .result-actions { display: flex; flex-direction: column; gap: 8px; }
+.ritem { scroll-margin-top: 16px; }
+.page.rpage { max-width: 620px; }
+.ans-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.ans { display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 10px; border-radius: 8px; font-size: 14px; max-width: 100%; }
+.ans .k { font-size: 12px; font-weight: 600; flex: none; }
+.ans b { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ans.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.ans.ng { background: var(--bad-bg); color: var(--bad-tag); }
+.ritem.flash { animation: rflash 1.4s ease-out; }
+@keyframes rflash { 0%, 30% { background: var(--sage-bg); } 100% { background: transparent; } }
+/* 데스크톱: 띠는 점수 | 번호 칸 나란히, 본문은 문항 목록 | 오른쪽 고정 칸 */
+@media (min-width: 961px) {
+  .rband .pband-in { padding-bottom: 28px; }
+  .rhero { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .rsum { flex: none; }
+  .rgrid-wrap { flex: 0 1 560px; display: flex; flex-direction: column; align-items: flex-end; }
+  .rgrid-wrap .rgrid { width: 100%; }
+  .rgrid-hint { display: block; }
+  .page.rpage { max-width: 1180px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  .rpage .rmain { grid-column: 1; grid-row: 1; min-width: 0; }
+  .rpage .rside { grid-column: 2; grid-row: 1; position: sticky; top: 16px; padding-top: 16px; }
+  .rpage .rmain > .sec:first-child { padding-top: 16px; }
+  .ritem .qline { font-size: 16px; }
+}
 .ritem { padding: 14px 0; display: flex; flex-direction: column; gap: 6px; }
 .ritem + .ritem { border-top: 1px solid var(--line); }
 .ritem .qline { display: grid; grid-template-columns: 28px 1fr; gap: 8px; font-size: 15px; line-height: 1.55; font-weight: 700; }
