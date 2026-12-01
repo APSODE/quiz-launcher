@@ -1,10 +1,37 @@
-// 문항별 신고 · 댓글 (설계 9장). 채점이 끝난 문항에서만 그린다.
+// 문항별 신고 · 댓글 (설계 9장). 결과 화면은 ItemExtras(글자 링크), 풀이 화면은 ItemActionBar(버튼 줄).
 import { useEffect, useState } from 'preact/hooks';
 import type { CommentView, ReportType } from '@quiz/core';
 import { REPORT_TYPES, REPORT_TYPE_HELP } from '@quiz/core';
 import { api } from '../api.ts';
 import { toast } from '../state.ts';
 import { fmtDate } from '../lib/util.ts';
+
+const IconComment = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>;
+const IconFlag = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>;
+
+/** 풀이 화면 버튼 줄: [주 버튼(제출 · 정답 확인 · 다음)] [댓글] [신고] — 댓글은 채점 전엔 잠금(정답이 보일 수 있어서) */
+export function ItemActionBar({ itemId, setPath, disabled, primary, commentsLocked }: { itemId: string; setPath: string; disabled?: boolean; primary: preact.ComponentChildren | null; commentsLocked?: boolean }) {
+  const [mode, setMode] = useState<'none' | 'report' | 'comments'>('none');
+  useEffect(() => { setMode('none'); }, [itemId]);
+  useEffect(() => { if (commentsLocked && mode === 'comments') setMode('none'); }, [commentsLocked]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div class="extras">
+      <div class="action-bar">
+        {primary ?? <span class="action-bar-gap" aria-hidden="true" />}
+        {!disabled && <>
+          <button type="button" class={'side-btn' + (mode === 'comments' ? ' on' : '')} disabled={commentsLocked}
+            title={commentsLocked ? '답을 확인하면 열려요 (정답이 보일 수 있어서)' : undefined}
+            onClick={() => setMode(mode === 'comments' ? 'none' : 'comments')}><IconComment />{mode === 'comments' ? '댓글 닫기' : '댓글'}</button>
+          <button type="button" class={'side-btn' + (mode === 'report' ? ' on' : '')} onClick={() => setMode(mode === 'report' ? 'none' : 'report')}><IconFlag />{mode === 'report' ? '신고 닫기' : '신고'}</button>
+        </>}
+      </div>
+      {mode !== 'none' && <div class="panel extras-panel">
+        {mode === 'report' && <ReportForm itemId={itemId} setPath={setPath} onDone={() => setMode('none')} />}
+        {mode === 'comments' && <Comments itemId={itemId} />}
+      </div>}
+    </div>
+  );
+}
 
 export function ItemExtras({ itemId, setPath, disabled, lead }: { itemId: string; setPath: string; disabled?: boolean; lead?: preact.ComponentChildren }) {
   const [mode, setMode] = useState<'none' | 'report' | 'comments'>('none');

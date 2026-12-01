@@ -7,7 +7,7 @@ import { gradeAnswer } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { pct } from '../lib/util.ts';
 import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
-import { ItemExtras } from './ItemExtras.tsx';
+import { ItemActionBar, ItemExtras } from './ItemExtras.tsx';
 import { DifficultyBadge, ScopeBadge } from './DifficultyBadge.tsx';
 import { toast } from '../state.ts';
 import { FlagControl, FlagList, loadFlags, saveFlags } from './Flags.tsx';
@@ -84,6 +84,19 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     const ok = gradeAnswer(cur, raw);
     setSt({ ...s, revealed: true, selected: raw, raws: [...s.raws, raw], oks: [...s.oks, ok] });
   };
+  /** OX: 고르기만 (채점은 확인 때). 같은 쪽을 다시 누르면 고름 취소 */
+  const pick = (v: boolean) => {
+    const s = stRef.current;
+    if (s.revealed || s.finished) return;
+    setSt({ ...s, selected: s.selected === v ? null : v });
+  };
+  /** 정답 확인 · 제출 — 안 고르거나 비워 둬도 된다(오답 처리) */
+  const confirm = () => {
+    const s = stRef.current, cur = runRef.current.items[s.idx];
+    if (s.revealed || s.finished || !cur) return;
+    if (cur.type === 'ox') answer(s.selected);
+    else if (cur.type === 'short') answer(s.input.trim() ? s.input : null);
+  };
   const next = () => {
     const s = stRef.current;
     if (!s.revealed) return;
@@ -142,15 +155,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         if (!enterUsable(e)) return;
         if (s.finished) { e.preventDefault(); restartSame(); }
         else if (s.revealed) { e.preventDefault(); next(); }
-        else if (cur && cur.type === 'short') {
-          e.preventDefault();
-          if (s.input.trim()) answer(s.input); else shortRef.current?.focus();
-        }
+        else if (cur && (cur.type === 'short' || cur.type === 'ox')) { e.preventDefault(); confirm(); }
         return;
       }
       if (!keyEventUsable(e) || s.finished || s.revealed || !cur) return;
       const act = keyAction(e.code); if (!act) return;
-      if (cur.type === 'ox' && (act === 'o' || act === 'x')) { e.preventDefault(); answer(act === 'o'); }
+      if (cur.type === 'ox' && (act === 'o' || act === 'x')) { e.preventDefault(); pick(act === 'o'); }
       else if (cur.type === 'choice' && act[0] === 'c') { const i = +act.slice(1) - 1; if (cur.choices && i < cur.choices.length) { e.preventDefault(); answer(i); } }
     };
     document.addEventListener('keydown', onKey);
@@ -283,18 +293,20 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   let body: preact.ComponentChildren;
   if (q.type === 'ox') {
     const cls = (v: boolean) => {
-      if (!st.revealed) return 'ox-btn';
+      if (!st.revealed) return 'ox-btn' + (st.selected === v ? ' picked' : '');
       if (q.answer === v) return 'ox-btn correct';
       if (st.selected === v) return 'ox-btn wrong';
       return 'ox-btn dim';
     };
     const sub = (v: boolean) => st.revealed
       ? <span class="sub">{q.answer === v ? (st.selected === v ? '정답 · 내 답' : '정답') : st.selected === v ? '내 답' : ' '}</span>
-      : <span class="sub"><KeyHint act={v ? 'o' : 'x'} /></span>;
+      : <span class="sub">{st.selected === v ? '고름 — 바꿀 수 있어요' : <KeyHint act={v ? 'o' : 'x'} />}</span>;
+    // O/X 버튼에 포커스가 있어도 Enter 는 '정답 확인' (스페이스는 고르기)
+    const oxEnter = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); confirm(); } };
     body = <>
       <div class="panel"><div class="ox-grid">
-        <button class={cls(true)} disabled={st.revealed} onClick={() => answer(true)}><span class="big-ox">O</span>{sub(true)}</button>
-        <button class={cls(false)} disabled={st.revealed} onClick={() => answer(false)}><span class="big-ox">X</span>{sub(false)}</button>
+        <button class={cls(true)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === true} onClick={() => pick(true)} onKeyDown={oxEnter}><span class="big-ox">O</span>{sub(true)}</button>
+        <button class={cls(false)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === false} onClick={() => pick(false)} onKeyDown={oxEnter}><span class="big-ox">X</span>{sub(false)}</button>
       </div></div>
       {st.revealed && explain}
     </>;
@@ -321,7 +333,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <label class="answer-label" for="short-answer">답</label>
         <textarea id="short-answer" ref={shortRef} class="input" placeholder="답을 입력하세요" value={st.input}
           onInput={(e) => setSt({ ...stRef.current, input: (e.target as HTMLTextAreaElement).value })}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); answer(stRef.current.input); } }} />
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); confirm(); } }} />
         {q.hint && String(q.hint).trim() && <div style={{ marginTop: 10 }}>
           <button class="linkbtn" style={{ fontWeight: 700 }} onClick={() => setSt({ ...st, showHint: !st.showHint })}>{st.showHint ? '힌트 닫기' : '힌트 보기'}</button>
           {st.showHint && <p class="hint-note">{q.hint}</p>}
@@ -330,9 +342,11 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     </>;
   } else {
     body = <>
-      <div class="panel" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div class="my-answer"><span class="k">내 답</span><span class={ok ? '' : 'strike'}>{st.input || '(미입력)'}</span></div>
-        <div class="my-answer"><span class="k">정답</span><span class="hl" style={{ fontWeight: 700 }}>{answerText(q)}</span></div>
+      <div class="panel">
+        <div class="ans-row">
+          <span class="ans ok"><span class="k">정답</span><b>{answerText(q)}</b></span>
+          <span class={'ans ' + (ok ? 'ok' : 'ng')}><span class="k">내 답</span><b>{st.input.trim() || '(안 씀)'}</b></span>
+        </div>
       </div>
       {explain}
     </>;
@@ -345,7 +359,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <div class={'seg' + (total > 40 ? ' dense' : '')}>{run.items.map((_, i) => <span key={i} class={cellCls(i)} />)}</div>
         <div class="qhead">
           <span class="big">{pad2(st.idx + 1)}</span><span class="qmeta">/ {pad2(total)} · {KIND[q.type]}</span>
-          {st.revealed && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : '✕ 틀림'}</span>}
+          {st.revealed && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span>}
         </div>
         <div class="qtags">{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></div>
         <h1 class="q">{q.question}</h1>
@@ -356,12 +370,16 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {body}
           <div class="pfoot">
             {st.revealed && flagCtl(q)}
-            {st.revealed && <ItemExtras key={q.itemId} itemId={q.itemId} setPath={q.setPath} disabled={!run.session} />}
-            {st.revealed
-              ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
-              : q.type === 'short'
-                ? <><span class="kbd-note">Enter 제출 · Shift+Enter 줄바꿈</span><button class="primary-btn" onClick={() => answer(st.input)}>제출</button></>
-                : null}
+            <span class="kbd-note">{st.revealed ? 'Enter 다음'
+              : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
+              : q.type === 'ox' ? (st.selected == null ? 'O · X 고르기 · Enter 정답 확인 (안 고르고 확인하면 오답)' : 'Enter 정답 확인 · 다른 쪽을 눌러 바꾸기')
+              : '보기를 누르면 바로 채점돼요'}</span>
+            <ItemActionBar itemId={q.itemId} setPath={q.setPath} disabled={!run.session} commentsLocked={!st.revealed}
+              primary={st.revealed
+                ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
+                : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
+                : q.type === 'ox' ? <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">Enter</span></button>
+                : null} />
           </div>
         </div>
         <aside class="paside">
@@ -369,7 +387,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
           <p class="note" style={{ fontSize: 12 }}>검정 지금 · 초록 맞음 · 주황 틀림{flagging ? ' · 빨간 점 부적절 표시' : ''}</p>
           <div class="sec">단축키</div>
-          <p class="note" style={{ fontSize: 12 }}>보기 번호 · <span class="m">O / X</span> 고르기 · <span class="m">Enter</span> 다음<br /><a href="/settings">설정에서 바꾸기</a></p>
+          <p class="note" style={{ fontSize: 12 }}>보기 번호 · <span class="m">O / X</span> 고르기 · <span class="m">Enter</span> 정답 확인 · 다음<br /><a href="/settings">설정에서 바꾸기</a></p>
         </aside>
       </div>
     </div>

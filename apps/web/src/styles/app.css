@@ -69,6 +69,7 @@
 .ox-btn .sub { font-size: 12px; font-weight: 700; min-height: 18px; }
 .ox-btn:not(:disabled):hover { border-color: var(--ink); }
 .ox-btn:disabled { cursor: default; }
+.ox-btn.picked { border: 2px solid var(--ink); background: #F4F3EF; box-shadow: inset 0 0 0 1px var(--ink); }
 .ox-btn.correct { background: var(--hl); border-color: var(--hl); }
 .ox-btn.wrong { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--bad-tag); }
 .ox-btn.dim { color: #A0A0A0; border-color: #E2E2E2; }
@@ -88,7 +89,21 @@
 .side-note { font-size: 12px; color: var(--sub); padding: 8px 4px 0; }
 
 .pfoot { display: flex; flex-direction: column; gap: 10px; padding: 14px 0 0; }
-@media (min-width: 961px) { .pfoot .primary-btn { max-width: 420px; } }
+/* 버튼 줄: [주 버튼 60%] [댓글] [신고] — 오른쪽 끝을 답 칸에 맞춘다. 좁으면 주 버튼 한 줄 + 댓글 · 신고 한 줄 */
+.action-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.action-bar > .primary-btn, .action-bar > .action-bar-gap { flex: 1 0 100%; min-height: 60px; }
+.action-bar > .action-bar-gap { display: none; }
+.side-btn { flex: 1 1 0; min-height: 52px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.side-btn:not(:disabled):hover { border-color: var(--ink); }
+.side-btn:disabled { color: #B5B3AE; cursor: not-allowed; }
+.side-btn.on { background: var(--band); border-color: var(--band); color: var(--band-ink); }
+.pfoot .extras-panel { margin-top: 10px; }
+@media (min-width: 961px) {
+  .action-bar { flex-wrap: nowrap; }
+  .action-bar > .primary-btn, .action-bar > .action-bar-gap { flex: 0 0 60%; min-height: 64px; }
+  .action-bar > .action-bar-gap { display: block; }
+  .side-btn { min-height: 64px; }
+}
 .kbd-note { font-family: var(--mono); font-size: 12px; color: var(--sub); }
 
 /* 댓글 · 신고 */
