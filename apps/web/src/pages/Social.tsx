@@ -95,6 +95,7 @@ export function UploadPage() {
   const allOk = !!results && results.length > 0 && results.every((r) => r.ok);
   return (
     <Page title="업로드" extra={<UploadTabs on="set" />} lead={<>JSON 파일 하나 = 세트 하나. 여러 파일을 한 번에 올릴 수 있습니다. 검사를 통과한 제출은 <a href="/uploads/review">검수 대기</a>에서 사용자 투표 과반(또는 관리자 승인)을 받으면 레포에 커밋되어 모두에게 보입니다.</>}>
+      <div class="deskcols"><div>
       <div class="sec">1 · 파일 고르기</div>
       <div class="panel">
         <input type="file" accept=".json,application/json" multiple onChange={(e) => pick((e.target as HTMLInputElement).files)} />
@@ -114,6 +115,7 @@ export function UploadPage() {
         </div>}
         {done && <div class="banner ok"><b>제출 #{done.id} 접수.</b> <a href="/my/uploads">내 제출</a>에서 진행 상태를 볼 수 있어요.</div>}
       </>}
+      </div><aside>
       <div class="sec">형식 안내</div>
       <div class="panel">
         <ul class="note" style={{ lineHeight: 1.8, paddingLeft: 18 }}>
@@ -125,6 +127,7 @@ export function UploadPage() {
         {m && <><div class="muted" style={{ marginTop: 10 }}><b>지금 있는 과목</b></div>
           <div class="btn-row" style={{ marginTop: 4 }}>{m.subjects.map((s) => <Pill key={s.subject}>{s.subject} {s.grade != null ? `· ${s.grade}학년 ${s.semester}학기` : '· 미분류'}</Pill>)}</div></>}
       </div>
+      </aside></div>
     </Page>
   );
 }
@@ -136,34 +139,65 @@ function statusPill(s: string) {
 }
 export { statusPill };
 
+function UploadBlock({ u, onCancel }: { u: UploadView; onCancel: (id: number) => void }) {
+  const n = (st: string) => u.files.filter((f) => f.status === st).length;
+  const rejected = n('rejected');
+  return (
+    <details class="panel upblock" open={u.status === 'pending' || rejected > 0}>
+      <summary>
+        <b class="m">#{u.id}</b>{statusPill(u.status)}
+        <span class="sum">파일 <span class="m">{u.files.length}</span>{n('approved') ? <> · 승인 <span class="m">{n('approved')}</span></> : null}{rejected ? <> · <span class="lo">반려 <span class="m">{rejected}</span></span></> : null}{n('pending') ? <> · 대기 <span class="m">{n('pending')}</span></> : null}</span>
+        <span class="muted m">{fmtDate(u.createdAt)}</span>
+        {u.commitSha && <span class="muted m">커밋 {u.commitSha.slice(0, 8)}</span>}
+        {u.status === 'pending' && <button class="btn sm ghost" onClick={(e) => { e.preventDefault(); onCancel(u.id); }}>취소</button>}
+      </summary>
+      <div class="table-wrap" style={{ margin: 0, boxShadow: 'none', borderRadius: 0 }}><table class="table upfiles">
+        <colgroup><col style={{ width: '30%' }} /><col style={{ width: '76px' }} /><col style={{ width: '30%' }} /><col /></colgroup>
+        <thead><tr><th>파일</th><th>상태</th><th>세트</th><th>투표 · 반영</th></tr></thead>
+        <tbody>{u.files.map((f) => [
+          <tr key={f.id}>
+            <td class="fname">{f.name}</td>
+            <td>{statusPill(f.status)}</td>
+            <td>{f.title}<div class="path">{f.subject} · {f.exam}{f.kind ? ` · ${f.kind}` : ''}</div></td>
+            <td>{f.status === 'pending' && f.vote ? <VoteProgress v={f.vote} />
+              : f.vote?.decidedBy ? <span class="muted">결정: {f.vote.decidedBy}{f.vote.approve + f.vote.reject > 0 ? ` · 찬성 ${f.vote.approve} · 반대 ${f.vote.reject}` : ''}</span> : null}
+              {f.targetPath && <div class="path">{f.targetPath}</div>}</td>
+          </tr>,
+          (f.rejectReason || f.rejectFlags?.length > 0) && <tr key={f.id + 'r'} class="sub"><td colSpan={4}>
+            {f.rejectReason && <div class="err-text">반려 사유: {f.rejectReason}</div>}
+            {f.rejectFlags?.length > 0 && <FlagList flags={f.rejectFlags} />}
+          </td></tr>,
+        ])}</tbody>
+      </table></div>
+    </details>
+  );
+}
+
 export function MyUploadsPage() {
   const r = useAsync(() => api.myUploads(), []);
   const cancel = async (id: number) => {
     if (!confirm('이 제출을 취소할까요?')) return;
     try { await api.cancelUpload(id); r.reload(); } catch (e) { toast((e as Error).message, 'err'); }
   };
+  const files = (r.data ?? []).flatMap((u) => u.files);
+  const cnt = (st: string) => files.filter((f) => f.status === st).length;
   return (
-    <Page title="내 제출" lead={<>업로드한 문제 세트 · 플러그인의 진행 상태입니다. <a href="/upload">새로 올리기</a></>}>
-      <div class="sec">문제 세트</div>
-      {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">제출한 것이 없습니다.</div> :
-        r.data.map((u) => (
-          <div key={u.id} class="panel">
-            <div class="btn-row"><b class="m">#{u.id}</b>{statusPill(u.status)}<span class="muted m">{fmtDate(u.createdAt)}</span>
-              {u.commitSha && <span class="muted m">커밋 {u.commitSha.slice(0, 8)}</span>}
-              {u.status === 'pending' && <button class="btn sm ghost" onClick={() => cancel(u.id)}>취소</button>}</div>
-            {u.files.map((f) => (
-              <div key={f.id} style={{ borderTop: '1px solid var(--line)', marginTop: 10, paddingTop: 10 }}>
-                <div class="btn-row"><span>{f.name}</span>{statusPill(f.status)}<span class="muted">{f.subject} · {f.exam} · {f.title}</span></div>
-                {f.vote && (f.status === 'pending' || f.vote.decidedBy) && <div style={{ marginTop: 4 }}><VoteProgress v={f.vote} /></div>}
-                {f.rejectReason && <div class="err-text">반려 사유: {f.rejectReason}</div>}
-                {f.rejectFlags?.length > 0 && <FlagList flags={f.rejectFlags} />}
-                {f.targetPath && <div class="muted">반영 위치: {f.targetPath}</div>}
-              </div>
-            ))}
-          </div>
-        ))}
-      <div class="sec">플러그인 · 연습 데이터</div>
-      <MyPluginUploads />
+    <Page title="내 제출" lead={<>업로드한 문제 세트 · 플러그인의 진행 상태입니다. 처리가 끝난 제출은 접혀 있어요. <a href="/upload">새로 올리기</a></>}>
+      <div class="deskcols">
+        <div>
+          <div class="sec">문제 세트<span class="m">{r.data ? `${r.data.length}건` : ''}</span></div>
+          {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">제출한 것이 없습니다.</div> :
+            r.data.map((u) => <UploadBlock key={u.id} u={u} onCancel={cancel} />)}
+        </div>
+        <aside>
+          {r.data && r.data.length > 0 && <div class="panel">
+            <div class="sec" style={{ paddingTop: 0 }}>올린 세트 파일<span class="m">{files.length}</span></div>
+            <div class="upstats"><div><b class="okc">{cnt('approved')}</b>승인</div><div><b>{cnt('pending')}</b>대기</div><div><b class={cnt('rejected') ? 'lo' : ''}>{cnt('rejected')}</b>반려</div></div>
+          </div>}
+          <div class="sec">플러그인 · 연습 데이터</div>
+          <MyPluginUploads />
+        </aside>
+      </div>
     </Page>
   );
 }
@@ -174,7 +208,7 @@ export function MyReportsPage() {
     <Page title="내 신고" lead="신고한 문항과 처리 결과입니다.">
       <div style={{ height: 8 }} />
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">신고한 문항이 없습니다.</div> :
-        r.data.map((x) => (
+        <div class="cardcols">{r.data.map((x) => (
           <div key={x.id} class="panel">
             <div class="btn-row">
               {x.status === 'open' ? <Pill>처리 대기</Pill> : x.status === 'resolved' ? <Pill tone="ok">처리함</Pill> : <Pill tone="off">기각</Pill>}
@@ -185,7 +219,7 @@ export function MyReportsPage() {
             {x.body && <div style={{ fontSize: 13, marginTop: 4 }}>내 설명: {x.body}</div>}
             {x.adminNote && <div class="ok-text" style={{ marginTop: 4 }}>운영자 메모: {x.adminNote}</div>}
           </div>
-        ))}
+        ))}</div>}
     </Page>
   );
 }

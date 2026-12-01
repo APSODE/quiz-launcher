@@ -45,17 +45,33 @@ export function ReviewPage() {
   }
   const open = async (f: ReviewFileView) => { try { setPreview({ d: await api.reviewPreview(f.uploadId, f.id), f }); } catch (e) { toast((e as Error).message, 'err'); } };
   return (
-    <Page title="검수 대기" lead="올라온 세트를 풀어 보고 승인 · 반려에 투표하세요. 업로드 때 최근 14일 활동자(올린 사람 제외)의 과반이 승인하면 반영되고, 과반이 반려하면 반려됩니다. 관리자는 언제든 직접 승인 · 반려할 수 있습니다. 7일 안에 결정되지 않으면 관리자가 판단합니다. 검수 중 풀이는 기록 · 난이도 통계에 들어가지 않습니다.">
-      <details class="panel" style={{ marginTop: 8 }}>
-        <summary class="scope-head"><span>검수 체크리스트</span><span class="m">펼치기</span></summary>
-        <ul class="note" style={{ lineHeight: 1.8, paddingLeft: 18, marginTop: 8 }}>{CHECKLIST.map((x) => <li key={x}>{x}</li>)}</ul>
-        <div class="muted" style={{ marginTop: 6 }}><b>내지 말 것 (출제 규칙)</b></div>
-        <ul class="note" style={{ lineHeight: 1.8, paddingLeft: 18 }}>{(globalAvoid.length ? globalAvoid : FALLBACK_AVOID).map((x) => <li key={x}>{x}</li>)}</ul>
-      </details>
-      {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">검수 대기 중인 세트가 없습니다.</div> : <>
-        <div class="sec">대기 중<span class="m">{r.data.length}</span></div>
-        {r.data.map((f) => <ReviewCard key={f.id} f={f} startReject={rejectFor === f.id} onOpen={() => { setRejectFor(null); void open(f); }} onDone={() => { setRejectFor(null); r.reload(); }} />)}
-      </>}
+    <Page title="검수 대기" lead="올라온 세트를 풀어 보고 승인 · 반려에 투표하세요. 검수 중 풀이는 기록 · 난이도 통계에 들어가지 않습니다.">
+      <div class="deskcols">
+        <div>
+          {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">검수 대기 중인 세트가 없습니다.</div> : <>
+            <div class="sec">대기 중<span class="m">{r.data.length}</span></div>
+            <div class="cardcols">
+              {r.data.map((f) => <ReviewCard key={f.id} f={f} startReject={rejectFor === f.id} onOpen={() => { setRejectFor(null); void open(f); }} onDone={() => { setRejectFor(null); r.reload(); }} />)}
+            </div>
+          </>}
+        </div>
+        <aside>
+          <div class="panel">
+            <div class="sec" style={{ paddingTop: 0 }}>결정 방식</div>
+            <ul class="note" style={{ lineHeight: 1.7, paddingLeft: 18, margin: 0 }}>
+              <li>업로드 때 최근 14일 활동자(올린 사람 제외)의 과반이 승인하면 반영, 과반이 반려하면 반려</li>
+              <li>관리자는 언제든 직접 승인 · 반려할 수 있음</li>
+              <li>7일 안에 결정되지 않으면 관리자가 판단</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <div class="sec" style={{ paddingTop: 0 }}>검수 체크리스트</div>
+            <ul class="note" style={{ lineHeight: 1.7, paddingLeft: 18, margin: 0 }}>{CHECKLIST.map((x) => <li key={x}>{x}</li>)}</ul>
+            <div class="muted" style={{ marginTop: 8 }}><b>내지 말 것 (출제 규칙)</b></div>
+            <ul class="note" style={{ lineHeight: 1.7, paddingLeft: 18, margin: 0 }}>{(globalAvoid.length ? globalAvoid : FALLBACK_AVOID).map((x) => <li key={x}>{x}</li>)}</ul>
+          </div>
+        </aside>
+      </div>
     </Page>
   );
 }

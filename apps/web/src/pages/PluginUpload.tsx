@@ -71,6 +71,7 @@ export function PluginUploadPage() {
   return (
     <Page title="업로드" extra={<UploadTabs on="plugin" />}
       lead={<>연습 메뉴 플러그인(<code>.js</code>)과 연습 문항 데이터(<code>.json</code>)를 올립니다. 플러그인은 사이트에서 그대로 실행되는 코드라 <b>사용자 투표 없이 관리자가 코드를 읽고 승인해야</b> 레포에 반영됩니다.</>}>
+      <div class="deskcols"><div>
       <div class="sec">1 · 과목 고르기</div>
       <div class="panel">
         <select class="input" value={subjOk ? subject : ''} onChange={(e) => pickSubject((e.target as HTMLSelectElement).value)}>
@@ -97,6 +98,7 @@ export function PluginUploadPage() {
         </div>}
         {done && <div class="banner ok"><b>제출 {done.map((d) => '#' + d.id).join(' · ')} 접수.</b> <a href="/my/uploads">내 제출</a>에서 진행 상태를 볼 수 있어요.</div>}
       </>}
+      </div><aside>
       <div class="sec">형식 안내</div>
       <div class="panel">
         <ul class="note" style={{ lineHeight: 1.8, paddingLeft: 18 }}>
@@ -106,6 +108,7 @@ export function PluginUploadPage() {
           <li>승인할 때 레포 검사 도구가 플러그인의 <code>validate</code>로 문항을 하나씩 검사합니다. 검사에서 막히면 반영되지 않습니다.</li>
         </ul>
       </div>
+      </aside></div>
     </Page>
   );
 }
