@@ -37,13 +37,64 @@ function Uploads() {
   const [status, setStatus] = useState('pending');
   const [open, setOpen] = useState<number | null>(null);
   const r = useAsync(() => api.admin.uploads(status), [status]);
+  // 제출 단위 일괄 결정: 제출마다 대기 파일 전부를 승인/반려 → 결정 확정 시 제출 하나씩 차례로 반영(제출마다 커밋 하나)
+  const [bulk, setBulk] = useState<Record<number, boolean>>({});
+  const [bulkReason, setBulkReason] = useState('');
+  const [bulkBusy, setBulkBusy] = useState<string | null>(null);
+  const [bulkLog, setBulkLog] = useState<{ id: number; ok: boolean; text: string }[]>([]);
   if (open != null) return <UploadDetail id={open} onClose={() => { setOpen(null); r.reload(); }} />;
+  const pendingUps = (r.data ?? []).filter((u) => u.status === 'pending' && u.files.some((f) => f.status === 'pending'));
+  const chosen = pendingUps.filter((u) => bulk[u.id] != null);
+  const needReason = chosen.some((u) => bulk[u.id] === false);
+  const bulkReady = chosen.length > 0 && (!needReason || bulkReason.trim() !== '');
+  const setAllUps = (approve: boolean) => setBulk(Object.fromEntries(pendingUps.map((u) => [u.id, approve])));
+  const toggle = (uid: number, approve: boolean) => { const n = { ...bulk }; if (n[uid] === approve) delete n[uid]; else n[uid] = approve; setBulk(n); };
+  const runBulk = async () => {
+    const log: { id: number; ok: boolean; text: string }[] = [];
+    setBulkLog([]);
+    for (const [i, u] of chosen.entries()) {
+      setBulkBusy(`#${u.id} 반영 중 (${i + 1}/${chosen.length})…`);
+      const approve = bulk[u.id];
+      let res: { ok?: boolean; commitSha?: string; error?: string } | undefined;
+      try {
+        const d = await api.admin.decide(u.id, u.files.filter((f) => f.status === 'pending').map((f) => ({ id: f.id, approve, reason: approve ? undefined : bulkReason.trim() })));
+        res = d;
+        while (res && (res as { queued?: boolean }).queued) {
+          await new Promise((ok) => setTimeout(ok, 3000));
+          const st = await api.admin.decideStatus(u.id).catch(() => ({ running: true } as { running: boolean; result?: typeof res }));
+          if (!st.running) res = st.result ?? { ok: true };
+        }
+      } catch (e) { res = { ok: false, error: (e as Error).message }; }
+      log.push({ id: u.id, ok: !!res?.ok, text: res?.ok ? (approve ? `승인${res.commitSha ? ` · 커밋 ${res.commitSha.slice(0, 10)}` : ''}` : '반려') : `실패: ${res?.error || '알 수 없음'}` });
+      setBulkLog([...log]);
+    }
+    setBulkBusy(null); setBulk({}); setBulkReason('');
+    void loadManifest(true); r.reload();
+    toast(`일괄 처리 끝: 성공 ${log.filter((x) => x.ok).length} · 실패 ${log.filter((x) => !x.ok).length}`, log.every((x) => x.ok) ? 'ok' : 'err');
+  };
   return (
     <>
       <Attention onOpen={setOpen} />
       <div class="btn-row" style={{ marginBottom: 10 }}>
         {[['pending', '대기'], ['done', '처리 완료'], ['cancelled', '취소'], ['', '전체']].map(([k, l]) => <button key={k} class={'mini' + (status === k ? ' on' : '')} onClick={() => setStatus(k)}>{l}</button>)}
       </div>
+      {pendingUps.length > 0 && (
+        <div class="panel" style={{ marginBottom: 12 }}>
+          <div class="btn-row">
+            <span class="muted">대기 제출 {pendingUps.length}건 한 번에:</span>
+            <button class={'btn sm ' + (pendingUps.every((u) => bulk[u.id] === true) ? 'green' : 'ghost')} disabled={!!bulkBusy} onClick={() => setAllUps(true)}>모두 승인</button>
+            <button class={'btn sm ' + (pendingUps.every((u) => bulk[u.id] === false) ? 'red' : 'ghost')} disabled={!!bulkBusy} onClick={() => setAllUps(false)}>모두 반려</button>
+            {chosen.length > 0 && <button class="btn sm ghost" disabled={!!bulkBusy} onClick={() => setBulk({})}>선택 해제</button>}
+            {needReason && <input class="input" style={{ flex: 1, minWidth: 200, width: 'auto' }} placeholder="반려 사유 (필수, 반려한 제출 전체에 적용)" value={bulkReason} onInput={(e) => setBulkReason((e.target as HTMLInputElement).value)} />}
+          </div>
+          {chosen.length > 0 && (
+            <button class="btn" style={{ marginTop: 10 }} disabled={!bulkReady || !!bulkBusy} onClick={runBulk}>
+              {bulkBusy ?? `결정 확정 — 제출 ${chosen.length}건 반영 (승인 ${chosen.filter((u) => bulk[u.id]).length} · 반려 ${chosen.filter((u) => !bulk[u.id]).length}, 제출마다 커밋 하나)`}
+            </button>
+          )}
+          {bulkLog.length > 0 && <div style={{ marginTop: 8 }}>{bulkLog.map((x) => <div key={x.id} class={x.ok ? 'muted' : 'err-text'}>#{x.id} {x.ok ? '✅' : '⚠️'} {x.text}</div>)}</div>}
+        </div>
+      )}
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner info">해당하는 제출이 없습니다.</div> : (
         <div class="table-wrap"><table class="table">
           <thead><tr><th>#</th><th>올린 사람</th><th>파일</th><th>상태</th><th>시각</th><th /></tr></thead>
@@ -51,7 +102,13 @@ function Uploads() {
             <tr key={u.id}><td>{u.id}</td><td>{u.user.nickname} <span class="muted">({u.user.username})</span></td>
               <td>{u.files.map((f) => <div key={f.id}>{f.subject} · {f.title} {f.newSubject && <Pill tone="blue">새 과목</Pill>}</div>)}</td>
               <td>{statusPill(u.status)}</td><td>{fmtDate(u.createdAt)}</td>
-              <td><button class="btn sm" onClick={() => setOpen(u.id)}>열기</button></td></tr>))}</tbody>
+              <td><div class="btn-row" style={{ flexWrap: 'nowrap' }}>
+                <button class="btn sm" onClick={() => setOpen(u.id)}>열기</button>
+                {pendingUps.includes(u) && <>
+                  <button class={'btn sm ' + (bulk[u.id] === true ? 'green' : 'ghost')} disabled={!!bulkBusy} onClick={() => toggle(u.id, true)}>승인</button>
+                  <button class={'btn sm ' + (bulk[u.id] === false ? 'red' : 'ghost')} disabled={!!bulkBusy} onClick={() => toggle(u.id, false)}>반려</button>
+                </>}
+              </div></td></tr>))}</tbody>
         </table></div>
       )}
     </>
