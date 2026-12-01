@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"3장","title":"3장 구조체와 클래스 OX 20문제","topic":"구조체와 클래스","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42n2kgtbqm","category":"구조체","question":"구조체 정의를 작성하면 즉시 메모리에 공간이 할당된다.","answer":false,"explanation":"구조체 정의는 새로운 자료형을 선언하는 의미이며, 정의 자체만으로는 메모리에 할당되지 않는다. [p.3~4]","source":"3장 p.3~4","difficulty":"기초"},
+  {"id":"umx42n2khaiu1","category":"구조체","question":"서로 다른 구조체에 같은 이름의 멤버 변수를 선언하면 이름 충돌이 발생한다.","answer":false,"explanation":"서로 다른 구조체는 같은 이름의 멤버 변수를 사용해도 충돌하지 않는다. [p.5]","source":"3장 p.5","difficulty":"기초"},
+  {"id":"umx42n2kic37s","category":"구조체","question":"구조체 정의의 끝 중괄호 뒤에는 반드시 세미콜론(;)을 붙여야 한다.","answer":true,"explanation":"구조체 정의는 끝 중괄호 뒤에 세미콜론(;)이 반드시 있어야 하며, 세미콜론 앞에 구조체 변수를 동시에 선언할 수도 있다. [p.6]","source":"3장 p.6","difficulty":"기초"},
+  {"id":"umx42n2kj4fjr","category":"구조체","question":"같은 구조체 형의 변수끼리는 단순 할당 연산자(=)로 각 멤버 변수를 복사할 수 있다.","answer":true,"explanation":"같은 구조체 형 변수끼리는 단순 할당(=)이 가능하며, 이때 각 멤버 변수의 값이 복사된다. [p.7]","source":"3장 p.7","difficulty":"기초"},
+  {"id":"umx42n2kkeype","category":"클래스","question":"클래스의 private 멤버는 해당 클래스의 멤버 함수 정의 내부에서만 접근할 수 있다.","answer":true,"explanation":"public 멤버는 클래스 외부에서도 접근할 수 있지만, private 멤버는 해당 클래스의 멤버 함수 정의 내부에서만 접근 가능하다. [p.28]","source":"3장 p.28","difficulty":"기초"},
+  {"id":"umx42n2kl2qt2","category":"클래스","question":"구조체와 클래스 형은 함수의 리턴 유형으로 사용할 수 있다.","answer":true,"explanation":"구조체와 클래스 형은 기본 자료형처럼 함수의 인자뿐만 아니라 함수의 리턴 유형으로도 사용할 수 있다. [p.8, p.17]","source":"3장 p.8, p.17","difficulty":"기초"},
+  {"id":"umx42n2kmuies","category":"생성자","question":"생성자도 일반 멤버 함수처럼 date1.DayOfYear(7, 4); 형태로 호출할 수 있다.","answer":false,"explanation":"생성자는 일반 멤버 함수처럼 객체 이름과 도트 연산자로 호출할 수 없으며, 시도할 경우 컴파일 오류가 발생한다. [p.32]","source":"3장 p.32","difficulty":"표준"},
+  {"id":"umx42n2knutog","category":"생성자","question":"생성자도 일반 함수처럼 매개변수 목록을 다르게 하여 오버로드할 수 있다.","answer":true,"explanation":"생성자는 다른 함수와 마찬가지로 매개변수 목록을 다르게 정의하여 여러 개로 오버로드할 수 있다. [p.34]","source":"3장 p.34","difficulty":"표준"},
+  {"id":"umx42n2koze6l","category":"생성자","question":"클래스에 매개변수가 있는 생성자를 하나 정의하더라도 컴파일러가 디폴트 생성자를 자동으로 생성해 준다.","answer":false,"explanation":"클래스에 생성자가 하나도 없을 때만 디폴트 생성자가 자동 생성되며, 생성자가 하나라도 정의되면 자동 생성되지 않는다. [p.37]","source":"3장 p.37","difficulty":"표준"},
+  {"id":"umx42n2kp9v8k","category":"생성자","question":"디폴트 생성자를 호출하여 객체를 생성할 때는 DayOfYear date2(); 형태로 작성해야 한다.","answer":false,"explanation":"디폴트 생성자로 객체를 선언할 때는 빈 괄호 없이 DayOfYear date2; 형태로 작성해야 한다. [p.37]","source":"3장 p.37","difficulty":"표준"},
+  {"id":"umx42n2kqf5cb","category":"생성자","question":"객체를 선언한 이후 holiday = DayOfYear(5, 5);처럼 명시적 생성자를 호출하면 새로운 익명 객체가 리턴되어 할당된다.","answer":true,"explanation":"선언된 객체에 생성자를 명시적으로 호출해 대입하면 새로운 익명 객체가 생성되어 할당된다. [p.36]","source":"3장 p.36","difficulty":"표준"},
+  {"id":"umx42n2krjx0j","category":"생성자","question":"클래스가 다른 클래스의 객체를 멤버 변수로 가질 때, 해당 멤버 객체의 생성자를 호출하기 위해 초기화 섹션이 필요하다.","answer":true,"explanation":"멤버 변수로 포함된 다른 클래스 객체의 생성자를 호출하려면 생성자 헤더 뒤의 초기화 섹션을 사용해야 한다. [p.38]","source":"3장 p.38","difficulty":"심화"},
+  {"id":"umx42n2kstj8l","category":"생성자","question":"복사 생성자의 매개변수를 값에 의한 전달(Fraction(Fraction f))로 선언해도 정상적으로 컴파일된다.","answer":false,"explanation":"매개변수 f에 값을 복사하기 위해 복사 생성자가 무한 반복 호출되므로 컴파일되지 않으며, 반드시 const 참조로 선언해야 한다. [p.60]","source":"3장 p.60","difficulty":"심화"},
+  {"id":"umx42n2ktfwyu","category":"생성자","question":"explicit 키워드가 붙은 생성자는 자동 형 변환을 통한 암시적 생성자 호출을 방지한다.","answer":true,"explanation":"explicit 키워드를 사용하면 암시적 형 변환에 의한 생성자 호출이 막혀 일치하는 생성자가 없을 때 컴파일이 실패한다. [p.60]","source":"3장 p.60","difficulty":"심화"},
+  {"id":"umx42n2ku56qx","category":"const와 인라인","question":"const 참조 매개변수로 받은 객체에서는 멤버 변수를 수정하지 않는 일반 멤버 함수라면 const가 붙지 않아도 호출할 수 있다.","answer":false,"explanation":"const 참조 매개변수로 전달된 객체에서는 반드시 선언 뒤에 const가 붙은 const 멤버 함수만 호출할 수 있다. [p.40]","source":"3장 p.40","difficulty":"심화"},
+  {"id":"umx42n2kv8jj9","category":"const와 인라인","question":"클래스 멤버 함수의 구현 코드를 클래스 정의 내부에 작성하면 자동으로 인라인(inline) 처리된다.","answer":true,"explanation":"일반 함수는 inline 키워드를 붙여야 하지만, 클래스 멤버 함수는 클래스 정의 내부에 구현하면 자동으로 인라인 처리된다. [p.41]","source":"3장 p.41","difficulty":"표준"},
+  {"id":"umx42n2kwspdx","category":"정적 멤버","question":"정적(static) 멤버 함수 내부에서도 클래스의 일반(비정적) 멤버 변수에 접근할 수 있다.","answer":false,"explanation":"정적 멤버 함수는 객체의 데이터를 참조하지 않으므로 내부에서는 오직 정적 데이터만 사용할 수 있다. [p.43]","source":"3장 p.43","difficulty":"표준"},
+  {"id":"umx42n2kx22k0","category":"분리 컴파일","question":"사용자가 직접 만든 헤더 파일은 #include <파일명.h> 형식으로 현재 디렉토리에서 검색한다.","answer":false,"explanation":"사용자 생성 헤더 파일은 큰따옴표를 사용한 #include \"클래스이름.h\" 형식으로 현재 디렉토리에서 검색한다. [p.49]","source":"3장 p.49","difficulty":"표준"},
+  {"id":"umx42n2kysmn0","category":"벡터","question":"벡터의 capacity()는 항상 현재 원소 개수인 size() 이상의 값을 리턴한다.","answer":true,"explanation":"capacity()는 현재 할당된 메모리 용량을 리턴하며, 항상 현재 원소 개수인 size() 이상을 유지한다. [p.56]","source":"3장 p.56","difficulty":"표준"},
+  {"id":"umx42n2kz3c7k","category":"생성자","question":"C++의 생성자에서는 Java의 this() 생성자를 그대로 사용할 수 있다.","answer":false,"explanation":"C++에서는 Java의 this() 생성자를 사용할 수 없다. [p.31, p.33]","source":"3장 p.31, p.33","difficulty":"심화"},
+];
