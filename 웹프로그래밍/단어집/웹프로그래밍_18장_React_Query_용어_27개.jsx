@@ -1,0 +1,32 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"18장","title":"18장 React Query 용어 27개","topic":"React Query","uploader":"apsode"};
+
+const TERMS = [
+  {"terms":["서버 상태","서버상태","Server State","ServerState"],"group":"18장","desc":"클라이언트가 직접 소유·관리하는 데이터가 아니라 서버가 원본을 관리하는 데이터"},
+  {"terms":["TanStack Query","TanStackQuery","React Query","ReactQuery"],"group":"18장","desc":"서버 상태의 조회, 캐싱, 동기화, 갱신을 체계적으로 관리하는 라이브러리"},
+  {"terms":["QueryClient","Query Client"],"group":"18장","desc":"TanStack Query의 서버 데이터(Query) 및 캐시를 관리하는 핵심 객체"},
+  {"terms":["QueryClientProvider","Query Client Provider"],"group":"18장","desc":"애플리케이션 전체(하위 컴포넌트)에 QueryClient를 제공하는 컴포넌트"},
+  {"terms":["useQuery","useQuery()"],"group":"18장","desc":"서버 데이터 조회 및 요청 상태를 관리하는 Hook"},
+  {"terms":["useMutation","useMutation()"],"group":"18장","desc":"서버 데이터 추가, 수정, 삭제 등의 변경 작업을 관리하는 Hook"},
+  {"terms":["useQueryClient","useQueryClient()"],"group":"18장","desc":"QueryClient에 접근하여 캐시를 직접 조회·수정·무효화·삭제하는 Hook"},
+  {"terms":["staleTime","stale time"],"group":"18장","desc":"데이터를 신선한(fresh, 최신) 상태로 간주하는 시간(밀리초, ms)"},
+  {"terms":["gcTime","gc time"],"group":"18장","desc":"사용되지 않는 캐시를 메모리에 유지(보관)하는 시간"},
+  {"terms":["retry"],"group":"18장","desc":"조회 요청 실패 시 자동 재시도 여부 및 횟수 설정"},
+  {"terms":["refetchOnWindowFocus"],"group":"18장","desc":"브라우저 화면에 다시 포커스가 왔을 때 오래된 데이터의 자동 재조회 여부"},
+  {"terms":["queryKey","query key"],"group":"18장","desc":"조회 데이터와 캐시를 식별하는 배열 형태의 고유 키"},
+  {"terms":["queryFn"],"group":"18장","desc":"실제 서버 데이터를 조회하는 함수"},
+  {"terms":["isPending"],"group":"18장","desc":"useQuery에서는 아직 성공적으로 조회한 데이터가 없는 상태, useMutation에서는 변경 요청이 진행 중인 상태"},
+  {"terms":["isFetching"],"group":"18장","desc":"현재 서버에 데이터를 요청하고 있는 상태"},
+  {"terms":["refetch","refetch()"],"group":"18장","desc":"데이터를 수동으로 다시 조회하는 함수"},
+  {"terms":["QueryFunctionContext","Query Function Context"],"group":"18장","desc":"TanStack Query가 queryFn 호출 시 인자로 전달하는 객체(signal 포함)"},
+  {"terms":["mutationFn"],"group":"18장","desc":"서버 데이터 변경(생성, 수정, 삭제)을 수행하는 비동기 함수"},
+  {"terms":["mutate()","mutate"],"group":"18장","desc":"서버 데이터 변경 요청을 실행하는 함수(결과 미반환)"},
+  {"terms":["mutateAsync()","mutateAsync"],"group":"18장","desc":"Promise를 반환하여 결과를 기다린 후 후속 작업을 수행할 수 있는 변경 요청 실행 함수"},
+  {"terms":["isIdle"],"group":"18장","desc":"Mutation 요청이 아직 실행되지 않은 상태"},
+  {"terms":["reset()","reset"],"group":"18장","desc":"Mutation의 결과 및 오류 상태를 초기화하는 함수"},
+  {"terms":["setQueryData","setQueryData(queryKey, updater)"],"group":"18장","desc":"updater 함수로 기존 캐시 데이터를 받아 새로운 캐시 데이터로 직접 갱신하는 메서드"},
+  {"terms":["removeQueries","removeQueries()"],"group":"18장","desc":"조건에 해당하는 Query를 캐시에서 제거하는 메서드"},
+  {"terms":["invalidateQueries","invalidateQueries()"],"group":"18장","desc":"캐시 데이터가 더 이상 최신이 아님을 표시해 필요 시 서버에서 다시 조회하도록 무효화하는 메서드"},
+  {"terms":["useIsFetching","useIsFetching()"],"group":"18장","desc":"TanStack Query의 전역 조회 요청 상태를 자동 구독해 변경 시 컴포넌트를 리렌더링하는 Hook"},
+  {"terms":["useIsMutating","useIsMutating()"],"group":"18장","desc":"TanStack Query의 전역 변경 요청 상태를 자동 구독해 변경 시 컴포넌트를 리렌더링하는 Hook"},
+];

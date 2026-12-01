@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"0장","title":"0장 프로토콜 설계 OX 20문제","topic":"프로토콜 설계","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42g9ygiwct","category":"프로토콜 정의","question":"프로토콜은 통신을 원하는 두 개체 간에 무엇을, 어떻게, 언제 통신할 것인가를 서로 약속한 규약이다.","answer":true,"explanation":"프로토콜은 두 개체 간 통신의 무엇을·어떻게·언제를 약속한 규약이자 시스템 간 통신 규약을 정의한 문서이다. [p.3]","difficulty":"기초","source":"0장 [p.3]"},
+  {"id":"umx42g9yhe8ew","category":"프로토콜 구성 요소","question":"전송 조정 및 오류 처리를 위한 제어 정보는 프로토콜의 의미(Semantics) 요소에 포함된다.","answer":true,"explanation":"의미는 데이터 해석 방법과 그에 따른 동작, 전송 조정·오류 처리를 위한 제어 정보를 포함한다. [p.4~5]","difficulty":"표준","source":"0장 [p.4~5]"},
+  {"id":"umx42g9yisysf","category":"프로토콜 구성 요소","question":"헤더 필드 내용과 바디 데이터는 프로토콜의 타이밍(Timing) 요소에 해당한다.","answer":false,"explanation":"헤더 필드 내용과 바디 데이터는 '무엇을' 전송할지에 관한 구문(Syntax)에 해당하고, 타이밍은 전송 시점과 속도를 다룬다. [p.4~5]","difficulty":"표준","source":"0장 [p.4~5]"},
+  {"id":"umx42g9yjqy6i","category":"채팅 프로그램 예시","question":"채팅 프로그램 예시에서 수신 결과는 상대방이 보낸 답장 메시지를 의미한다.","answer":false,"explanation":"수신 결과는 상대방의 답변이 아니라 전송된 데이터의 성공적인 수신 여부(성공/실패)를 나타낸다. [p.6]","difficulty":"표준","source":"0장 [p.6]"},
+  {"id":"umx42g9yk5uz1","category":"설계 원칙","question":"프로토콜을 최대한 간단하게 정의하려면 핵심 요소를 추출하여 중복된 내용을 제거해야 한다.","answer":true,"explanation":"두 시스템 간 처리 내용을 정리하고 핵심 요소를 추출해 중복을 제거하는 것이 간단하게 정의하는 방법이다. [p.8]","difficulty":"기초","source":"0장 [p.8]"},
+  {"id":"umx42g9yl51km","category":"텍스트·바이너리 비교","question":"텍스트 기반 프로토콜은 바이너리 기반 프로토콜보다 전송 속도가 빠르다.","answer":false,"explanation":"텍스트 기반은 바이너리에 비해 느리며, 바이너리 기반이 패킷이 작아 속도가 빠르다. [p.10, p.13]","difficulty":"표준","source":"0장 [p.10]"},
+  {"id":"umx42g9ymphn4","category":"텍스트·바이너리 비교","question":"바이너리 기반 프로토콜은 처리를 위해 문자열 기반 파서가 필요하다.","answer":false,"explanation":"문자열 기반 파서가 필요한 것은 텍스트 기반 프로토콜의 단점이다. [p.10]","difficulty":"표준","source":"0장 [p.10]"},
+  {"id":"umx42g9ynhh47","category":"텍스트·바이너리 비교","question":"텍스트 기반 프로토콜은 디버깅을 위해 텍스트로 변환하는 루틴을 별도로 만들어야 한다.","answer":false,"explanation":"디버깅용 텍스트 변환 루틴이 별도로 필요한 것은 이해하기 어려운 바이너리 기반 프로토콜이다. [p.13]","difficulty":"표준","source":"0장 [p.13]"},
+  {"id":"umx42g9yodghw","category":"바이너리 기반","question":"바이너리 기반 프로토콜은 텍스트 프로토콜에 비해 해킹이 어렵다.","answer":true,"explanation":"바이너리 기반은 패킷이 작아 빠르고 텍스트 프로토콜에 비해 해킹이 어렵다. [p.13]","difficulty":"표준","source":"0장 [p.13]"},
+  {"id":"umx42g9ypvewy","category":"프로토콜 형태 예시","question":"일반 온라인 게임은 바이너리 기반 프로토콜의 예로 제시된다.","answer":true,"explanation":"바이너리 기반 프로토콜의 예로 일반 온라인 게임과 UDP가 제시된다. [p.13~14]","difficulty":"기초","source":"0장 [p.13~14]"},
+  {"id":"umx42g9yqckjs","category":"HTTP 요청 메시지","question":"HTTP 요청 메시지에서 header lines 다음에는 빈 줄(cr lf)이 오고, 그 뒤에 entity body가 온다.","answer":true,"explanation":"HTTP 요청 메시지는 request line, header lines, 빈 줄(cr lf), entity body 순서로 구성된다. [p.11~12]","difficulty":"표준","source":"0장 [p.11~12]"},
+  {"id":"umx42g9yr3shw","category":"요청과 응답","question":"프로토콜의 응답에는 요청의 성공·실패 여부 플래그만 담고, 요청된 데이터는 담지 않는다.","answer":false,"explanation":"응답에는 성공 여부·실패 여부·실패 이유를 알 수 있는 플래그와 함께 요청된 데이터도 포함되어야 한다. [p.19]","difficulty":"표준","source":"0장 [p.19]"},
+  {"id":"umx42g9ys9nza","category":"TLV 포맷","question":"TLV 포맷에서 Type 필드는 형식 종류가 아무리 많아도 항상 1바이트로 고정해야 한다.","answer":false,"explanation":"Type은 기본 1바이트 고정 길이지만, 형식 종류가 많으면 더 큰 길이를 사용할 수 있다. [p.16~17]","difficulty":"심화","source":"0장 [p.16~17]"},
+  {"id":"umx42g9ytsqvz","category":"TLV 포맷","question":"TLV 포맷의 세 필드 중 가변 길이인 필드는 Value뿐이다.","answer":true,"explanation":"Type(1바이트)과 Length(4바이트)는 고정 길이이고 Value(N바이트)만 가변 길이이다. [p.16~17]","difficulty":"표준","source":"0장 [p.16~17]"},
+  {"id":"umx42g9yu7x3r","category":"프로토콜 구조","question":"응용 프로그램의 프로토콜에는 Checksum이나 CRC 같은 에러 검출 코드 영역이 반드시 포함되어야 한다.","answer":false,"explanation":"Checksum·CRC 같은 에러 검출 코드인 트레일러는 응용 프로그램에서는 없어도 된다. [p.15]","difficulty":"표준","source":"0장 [p.15]"},
+  {"id":"umx42g9yvdm2l","category":"로그인 예제","question":"로그인 프로그램 예제의 헤더에서 LENGTH 필드는 2바이트이다.","answer":true,"explanation":"로그인 예제의 헤더 4바이트는 TYPE 1바이트, CODE 1바이트, LENGTH 2바이트로 구성된다. [p.20, p.27]","difficulty":"기초","source":"0장 [p.20, p.27]"},
+  {"id":"umx42g9yw8r7i","category":"로그인 예제","question":"로그인 프로그램 예제에서 CODE 값 0x01은 TYPE과 관계없이 항상 ID를 뜻한다.","answer":false,"explanation":"CODE 0x01은 요청·응답일 때는 ID지만, 결과(TYPE 0x03)일 때는 성공을 뜻한다. [p.27]","difficulty":"심화","source":"0장 [p.27]"},
+  {"id":"umx42g9yxy3kf","category":"로그인 예제","question":"로그인 프로그램 예제에서 서버는 PWD 검증에 실패해도 pwd_cnt가 3 미만이면 결과-실패 메시지를 보내지 않는다.","answer":true,"explanation":"재전송 횟수가 3 미만이면 횟수를 증가시켜 재요청하고, 그렇지 않을 때만 결과-실패 메시지를 전송한다. [p.28~30]","difficulty":"심화","source":"0장 [p.28~30]"},
+  {"id":"umx42g9yynus1","category":"그룹 채팅 예제","question":"그룹 채팅 프로그램 예제에서 접속(JOIN) 메시지는 LENGTH가 0이며 바디 없이 헤더만 전송된다.","answer":true,"explanation":"JOIN 예시는 LENGTH = 0, 바디 없음으로 헤더 12바이트만 직렬 전송된다. [p.33~34]","difficulty":"표준","source":"0장 [p.33~34]"},
+  {"id":"umx42g9yzlhnw","category":"그룹 채팅 예제","question":"그룹 채팅 프로그램 예제의 MSG 직렬 전송 데이터에서는 LENGTH 필드 바로 다음에 DATA가 온다.","answer":false,"explanation":"LENGTH(2바이트) 다음에는 USER ID(8바이트)가 오고, 그 뒤에 DATA가 온다. [p.33, p.35]","difficulty":"심화","source":"0장 [p.33, p.35]"},
+];
