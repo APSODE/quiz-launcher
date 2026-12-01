@@ -8,6 +8,7 @@ import type { AppContext } from './context.ts';
 import { authRoutes, sessionMiddleware, type Env } from './auth.ts';
 import { recordRoutes } from './records.ts';
 import { uploadRoutes } from './uploads.ts';
+import { pluginUploadRoutes } from './plugins.ts';
 import { scopeRoutes } from './scope.ts';
 import { socialRoutes } from './social.ts';
 import { webhookRoutes } from './webhook.ts';
@@ -48,7 +49,7 @@ export function createApp(app: AppContext): Hono<Env> {
     const m = c.req.method;
     if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return next();
     const p = c.req.path;
-    if (p === '/api/uploads' || p === '/api/uploads/check') return upLimit(c, next);
+    if (p === '/api/uploads' || p === '/api/uploads/check' || p === '/api/plugin-uploads' || p === '/api/plugin-uploads/check') return upLimit(c, next);
     if (p.startsWith('/api/webhooks/')) return hookLimit(c, next);
     if (p === '/api/sessions') return sessLimit(c, next);
     return tooLarge(c, next);
@@ -58,6 +59,7 @@ export function createApp(app: AppContext): Hono<Env> {
   api.route('/', authRoutes(createLimiters()));
   api.route('/', recordRoutes());
   api.route('/', uploadRoutes());
+  api.route('/', pluginUploadRoutes());
   api.route('/', scopeRoutes());
   api.route('/', socialRoutes());
   api.route('/', tokenRoutes());

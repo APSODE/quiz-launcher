@@ -5,6 +5,7 @@ import type {
   AliasCandidateView, ContentStatus, Exam, ScopePreviewRequest, ScopePreview, ScopeSaveRequest, ScopeSaveResult,
   RulesSaveRequest, RulesSaveResult, WritingRules,
   ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
+  PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -66,6 +67,7 @@ export const api = {
   setPrefs: (subjects: SubjectPref[]) => req<SubjectPref[]>('PUT', '/me/subject-prefs', { subjects }),
   reviewSummary: (subject: string, exam: Exam) => req<ReviewSummary>('GET', '/review/summary' + q({ subject, exam })),
   home: () => req<HomeSummary>('GET', '/me/home'),
+  setStats: (subject?: string) => req<SetStat[]>('GET', '/me/set-stats' + (subject ? q({ subject }) : '')),
   reviewBatch: (subject: string, exam: Exam) => req<ReviewBatch>('POST', '/review/batches', { subject, exam }),
   leaderboard: () => req<LeaderboardRow[]>('GET', '/leaderboard'),
   // 업로드
@@ -73,6 +75,11 @@ export const api = {
   submitUploads: (files: File[]) => { const f = new FormData(); files.forEach((x) => f.append('files', x, x.name)); return req<{ upload: UploadView; results: FileCheckResult[] }>('POST', '/uploads', f); },
   myUploads: () => req<UploadView[]>('GET', '/uploads/mine'),
   cancelUpload: (id: number) => req<unknown>('DELETE', `/uploads/${id}`),
+  // 플러그인 · 연습 데이터 업로드 (관리자 승인만)
+  checkPluginUploads: (subject: string, files: File[]) => { const f = new FormData(); f.append('subject', subject); files.forEach((x) => f.append('files', x, x.name)); return req<PluginCheckResult[]>('POST', '/plugin-uploads/check', f); },
+  submitPluginUploads: (subject: string, files: File[]) => { const f = new FormData(); f.append('subject', subject); files.forEach((x) => f.append('files', x, x.name)); return req<{ uploads: PluginUploadView[]; results: PluginCheckResult[] }>('POST', '/plugin-uploads', f); },
+  myPluginUploads: () => req<PluginUploadView[]>('GET', '/plugin-uploads/mine'),
+  cancelPluginUpload: (id: number) => req<unknown>('DELETE', `/plugin-uploads/${id}`),
   // 검수 투표
   reviews: () => req<ReviewFileView[]>('GET', '/uploads/review'),
   reviewPreview: (id: number, fileId: number) => req<SetDetail>('GET', `/uploads/${id}/files/${fileId}/preview`),
@@ -96,6 +103,12 @@ export const api = {
       req<{ queued?: boolean; ok?: boolean; commitSha?: string; hookOutput?: string; error?: string }>('POST', `/admin/uploads/${id}/decide`, { files }),
     decideStatus: (id: number) =>
       req<{ running: boolean; startedAt?: number; result?: { ok: boolean; commitSha?: string; hookOutput?: string; error?: string } }>('GET', `/admin/uploads/${id}/decide-status`),
+    pluginUploads: (status?: string) => req<PluginUploadView[]>('GET', '/admin/plugin-uploads' + q({ status })),
+    pluginUpload: (id: number) => req<PluginUploadDetail>('GET', `/admin/plugin-uploads/${id}`),
+    decidePlugin: (id: number, approve: boolean, reason?: string) =>
+      req<{ queued?: boolean; ok?: boolean; commitSha?: string; hookOutput?: string; error?: string }>('POST', `/admin/plugin-uploads/${id}/decide`, { approve, reason }),
+    decidePluginStatus: (id: number) =>
+      req<{ running: boolean; result?: { ok: boolean; commitSha?: string; hookOutput?: string; error?: string } }>('GET', `/admin/plugin-uploads/${id}/decide-status`),
     reports: (status?: string) => req<ReportView[]>('GET', '/admin/reports' + q({ status })),
     updateReport: (id: number, status: string, note: string) => req<unknown>('PATCH', `/admin/reports/${id}`, { status, note }),
     bulkReports: (ids: number[], status: string, note: string, notes: Record<number, string>) => req<{ updated: number }>('POST', '/admin/reports/bulk', { ids, status, note, notes }),

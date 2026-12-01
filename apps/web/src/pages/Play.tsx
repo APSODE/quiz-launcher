@@ -4,6 +4,7 @@ import type { Difficulty, Exam, SetDetail } from '@quiz/core';
 import { DIFFICULTIES, effective3 } from '@quiz/core';
 import { api } from '../api.ts';
 import { manifest } from '../state.ts';
+import { loadSetStats, setStats } from '../lib/setStats.ts';
 import { navigate } from '../lib/router.ts';
 import { subjectHome } from '../lib/nav.ts';
 import { Player, type PlayItem, type SessionCtx } from '../components/Player.tsx';
@@ -16,6 +17,7 @@ export function PlaySet({ path }: { path: string }) {
   const r = useAsync(() => api.set(path), [path]);
   const [filter, setFilter] = useState<DiffFilter>('전체');
   useEffect(() => setFilter('전체'), [path]);
+  useEffect(() => { void loadSetStats(); }, []);
   const s: SetDetail | null = r.data ?? null;
   // 난이도 3단계(실측 우선, 없으면 출제자 예상). 값이 없는 문항은 '전체'에서만 나온다
   const all = useMemo<PlayItem[]>(() => s ? s.items.map((it) => ({ ...it, setPath: s.path })) : [], [s]);
@@ -46,7 +48,7 @@ export function PlaySet({ path }: { path: string }) {
     ? { kind: 'set', subject: s.subject, exam: s.exam, setPath: s.path }
     : { kind: 'partial', subject: s.subject, exam: s.exam };
   return <Player key={s.path + s.hash + filter} title={filter === '전체' ? s.title : `${s.title} · ${filter}`} subtitle={s.topic} items={filtered}
-    session={session} beforeStart={chips}
+    session={session} beforeStart={chips} history={setStats.value ? setStats.value.get(s.path) ?? null : undefined}
     backLabel={`${s.subject} ${s.exam}`} onBack={() => navigate(back)} />;
 }
 

@@ -11,6 +11,7 @@ import { api } from '../api.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
 import { ensureLegacyLoaded, legacyLoadFailed, practicesFor, type PracticeModule } from '../legacy/runtime.ts';
 import { DeskSubject } from './DeskSubject.tsx';
+import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 
 const LAST_KEY = 'quizV2.lastSubject';
 interface LastLoc { path: string; label: string }
@@ -84,6 +85,7 @@ function ago(t: number): string {
 function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
   const subs = visibleSubjects(m, hiddenSet.value);
   const home = useAsync(() => api.home(), []);
+  useEffect(() => { void loadSetStats(); }, []);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     if (!menu) return;
@@ -158,31 +160,28 @@ function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
     <div class="page deskhome">
       <div class="desk-main">
         <div class="sec">과목<span class="m">{list.length}</span></div>
-        <div class="table-wrap">
-          <table class="table subj-table">
-            <thead><tr><th>과목</th><th class="n">세트</th><th class="n">문제</th><th class="n">용어</th><th class="n">오늘 복습</th><th class="n">마지막 풀이</th><th><span class="sr">열기</span></th></tr></thead>
-            <tbody>
-              {list.map((node) => {
-                const sets = m.sets.filter((x) => x.subject === node.subject && x.exam === exam);
-                const qsets = sets.filter((x) => x.kind !== '단어집');
-                const qn = qsets.reduce((a, x) => a + x.questionCount, 0);
-                const tn = sets.reduce((a, x) => a + x.termCount, 0);
-                const href = explorePath({ ...tPos, exam, subject: node.subject });
-                const due = dueOf(node.subject), at = lastOf(node.subject);
-                return (
-                  <tr key={node.subject}>
-                    <td><a class="sname" href={href}>{node.subject}</a></td>
-                    <td class="n">{qsets.length}</td>
-                    <td class="n">{qn}</td>
-                    <td class="n">{tn || '—'}</td>
-                    <td class="n">{due > 0 ? <a class="tag ok" href={'/review' + qs({ subject: node.subject, exam })}>복습 {due}</a> : <span class="dim">—</span>}</td>
-                    <td class="n when">{at ? ago(at) : <span class="dim">—</span>}</td>
-                    <td class="open"><a class="btn sm ghost" href={href} aria-label={`${node.subject} 열기`}>열기</a></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div class="subjcards">
+          {list.map((node) => {
+            const sets = m.sets.filter((x) => x.subject === node.subject && x.exam === exam);
+            const qsets = sets.filter((x) => x.kind !== '단어집');
+            const qn = qsets.reduce((a, x) => a + x.questionCount, 0);
+            const tn = sets.reduce((a, x) => a + x.termCount, 0);
+            const href = explorePath({ ...tPos, exam, subject: node.subject });
+            const due = dueOf(node.subject), at = lastOf(node.subject);
+            const done = solvedCount(qsets), pct = qsets.length ? Math.round(done / qsets.length * 100) : 0;
+            return (
+              <div key={node.subject} class="subjcard">
+                <a class="cover" href={href} aria-label={`${node.subject} 열기`} />
+                <div class="hd"><span class="nm">{node.subject}</span>
+                  {due > 0 && <a class="tag ok" href={'/review' + qs({ subject: node.subject, exam })}>복습 {due}</a>}</div>
+                <div class="nums"><span><b class="m">{qsets.length}</b>세트</span><span><b class="m">{qn}</b>문제</span><span><b class="m">{tn || 0}</b>용어</span></div>
+                <div class="ft">
+                  <div class="meter"><i style={{ width: pct + '%' }} /></div>
+                  <div class="meta"><span>푼 세트 <span class="m">{setStats.value ? `${done}/${qsets.length}` : '…'}</span></span><span>{at ? ago(at) : '아직 안 풀었음'}</span></div>
+                </div>
+              </div>
+            );
+          })}
         </div>
         {!list.length && <p class="note">이 학기 {exam}에는 보이는 과목이 없어요.</p>}
         {hiddenSet.value.size > 0 && <p class="note" style={{ padding: '4px 4px 0' }}>숨긴 과목 {hiddenSet.value.size}개는 여기 안 보여요. <a href="/settings">설정</a>에서 다시 표시할 수 있어요.</p>}
@@ -223,6 +222,7 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
   const { pos: target } = autoSkip(subs, pos);
   const changed = JSON.stringify(target) !== JSON.stringify(pos);
   useEffect(() => { if (changed) navigate(explorePath(target), true); }, [changed, JSON.stringify(target)]);
+  useEffect(() => { void loadSetStats(); }, []);
   if (changed) return <Spinner />;
   const lv = nextLevel(subs, pos);
   const last = lsGet<LastLoc | null>(LAST_KEY, null);
@@ -241,7 +241,9 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
             const tn = o.node ? m.sets.filter((s) => s.subject === o.node!.subject && s.exam === pos.exam).reduce((a, s) => a + s.termCount, 0) : 0;
             return (
               <a key={o.label} class="rowlink" href={explorePath(o.pos)}>
-                <div><span class="t big">{o.label}</span><span class="meta">{o.node ? `${sets.length}세트 · ${qn}문제${tn ? ` · 용어 ${tn}개` : ''}` : `과목 ${o.count}개`}</span></div>
+                <div><span class="t lg">{o.label}</span><span class="meta">{o.node
+                  ? <><span class="m">{sets.length}</span>세트 · <span class="m">{qn}</span>문제{tn ? <> · 용어 <span class="m">{tn}</span>개</> : ''}{setStats.value && sets.length ? <> · <span class={solvedCount(sets) === sets.length ? 'okc' : ''}>푼 세트 <span class="m">{solvedCount(sets)}/{sets.length}</span></span></> : null}</>
+                  : <>과목 <span class="m">{o.count}</span>개</>}</span></div>
                 <span class="arr">→</span>
               </a>
             );
@@ -264,15 +266,19 @@ function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
   const suspects = s.suspectCount ?? 0;
   const oldScope = scopeRev != null && s.scopeRev != null && s.scopeRev < scopeRev;
   const who = s.uploader ? s.uploader.nickname ?? s.uploader.username : null;
+  const st = statOf(s.path);
   return (
     <a class="rowlink" href={'/q' + qs({ path: s.path })}>
       <div>
         <span class="t">{s.title}</span>
         {s.topic && <span class="d">{s.topic}</span>}
         <span class="meta">
-          {setKindLabel(s)} · {s.questionCount}문제{who ? ` · 올린 사람 ${who}` : ''}
+          {setKindLabel(s)} · <span class="m">{s.questionCount}</span>문제{who ? ` · 올린 사람 ${who}` : ''}
           {oldScope && <span title={`이 세트는 범위 rev ${s.scopeRev} 기준으로 출제됐습니다 (현재 rev ${scopeRev})`}> · 이전 범위 기준(rev {s.scopeRev})</span>}
           {suspects > 0 && <span class="warn"> · 범위 밖 의심 {suspects}</span>}
+          {setStats.value && (st
+            ? <> · <b class="okc">{st.count}회</b> · <span class={lowScore(st.lastScore, st.lastTotal) ? 'lo' : 'okc'}>최근 <span class="m">{st.lastScore}/{st.lastTotal}</span></span></>
+            : <> · <span class="faint">안 풀었음</span></>)}
         </span>
       </div>
       <span class="arr">→</span>
@@ -348,12 +354,13 @@ function Subject({ m, pos }: { m: Manifest; pos: NavPos }) {
 
 function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const d = useSubjectData(m, pos);
+  useEffect(() => { void loadSetStats(); }, []);
   const { subject, exam, node, hidden, sets, quizSets, termN, review, practices, scope, suspectTotal, ctx } = d;
   const subs = visibleSubjects(m, hiddenSet.value);
   const qTotal = quizSets.reduce((a, s) => a + s.questionCount, 0);
   return (
     <Page crumbs={<Crumbs pos={pos} subs={subs} />} title={<>{subject}<span class="aside">{exam}</span></>}
-      lead={<span class="m">{quizSets.length}세트 · {qTotal}문제{termN ? ` · 용어 ${termN}개` : ''}</span>}>
+      lead={<><span class="m">{quizSets.length}</span>세트 · <span class="m">{qTotal}</span>문제{termN ? <> · 용어 <span class="m">{termN}</span>개</> : ''}{setStats.value && quizSets.length ? <> · 푼 세트 <span class="m">{solvedCount(quizSets)}/{quizSets.length}</span></> : null}</>}>
       {!node && <div class="banner warn">이 과목을 찾을 수 없습니다. <a href="/">처음으로</a></div>}
       {hidden && <div class="banner warn">숨긴 과목이에요. 홈 목록엔 안 보입니다. <a href="/settings">설정에서 표시</a></div>}
 

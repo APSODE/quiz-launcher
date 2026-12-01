@@ -1,11 +1,12 @@
 // 데스크톱 과목(시험별) 화면: 위 띠의 분류 탭(일반 문제 · 모의고사 · 기출) + 문제 세트 카드 + 오른쪽 도구 칸
 // 세트 배치: 왼쪽 장 목차(고르면 그 장만) + 유형 탭 + 장 → 주제별 카드 격자.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Manifest, SetSummary } from '@quiz/core';
 import { hiddenSet } from '../state.ts';
 import { qs } from '../lib/router.ts';
 import { visibleSubjects, type NavPos } from '../lib/nav.ts';
-import { unitSort } from '../lib/util.ts';
+import { lsGet, lsSet, unitSort } from '../lib/util.ts';
+import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
@@ -26,59 +27,79 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
   const oldScope = scopeRev != null && s.scopeRev != null && s.scopeRev < scopeRev;
   const who = s.uploader ? s.uploader.nickname ?? s.uploader.username : null;
   const kind = setKindLabel(s);
+  const st = statOf(s.path);
+  const loaded = setStats.value != null;
   return (
-    <a class="setcard" href={'/q' + qs({ path: s.path })} title={s.title}>
+    <a class={'setcard' + (st ? ' solved' : '')} href={'/q' + qs({ path: s.path })} title={s.title}>
       <span class="top">
         <span class={'ty ty-' + TYPE_ORDER.indexOf(kind as typeof TYPE_ORDER[number])}>{kind}</span>
         <span class="n m">{s.questionCount}<small>문제</small></span>
       </span>
       <span class="t">{cardTitle(s)}</span>
       {showTopic && s.topic && s.topic !== cardTitle(s) && <span class="d">{s.topic}</span>}
-      <span class="ft">
+      {(who || oldScope || suspects > 0) && <span class="ft">
         {who && <span>{who}</span>}
         {oldScope && <span title={`범위 rev ${s.scopeRev} 기준 (현재 rev ${scopeRev})`}>이전 범위 rev {s.scopeRev}</span>}
         {suspects > 0 && <span class="warn">범위 밖 의심 {suspects}</span>}
-      </span>
+      </span>}
+      {loaded && <span class="rec">
+        {st
+          ? <><span class="tag ok">{st.count}회</span><span class={lowScore(st.lastScore, st.lastTotal) ? 'lo' : 'okc'}>최근 <span class="m">{st.lastScore}/{st.lastTotal}</span></span></>
+          : <span class="tag wait">안 풀었음</span>}
+      </span>}
     </a>
   );
 }
 
 const unitsOf = (list: SetSummary[]) => [...new Set(list.map((s) => s.unit || '기타'))].sort(unitSort);
-const unitId = (u: string) => 'u-' + encodeURIComponent(u).replace(/%/g, '');
+const byTopic = (a: SetSummary, b: SetSummary) => (a.topic || '\uffff').localeCompare(b.topic || '\uffff', 'ko', { numeric: true }) || byTitle(a, b);
+const ALL = '\0전체';
 
-/** 한 장 안의 세트를 주제별로 묶어 카드 격자로 (주제가 하나뿐이면 묶음 이름 없이) */
-function TopicGroups({ sets, scopeRev }: { sets: SetSummary[]; scopeRev?: number }) {
-  const topics = [...new Set(sets.map((s) => s.topic || ''))];
-  if (topics.length < 2) return <div class="cardgrid">{[...sets].sort(byTitle).map((s) => <SetCard key={s.path} s={s} scopeRev={scopeRev} />)}</div>;
-  topics.sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b, 'ko', { numeric: true }));
-  return <>{topics.map((t) => {
-    const ts = sets.filter((s) => (s.topic || '') === t).sort(byTitle);
-    return (
-      <div key={t} class="topicgrp">
-        <div class="topichead"><span>{t || '그 밖의 세트'}</span><span class="m">{ts.length}</span></div>
-        <div class="cardgrid">{ts.map((s) => <SetCard key={s.path} s={s} scopeRev={scopeRev} showTopic={false} />)}</div>
-      </div>
-    );
-  })}</>;
+function Grid({ sets, scopeRev }: { sets: SetSummary[]; scopeRev?: number }) {
+  return <div class="cardgrid">{[...sets].sort(byTopic).map((s) => <SetCard key={s.path} s={s} scopeRev={scopeRev} />)}</div>;
+}
+function UnitHead({ u, sets }: { u: string; sets: SetSummary[] }) {
+  const done = solvedCount(sets);
+  return <div class="unithead"><span class="u m">{u}</span>
+    <span class="c m">{sets.length}세트{setStats.value ? <> · <span class={done === sets.length && done ? 'okc' : ''}>{done}/{sets.length} 풀었음</span></> : null}</span></div>;
 }
 
-/** 왼쪽 장 목차(고르면 그 장만) + 유형 탭 + 카드 격자 */
-function SetBrowser({ list, scopeRev }: { list: SetSummary[]; scopeRev?: number }) {
+/** 왼쪽 장 목차(고른 장만 보기, 처음엔 마지막으로 연 장 → 최근에 푼 장 → 첫 장) + 유형 탭 + 카드 격자 */
+function SetBrowser({ list, scopeRev, memKey }: { list: SetSummary[]; scopeRev?: number; memKey: string }) {
   const units = unitsOf(list);
-  const [unit, setUnit] = useState<string | null>(null);
+  const ofUnit = (u: string) => list.filter((s) => (s.unit || '기타') === u);
+  const key = 'quizV2.unit:' + memKey;
+  const recentUnit = () => {
+    const m = setStats.value; if (!m) return null;
+    let best: { u: string; at: number } | null = null;
+    for (const s of list) { const st = m.get(s.path); if (st && (!best || st.lastAt > best.at)) best = { u: s.unit || '기타', at: st.lastAt }; }
+    return best?.u ?? null;
+  };
+  const [pick, setPick] = useState<string | null>(() => lsGet<string | null>(key, null));
+  const remembered = pick === ALL || (pick && units.includes(pick)) ? pick : null;
+  const unit = remembered ?? recentUnit() ?? units[0];
+  const choose = (u: string) => { setPick(u); lsSet(key, u); window.scrollTo({ top: 0 }); };
   const [ty, setTy] = useState<string | null>(null);
-  const inUnit = unit && units.includes(unit) ? list.filter((s) => (s.unit || '기타') === unit) : list;
+  const [todo, setTodo] = useState(false);
+  const inUnit = unit === ALL ? list : ofUnit(unit);
   const types = TYPE_ORDER.filter((t) => inUnit.some((s) => setKindLabel(s) === t));
-  const shown = (ty && types.includes(ty as typeof TYPE_ORDER[number]) ? inUnit.filter((s) => setKindLabel(s) === ty) : inUnit);
+  const filt = (xs: SetSummary[]) => xs.filter((s) => (!ty || !types.includes(ty as typeof TYPE_ORDER[number]) || setKindLabel(s) === ty) && (!todo || !statOf(s.path)));
+  const shown = filt(inUnit);
+  const ui = units.indexOf(unit);
+  const nextU = unit !== ALL && ui >= 0 && ui < units.length - 1 ? units[ui + 1] : null;
+  const prevU = unit !== ALL && ui > 0 ? units[ui - 1] : null;
   return (
     <div class="lay-b">
       <nav class="toc" aria-label="장">
-        <button type="button" class={!unit ? 'on' : ''} onClick={() => setUnit(null)}><span>전체</span><span class="m">{list.length}</span></button>
-        {units.map((u) => (
-          <button key={u} type="button" class={unit === u ? 'on' : ''} onClick={() => setUnit(u)}>
-            <span>{u}</span><span class="m">{list.filter((s) => (s.unit || '기타') === u).length}</span>
-          </button>
-        ))}
+        {units.map((u) => {
+          const xs = ofUnit(u), done = solvedCount(xs);
+          return (
+            <button key={u} type="button" class={unit === u ? 'on' : ''} aria-current={unit === u ? 'true' : undefined} onClick={() => choose(u)}>
+              <span>{u}</span><span class={'m' + (setStats.value && done === xs.length ? ' okc' : '')}>{setStats.value ? `${done}/${xs.length}` : xs.length}</span>
+            </button>
+          );
+        })}
+        <button type="button" class={'all' + (unit === ALL ? ' on' : '')} onClick={() => choose(ALL)}><span>전체 보기</span><span class="m">{list.length}</span></button>
       </nav>
       <div>
         <div class="subtabs" role="tablist">
@@ -86,15 +107,22 @@ function SetBrowser({ list, scopeRev }: { list: SetSummary[]; scopeRev?: number 
           {types.map((t) => (
             <button key={t} type="button" class={ty === t ? 'on' : ''} onClick={() => setTy(t)}>{t}<span class="m">{inUnit.filter((s) => setKindLabel(s) === t).length}</span></button>
           ))}
+          {setStats.value && <label class="switch todo"><input type="checkbox" checked={todo} onChange={(e) => setTodo((e.target as HTMLInputElement).checked)} />안 푼 세트만</label>}
         </div>
-        {unit
-          ? <TopicGroups sets={shown} scopeRev={scopeRev} />
-          : unitsOf(shown).map((u) => (
-            <section key={u} class="unitblock">
-              <div class="unithead"><span class="u m">{u}</span><span class="c m">{shown.filter((s) => (s.unit || '기타') === u).length}세트</span></div>
-              <TopicGroups sets={shown.filter((s) => (s.unit || '기타') === u)} scopeRev={scopeRev} />
-            </section>
-          ))}
+        {unit === ALL
+          ? unitsOf(shown).map((u) => {
+            const xs = shown.filter((s) => (s.unit || '기타') === u);
+            return <section key={u} class="unitblock"><UnitHead u={u} sets={ofUnit(u)} /><Grid sets={xs} scopeRev={scopeRev} /></section>;
+          })
+          : <section class="unitblock"><UnitHead u={unit} sets={inUnit} />
+            {shown.length ? <Grid sets={shown} scopeRev={scopeRev} /> : <p class="note">{todo ? '이 장은 다 풀었어요.' : '해당하는 세트가 없어요.'}</p>}
+          </section>}
+        {unit !== ALL && (prevU || nextU) && (
+          <div class="unitnav">
+            {prevU ? <button type="button" class="btn ghost" onClick={() => choose(prevU)}>← {prevU}</button> : <span />}
+            {nextU && <button type="button" class="btn" onClick={() => choose(nextU)}>다음 장 · {nextU} →</button>}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -108,13 +136,15 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const [kindPick, setKind] = useState<string | null>(null);
   const kind = kindPick && kinds.includes(kindPick as typeof kinds[number]) ? kindPick : kinds[0];
   const list = quizSets.filter((s) => s.kind === kind);
+  useEffect(() => { void loadSetStats(); }, []);
+  const solved = solvedCount(quizSets);
 
   return <>
     <section class="phead deskhead subjhead">
       <div class="phead-in">
         <Crumbs pos={pos} subs={subs} />
         <h1>{subject}<span class="aside">{exam}</span></h1>
-        <p class="lead m">{quizSets.length}세트 · {d.qTotal}문제{d.termN ? ` · 용어 ${d.termN}개` : ''}</p>
+        <p class="lead"><span class="m">{quizSets.length}</span>세트 · <span class="m">{d.qTotal}</span>문제{d.termN ? <> · 용어 <span class="m">{d.termN}</span>개</> : ''}{setStats.value && quizSets.length > 0 ? <> · 푼 세트 <span class="m">{solved}/{quizSets.length}</span></> : null}</p>
         {kinds.length > 0 && (
           <nav class="tabs" aria-label="분류">
             {kinds.map((k) => (
@@ -131,7 +161,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
       <div class="desk-main">
         {!node && <div class="banner warn">이 과목을 찾을 수 없습니다. <a href="/">처음으로</a></div>}
         {d.hidden && <div class="banner warn">숨긴 과목이에요. 홈 목록엔 안 보입니다. <a href="/settings">설정에서 표시</a></div>}
-        {list.length > 0 && <SetBrowser key={kind} list={list} scopeRev={scope?.rev} />}
+        {list.length > 0 && <SetBrowser key={kind} list={list} scopeRev={scope?.rev} memKey={`${subject}|${exam}|${kind}`} />}
         {!quizSets.length && <p class="note" style={{ paddingTop: 12 }}>아직 문제 세트가 없어요. <a href="/upload">업로드</a>로 올릴 수 있어요.</p>}
       </div>
       <aside class="desk-side">
@@ -159,10 +189,10 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
         </div>
         {scope && <ScopePanel scope={scope} suspectTotal={d.suspectTotal} />}
         {vocab.length > 0 && (
-          <div class="panel side-card">
-            <div class="sec">용어집<span class="m">{vocab.length}</span></div>
+          <details class="panel side-card vocab-fold">
+            <summary class="sec">용어집<span class="m">{vocab.length}개 · 용어 {vocab.reduce((a, s) => a + s.termCount, 0)}</span></summary>
             {vocab.map((s) => <div key={s.path} class="side-row"><span class="nm">{s.title}</span><span class="m">{s.termCount}</span></div>)}
-          </div>
+          </details>
         )}
         {node && <RulesDownload subject={subject} exam={exam} />}
       </aside>

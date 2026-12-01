@@ -8,6 +8,7 @@ import { fmtDate } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync, Pill } from '../components/common.tsx';
 import { RulesDownload } from '../components/RulesDownload.tsx';
 import { VoteProgress } from './Review.tsx';
+import { MyPluginUploads, UploadTabs } from './PluginUpload.tsx';
 
 export function LeaderboardPage() {
   const r = useAsync(() => api.leaderboard(), []);
@@ -93,7 +94,7 @@ export function UploadPage() {
   };
   const allOk = !!results && results.length > 0 && results.every((r) => r.ok);
   return (
-    <Page title="문제 업로드" lead={<>JSON 파일 하나 = 세트 하나. 여러 파일을 한 번에 올릴 수 있습니다. 검사를 통과한 제출은 <a href="/uploads/review">검수 대기</a>에서 사용자 투표 과반(또는 관리자 승인)을 받으면 레포에 커밋되어 모두에게 보입니다.</>}>
+    <Page title="업로드" extra={<UploadTabs on="set" />} lead={<>JSON 파일 하나 = 세트 하나. 여러 파일을 한 번에 올릴 수 있습니다. 검사를 통과한 제출은 <a href="/uploads/review">검수 대기</a>에서 사용자 투표 과반(또는 관리자 승인)을 받으면 레포에 커밋되어 모두에게 보입니다.</>}>
       <div class="sec">1 · 파일 고르기</div>
       <div class="panel">
         <input type="file" accept=".json,application/json" multiple onChange={(e) => pick((e.target as HTMLInputElement).files)} />
@@ -142,8 +143,8 @@ export function MyUploadsPage() {
     try { await api.cancelUpload(id); r.reload(); } catch (e) { toast((e as Error).message, 'err'); }
   };
   return (
-    <Page title="내 제출" lead={<>업로드한 문제 세트의 진행 상태입니다. <a href="/upload">새로 올리기</a></>}>
-      <div style={{ height: 8 }} />
+    <Page title="내 제출" lead={<>업로드한 문제 세트 · 플러그인의 진행 상태입니다. <a href="/upload">새로 올리기</a></>}>
+      <div class="sec">문제 세트</div>
       {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner">제출한 것이 없습니다.</div> :
         r.data.map((u) => (
           <div key={u.id} class="panel">
@@ -161,6 +162,8 @@ export function MyUploadsPage() {
             ))}
           </div>
         ))}
+      <div class="sec">플러그인 · 연습 데이터</div>
+      <MyPluginUploads />
     </Page>
   );
 }

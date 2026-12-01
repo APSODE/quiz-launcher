@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { rmSync, readFileSync, existsSync, mkdirSync, writeFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeTestApp, client, login, memberClient, answersFor, ORIGIN } from './helpers.ts';
+import { createUser } from '../src/auth.ts';
 import { git } from '../src/git.ts';
 import { run } from '../src/db.ts';
 import { buildSubjects } from '../src/content.ts';
@@ -112,6 +113,23 @@ describe('세션 · 리더보드 · SRS', () => {
     const n = (t.ctx.db.prepare('SELECT COUNT(*) AS n FROM srs_cards WHERE user_id = (SELECT id FROM users WHERE username = ?)').get('carol') as any).n;
     expect(n).toBe(s.items.length);
   });
+  it('세트별 풀이 기록: 끝까지 푼 세트만 · 횟수 · 최근 · 최고', async () => {
+    createUser(t.ctx, { username: 'setstat', nickname: '기록이', password: 'password1', role: 'member' });
+    const c = await login(t.app, 'setstat', 'password1');
+    const s = firstSet();
+    const base = { kind: 'set', subject: s.summary.subject, exam: s.summary.exam, setPath: s.summary.path, startedAt: Date.now() - 1000 };
+    expect((await c.get('/me/set-stats')).json).toEqual([]);
+    await c.post('/sessions', { ...base, clientSessionId: 'ss-1', finishedAt: Date.now(), answers: answersFor(s.items) });          // 만점
+    await c.post('/sessions', { ...base, clientSessionId: 'ss-2', finishedAt: Date.now() + 1, answers: answersFor(s.items, 2) });   // 절반쯤 틀림
+    await c.post('/sessions', { ...base, clientSessionId: 'ss-3', finishedAt: Date.now() + 2, answers: answersFor(s.items).slice(1) }); // 미완료: 안 셈
+    await c.post('/sessions', { kind: 'partial', subject: s.summary.subject, exam: s.summary.exam, clientSessionId: 'ss-4', startedAt: Date.now(), finishedAt: Date.now() + 3, answers: answersFor(s.items.slice(0, 2)) });
+    const st = (await c.get('/me/set-stats')).json;
+    expect(st).toHaveLength(1);
+    const n = s.items.length, wrong = s.items.filter((_, i) => i % 2 === 0).length;
+    expect(st[0]).toMatchObject({ setPath: s.summary.path, count: 2, lastScore: n - wrong, lastTotal: n, bestScore: n, bestTotal: n });
+    expect((await c.get('/me/set-stats?subject=없는과목')).json).toEqual([]);
+  });
+
   it('미완료 세트 · partial 은 리더보드 · SRS 제외', async () => {
     const c = await memberClient(t, 'dave', '데이브');
     const s = firstSet('웹프로그래밍');

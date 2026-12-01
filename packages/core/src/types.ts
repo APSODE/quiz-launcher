@@ -165,6 +165,13 @@ export interface HomeSummary {
   last: { subject: string; exam: Exam; at: number }[];
   recent: { kind: SessionKind; subject: string; exam: Exam; setPath: string | null; title: string | null; score: number; total: number; finishedAt: number }[];
 }
+/** 세트별 내 풀이 기록 (GET /me/set-stats): 끝까지 푼 세트 풀이(counted)만 센다 */
+export interface SetStat {
+  setPath: string; subject: string; exam: Exam;
+  count: number; lastAt: number;
+  lastScore: number; lastTotal: number;
+  bestScore: number; bestTotal: number;
+}
 export interface ReviewBatch { batchId: number; subject: string; exam: Exam; items: (Item & { setPath: string })[] }
 
 // ── 리더보드 ──
@@ -298,3 +305,30 @@ export interface ContentStatus { head: string; contentVersion: string; lastWebho
 
 /** API 오류 응답 본문 */
 export interface ApiError { error: string; details?: unknown }
+
+// ── 플러그인 · 연습 데이터 업로드 (관리자 승인만, 투표 없음) ──
+/** plugin = 플러그인/<과목>/N_이름.js 원문 · practice = 연습 문항 데이터 JSON(서버가 <과목>/연습/<폴더>/N_이름.jsx 로 바꿔 커밋) */
+export type PluginUploadKind = 'plugin' | 'practice';
+export type PluginUploadStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+export interface PluginCheckResult {
+  name: string; ok: boolean; messages: CheckMessage[];
+  kind?: PluginUploadKind; subject?: string; targetPath?: string;
+  /** 이미 있는 파일을 바꾸는가 */
+  replaces?: boolean;
+  /** 연습 데이터: 연습 id · 문항 수 */
+  practice?: string; itemCount?: number;
+}
+export interface PluginUploadView extends PluginCheckResult {
+  id: number; status: PluginUploadStatus;
+  rejectReason: string | null; decidedBy: string | null; commitSha: string | null;
+  createdAt: number; decidedAt: number | null;
+  user: { username: string; nickname: string };
+}
+/** 관리자 상세: 올린 원문 · 커밋될 내용 · (바꾸는 경우) 지금 파일 */
+export interface PluginUploadDetail extends PluginUploadView { content: string; output: string | null; current: string | null }
+/** 연습 데이터 업로드 JSON 형식 */
+export interface PracticeUploadJson {
+  meta: { practice: string; subject?: string; folder?: string; title?: string };
+  cats?: { id: string | number; name: string }[];
+  items: Record<string, unknown>[];
+}

@@ -31,7 +31,7 @@
   --off: #8E8C87;
   --off-line: #DAD8D2;
   --shadow: 0 1px 2px rgba(0,0,0,.04);
-  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mono: 'IBM Plex Mono', 'Gothic A1', ui-monospace, SFMono-Regular, Menlo, monospace;   /* 한글은 Plex Mono 에 없어 Gothic A1 로 (기기마다 다른 대체 글꼴 방지) */
   --sans: 'Gothic A1', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -123,9 +123,10 @@ details.panel > summary::-webkit-details-marker { display: none; }
 .rowlink { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 15px 0; color: var(--ink); text-decoration: none; }
 .rowlink:hover .t { text-decoration: underline; text-underline-offset: 3px; }
 .rowlink .t { font-weight: 700; font-size: 15px; }
-.rowlink .t.big { font-size: 18px; font-weight: 700; }
+.rowlink .t.lg { font-size: 18px; font-weight: 700; letter-spacing: 0; }   /* .big(점수 숫자)과 이름이 겹치면 자간 -3px 가 걸려 한글이 겹친다 */
 .rowlink .d { color: var(--sub); font-size: 13px; margin-top: 2px; }
-.rowlink .meta { font-family: var(--mono); color: var(--sub); font-size: 12px; margin-top: 3px; }
+.rowlink .meta { color: var(--sub); font-size: 12.5px; margin-top: 3px; }
+.rowlink .meta .m { font-size: 12px; }
 .rowlink .arr { font-family: var(--mono); color: var(--ink); }
 .rowlink > div { display: flex; flex-direction: column; min-width: 0; }
 .unit-label { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--sub); padding: 12px 4px 6px; display: block; }
@@ -243,3 +244,4 @@ pre.out { background: var(--band); color: var(--band-ink); border-radius: 14px; 
 .primary-btn:disabled { opacity: .35; cursor: default; }
 @media (min-width: 861px) { .topbar-in { padding: 0 32px; } }
 body:has(.menu-sheet) { overflow: hidden; }
+

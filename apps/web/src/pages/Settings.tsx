@@ -11,11 +11,11 @@ import { fmtDate } from '../lib/util.ts';
 export function SettingsPage() {
   useEffect(() => { void loadManifest(); }, []);
   return (
-    <Page narrow title="설정" lead={<><span class="m">{me.value?.username} · {me.value?.role === 'admin' ? '관리자' : '멤버'}</span> — 계정 · 과목 표시는 서버에, 단축키는 이 기기에 저장됩니다.</>}>
-      <Profile />
-      <ApiTokens />
-      <SubjectPrefs />
-      <KeySettings />
+    <Page title="설정" lead={<><span class="m">{me.value?.username}</span> · {me.value?.role === 'admin' ? '관리자' : '멤버'} — 계정 · 과목 표시는 서버에, 단축키는 이 기기에 저장됩니다.</>}>
+      <div class="settings-cols">
+        <div><SubjectPrefs /></div>
+        <div><Profile /><KeySettings /><ApiTokens /></div>
+      </div>
     </Page>
   );
 }

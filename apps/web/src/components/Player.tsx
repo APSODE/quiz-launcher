@@ -1,7 +1,8 @@
 // 문제 풀이 화면 (기존 실행기 renderPlayer · renderResult 동작을 옮김).
 // 세트를 끝까지 풀었을 때만 세션을 보낸다(설계 5.1). session 이 null 이면 미리보기(기록 안 함).
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Exam, Item, ItemFlag, RawAnswer, ReportType, SessionKind, SessionResult } from '@quiz/core';
+import type { Exam, Item, ItemFlag, RawAnswer, ReportType, SessionKind, SessionResult, SetStat } from '@quiz/core';
+import { invalidateSetStats } from '../lib/setStats.ts';
 import { FLAG_LIMITS } from '@quiz/core';
 import { gradeAnswer } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
@@ -26,9 +27,11 @@ interface Props {
   beforeStart?: preact.ComponentChildren;
   /** 미리 풀어보기에서 문항 '부적절' 표시 켜기: 표시는 storageKey 로 이 브라우저에 저장, 결과 화면의 반려 버튼이 onReject(표시 목록) */
   flagging?: { storageKey: string; rejectLabel: string; onReject: (flags: ItemFlag[]) => void };
+  /** 이 세트의 내 이전 풀이 기록(세트 풀이일 때). null = 아직 안 풀었음, undefined = 모름 */
+  history?: SetStat | null;
 }
 
-interface Run { items: PlayItem[]; session: SessionCtx | null; label: string; startedAt: number; id: string }
+interface Run { items: PlayItem[]; session: SessionCtx | null; label: string; startedAt: number; id: string; hist?: SetStat | null }
 interface St { idx: number; raws: RawAnswer[]; oks: boolean[]; revealed: boolean; selected: RawAnswer; input: string; showHint: boolean; finished: boolean }
 const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected: null, input: '', showHint: false, finished: false });
 
@@ -52,8 +55,11 @@ function rawText(q: Item, raw: RawAnswer): string {
   return String(raw);
 }
 
-export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart, flagging }: Props) {
-  const [run, setRun] = useState<Run>(() => ({ items, session, label: title, startedAt: Date.now(), id: crypto.randomUUID() }));
+export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart, flagging, history }: Props) {
+  const [run, setRun] = useState<Run>(() => ({ items, session, label: title, startedAt: Date.now(), id: crypto.randomUUID(), hist: history }));
+  const historyRef = useRef(history); historyRef.current = history;
+  // 기록을 늦게 받았으면 풀기 시작 전 값으로 고정 (저장 뒤 새 기록과 비교하지 않게)
+  useEffect(() => { if (history !== undefined && runRef.current.hist === undefined && !stRef.current.raws.length) setRun((r) => ({ ...r, hist: history })); }, [history]);
   const [st, setSt] = useState<St>(fresh);
   const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'queued' | 'error'; result?: SessionResult; error?: string }>({ state: 'idle' });
   const [pinned, setPinned] = useState<Set<string>>(new Set());
@@ -117,6 +123,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         answers: r.items.map((it, i) => ({ itemId: it.itemId, raw: s.raws[i] ?? null })),
       });
       setSaved(res ? { state: 'saved', result: res } : { state: 'queued' });
+      if (res?.counted && r.session.kind === 'set') invalidateSetStats();
     } catch (e) {
       setSaved({ state: 'error', error: e instanceof ApiError ? e.message : String(e) });
     }
@@ -124,7 +131,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   };
   const restart = (list: PlayItem[], kind: SessionKind, label: string) => {
     const base = runRef.current.session;
-    setRun({ items: list, session: base ? { kind, subject: base.subject, exam: base.exam, setPath: kind === 'set' ? base.setPath : undefined } : null, label, startedAt: Date.now(), id: crypto.randomUUID() });
+    setRun({ items: list, session: base ? { kind, subject: base.subject, exam: base.exam, setPath: kind === 'set' ? base.setPath : undefined } : null, label, startedAt: Date.now(), id: crypto.randomUUID(), hist: historyRef.current });
     setSt(fresh()); setSaved({ state: 'idle' });
     window.scrollTo(0, 0);
   };
@@ -177,6 +184,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
 
   const back = <button class="back" onClick={onBack}>← {backLabel || '돌아가기'}</button>;
   const titleLine = run.label + (subtitle ? ' — ' + subtitle : '');
+  // 세트를 처음부터 다 풀 때만: 몇 번째 풀이인지 · 지난번 점수
+  const hist = run.hist !== undefined ? run.hist : history;
+  const fullSet = run.session?.kind === 'set' && hist !== undefined;
+  const histLine = fullSet;
 
   if (st.finished) {
     const score = st.oks.filter(Boolean).length;
@@ -218,6 +229,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="rsum">
               <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {total} · {p}점</span></div>
               <p class="grade">{grade}</p>
+              {fullSet && saved.state === 'saved' && saved.result?.counted && !saved.result.duplicate && (() => {
+                const r = saved.result!, h = hist;
+                const best = h ? h.bestScore / (h.bestTotal || 1) : -1, now = r.score / (r.total || 1);
+                return <p class="rhist">{!h ? <>첫 풀이 기록이에요.</>
+                  : now > best ? <><b class="up">최고 기록 갱신</b> · 이전 최고 <span class="m">{h.bestScore}/{h.bestTotal}</span> · {h.count + 1}번째 풀이</>
+                  : <>{h.count + 1}번째 풀이 · 지난번 <span class="m">{h.lastScore}/{h.lastTotal}</span> · 최고 <span class="m">{h.bestScore}/{h.bestTotal}</span></>}</p>;
+              })()}
               <div class="rcount"><span class="ok">맞음 <b>{total - wrongN}</b></span><span class="ng">틀림 <b>{wrongN}</b></span></div>
             </div>
             <div class="rgrid-wrap">
@@ -361,6 +379,9 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <span class="big">{pad2(st.idx + 1)}</span><span class="qmeta">/ {pad2(total)} · {KIND[q.type]}</span>
           {st.revealed && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span>}
         </div>
+        {histLine && st.idx === 0 && !st.revealed && <div class="phist">{hist
+          ? <><span class="tag">{hist.count + 1}번째 풀이</span><span>지난번 <b class="m">{hist.lastScore}/{hist.lastTotal}</b></span><span>최고 <b class="m">{hist.bestScore}/{hist.bestTotal}</b></span></>
+          : <span class="tag new">첫 풀이</span>}</div>}
         <div class="qtags">{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></div>
         <h1 class="q">{q.question}</h1>
       </div></section>

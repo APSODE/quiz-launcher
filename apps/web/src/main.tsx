@@ -18,6 +18,7 @@ import { AnalysisPage } from './pages/Analysis.tsx';
 import { VocabPage, TermsPage } from './pages/Vocab.tsx';
 import { PracticePage } from './pages/Practice.tsx';
 import { LeaderboardPage, UploadPage, MyUploadsPage, MyReportsPage } from './pages/Social.tsx';
+import { PluginUploadPage } from './pages/PluginUpload.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { ReviewPage } from './pages/Review.tsx';
 import { AdminPage } from './pages/admin/Admin.tsx';
@@ -67,7 +68,7 @@ function Routes() {
     case 'terms': { const c = subjExam(query); return c ? <TermsPage {...c} /> : <NotFound />; }
     case 'practice': { const c = subjExam(query); const id = query.get('id'); return c && id ? <PracticePage {...c} id={id} /> : <NotFound />; }
     case 'leaderboard': return <LeaderboardPage />;
-    case 'upload': return <UploadPage />;
+    case 'upload': return segs[1] === 'plugin' ? <PluginUploadPage /> : <UploadPage />;
     case 'uploads': return segs[1] === 'review' ? <ReviewPage /> : <NotFound />;
     case 'my': return segs[1] === 'uploads' ? <MyUploadsPage /> : segs[1] === 'reports' ? <MyReportsPage /> : <NotFound />;
     case 'settings': return <SettingsPage />;

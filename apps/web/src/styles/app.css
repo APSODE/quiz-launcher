@@ -398,3 +398,65 @@ body:has(.deskhead) .topbar-in { max-width: 1360px; padding: 0 40px; }
   .toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 0 18px; }
   .toc button { min-height: 36px; border-bottom: 0; gap: 6px; justify-content: flex-start; }
 }
+
+/* 세트 풀이 기록 (카드 아래 기록 줄) · 장 하나씩 보기 */
+.okc { color: var(--ok-ink); }
+.lo { color: var(--bad); }
+.setcard .rec { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; }
+.setcard .ft + .rec { margin-top: 8px; }
+.setcard .ft { margin-top: 0; }
+.setcard .rec .m { font-size: 12px; }
+.setcard { min-height: 0; }
+.cardgrid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.subtabs { align-items: center; }
+.subtabs .switch.todo { margin-left: auto; font-size: 13px; color: var(--sub); gap: 8px; }
+.subtabs .switch.todo input { width: 38px; height: 22px; }
+.subtabs .switch.todo input::after { width: 18px; height: 18px; }
+.subtabs .switch.todo input:checked::after { left: 17px; }
+.toc button.all { color: var(--faint); border-bottom: 0; margin-top: 4px; }
+.toc button .m.okc { color: var(--ok-ink); }
+.unitnav { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+
+/* 데스크톱 홈 과목 카드 (3열) */
+.subjcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .subjcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.subjcard { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 168px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 18px 20px 16px; border: 1px solid transparent; transition: border-color .12s; }
+.subjcard:hover { border-color: var(--ink); }
+.subjcard:hover .nm { text-decoration: underline; text-underline-offset: 3px; }
+.subjcard .cover { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.subjcard .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.subjcard .nm { font-size: 18px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.subjcard .hd .tag { position: relative; z-index: 2; text-decoration: none; flex-shrink: 0; }
+.subjcard .nums { display: flex; gap: 14px; font-size: 13px; color: var(--sub); }
+.subjcard .nums b { font-size: 15px; font-weight: 600; color: var(--ink); margin-right: 2px; }
+.subjcard .ft { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.subjcard .meter { height: 5px; }
+.subjcard .meter > i { height: 5px; background: var(--ok); }
+.subjcard .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--sub); }
+
+/* 모바일: 음수 자간이 휴대폰 글꼴에서 한글을 겹치게 해서 0 으로 */
+@media (max-width: 860px) {
+  .menu-sheet nav a .t, .phead h1, .topbar .brand, .question-text, .pband .q, .unithead .u, .setcard .n { letter-spacing: 0; }
+  .menu-sheet nav a .t, .phead h1 { line-height: 1.4; }
+}
+.rband .rhist { margin-top: 6px; font-size: 13px; color: var(--band-sub); }
+.rband .rhist .up { color: #8FD1A8; }
+
+/* 설정: 데스크톱 두 칸 (왼쪽 과목 표시 · 오른쪽 계정 · 단축키 · API 토큰) */
+.settings-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; max-width: 1240px; }
+@media (max-width: 860px) { .settings-cols { grid-template-columns: minmax(0, 1fr); } }
+.rowlink .meta .faint { color: var(--faint); }
+.subjcard { min-height: 0; gap: 8px; }
+.subjcard .ft { margin-top: 14px; }
+.desk-side .vocab-fold { padding-bottom: 14px; }
+.desk-side .vocab-fold summary { cursor: pointer; list-style: none; padding-bottom: 0; }
+.desk-side .vocab-fold summary::-webkit-details-marker { display: none; }
+.desk-side .vocab-fold summary::after { content: '펼치기'; font-size: 12px; color: var(--faint); font-weight: 500; }
+.desk-side .vocab-fold[open] summary { padding-bottom: 6px; }
+.desk-side .vocab-fold[open] summary::after { content: '접기'; }
+.pband .phist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--band-sub); }
+.pband .phist b { color: var(--band-ink); font-weight: 600; }
+.pband .phist .tag { background: #8FD1A8; color: #1d3327; }
+.pband .phist .tag.new { background: #3a3a37; color: var(--band-ink); }
+.lay-b { grid-template-columns: 180px minmax(0, 1fr); }
+@media (max-width: 1200px) { .lay-b { grid-template-columns: minmax(0, 1fr); } }

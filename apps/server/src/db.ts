@@ -98,6 +98,14 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_used_at INTEGER);
   CREATE INDEX IF NOT EXISTS api_tokens_user ON api_tokens (user_id);
   `,
+  // 6: 플러그인 · 연습 데이터 업로드 (관리자 승인만). content = 올린 원문, check_result = PluginCheckResult JSON
+  `
+  CREATE TABLE IF NOT EXISTS plugin_uploads (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL,
+    original_name TEXT NOT NULL, target_path TEXT, content TEXT NOT NULL, check_result TEXT NOT NULL, status TEXT NOT NULL,
+    reject_reason TEXT, decided_by TEXT, commit_sha TEXT, created_at INTEGER NOT NULL, decided_at INTEGER);
+  CREATE INDEX IF NOT EXISTS plugin_uploads_user ON plugin_uploads (user_id, created_at);
+  CREATE INDEX IF NOT EXISTS plugin_uploads_status ON plugin_uploads (status);
+  `,
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

@@ -11,9 +11,10 @@ import { Player } from '../../components/Player.tsx';
 import { FlagList, clearFlags, flagKey, loadFlags, saveFlags } from '../../components/Flags.tsx';
 import { CheckResultView, statusPill } from '../Social.tsx';
 import { VoteProgress } from '../Review.tsx';
+import { PluginUploads } from './PluginUploads.tsx';
 
 const TABS = [
-  ['uploads', '업로드 승인'], ['reports', '신고'], ['aliases', '별칭 후보'], ['scope', '시험 범위'], ['invites', '초대 링크'], ['users', '계정'], ['content', '콘텐츠'],
+  ['uploads', '업로드 승인'], ['plugins', '플러그인 승인'], ['reports', '신고'], ['aliases', '별칭 후보'], ['scope', '시험 범위'], ['invites', '초대 링크'], ['users', '계정'], ['content', '콘텐츠'],
 ] as const;
 
 export function AdminPage({ tab }: { tab: string }) {
@@ -23,6 +24,7 @@ export function AdminPage({ tab }: { tab: string }) {
     <Page title="관리자" extra={<nav class="tabs">{TABS.map(([k, l]) => <a key={k} href={'/admin/' + k} class={t === k ? 'on' : ''}>{l}</a>)}</nav>}>
       <div style={{ height: 8 }} />
       {t === 'uploads' && <Uploads />}
+      {t === 'plugins' && <PluginUploads />}
       {t === 'reports' && <Reports />}
       {t === 'aliases' && <Aliases />}
       {t === 'scope' && <><RulesEditor /><ScopeEditor /></>}

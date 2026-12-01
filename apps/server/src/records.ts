@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import {
   gradeAnswer, newCardState, reviewCard, EXAMS,
   type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
-  type SessionSubmit, type SrsCardState, type SubjectPref,
+  type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { all, get, run, tx, UPSERT_FIRST_ATTEMPT } from './db.ts';
@@ -159,6 +159,23 @@ export function homeSummary(app: AppContext, userId: number): HomeSummary {
   return { due: [...due.values()], last, recent };
 }
 
+/** 세트별 풀이 기록: kind='set' · counted=1 만. 최근 = 마지막으로 끝낸 풀이, 최고 = 정답률이 가장 높은 풀이 */
+export function setStats(app: AppContext, userId: number, subject?: string): SetStat[] {
+  const rows = all<{ set_path: string; subject: string; exam: Exam; score: number; total: number; finished_at: number }>(app.db,
+    `SELECT set_path, subject, exam, score, total, finished_at FROM quiz_sessions
+     WHERE user_id = ? AND kind = 'set' AND counted = 1 AND set_path IS NOT NULL${subject ? ' AND subject = ?' : ''} ORDER BY finished_at, id`,
+    ...(subject ? [userId, subject] : [userId]));
+  const by = new Map<string, SetStat>();
+  for (const r of rows) {
+    const x = by.get(r.set_path);
+    const ratio = r.total ? r.score / r.total : 0;
+    if (!x) { by.set(r.set_path, { setPath: r.set_path, subject: r.subject, exam: r.exam, count: 1, lastAt: r.finished_at, lastScore: r.score, lastTotal: r.total, bestScore: r.score, bestTotal: r.total }); continue; }
+    x.count++; x.lastAt = r.finished_at; x.lastScore = r.score; x.lastTotal = r.total;
+    if (ratio > (x.bestTotal ? x.bestScore / x.bestTotal : 0)) { x.bestScore = r.score; x.bestTotal = r.total; }
+  }
+  return [...by.values()];
+}
+
 export function leaderboard(app: AppContext): LeaderboardRow[] {
   const rows = all<{ user_id: number; item_id: string; correct: number }>(app.db,
     `SELECT a.user_id, a.item_id, a.correct FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
@@ -283,6 +300,7 @@ export function recordRoutes(): Hono<Env> {
     return c.json({ subject, exam, due: dueCards(c.get('app'), u.id, subject, exam).length });
   });
   r.get('/me/home', (c) => c.json(homeSummary(c.get('app'), requireUser(c).id)));
+  r.get('/me/set-stats', (c) => c.json(setStats(c.get('app'), requireUser(c).id, c.req.query('subject') || undefined)));
   r.post('/review/batches', async (c) => {
     const u = requireUser(c);
     const app = c.get('app');
