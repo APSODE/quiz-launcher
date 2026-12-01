@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"2장","title":"2장 배열 OX 20문제","topic":"배열","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42ooyugu1h","category":"정적 배열","question":"C/C++의 정적 배열은 한 번 선언하면 크기를 변경할 수 없다.","answer":true,"explanation":"정적 배열은 선언 시 크기가 고정되어 이후 크기를 바꿀 수 없다. [p.3]","source":"2장 [p.3]","difficulty":"기초"},
+  {"id":"umx42ooyvn22x","category":"범위 관리","question":"C/C++에서 배열의 인덱스 범위를 지키는 것은 전적으로 프로그래머의 책임이다.","answer":true,"explanation":"C/C++은 배열 크기 정보를 제공하지 않으므로 배열 범위 유지는 프로그래머의 책임이다. [p.5]","source":"2장 [p.5]","difficulty":"기초"},
+  {"id":"umx42ooywfqbm","category":"범위 초과","question":"`double temperature[24];` 선언 뒤 `temperature[24] = 5;`라고 쓰면 C++ 컴파일러가 컴파일 오류를 낸다.","answer":false,"explanation":"C++ 컴파일러는 인덱스 범위 초과를 탐지하지 못하며, 경고 없이 인접한 다른 변수의 메모리를 침범하는 치명적 결과를 낳는다. [p.5, p.7]","source":"2장 [p.5]","difficulty":"표준"},
+  {"id":"umx42ooyxa5ip","category":"배열 크기","question":"C++ 배열은 Java처럼 `.length` 속성으로 배열의 크기를 얻을 수 있다.","answer":false,"explanation":"C와 C++에는 Java의 `.length` 속성이 제공되지 않는다. [p.5]","source":"2장 [p.5]","difficulty":"기초"},
+  {"id":"umx42ooyyzsdm","category":"대괄호의 의미","question":"선언문이 아닌 곳에서 배열 이름 뒤 대괄호 `[]` 안의 값은 요소의 위치(인덱스)를 뜻한다.","answer":true,"explanation":"선언 시 대괄호 안의 값은 배열 크기이고, 선언 이외의 위치에서는 요소의 위치를 의미한다. [p.4]","source":"2장 [p.4]","difficulty":"표준"},
+  {"id":"umx42ooyz10gd","category":"메모리 배치","question":"배열의 요소들은 메모리에 앞뒤로 연속된 주소로 순차적으로 할당된다.","answer":true,"explanation":"배열은 선언 시 전체 배열을 위한 메모리가 연속된 주소로 순차 할당된다. [p.7]","source":"2장 [p.7]","difficulty":"기초"},
+  {"id":"umx42ooz08etz","category":"초기화","question":"`int zz[5] = {5, 12, 11};`로 선언하면 `zz[3]`과 `zz[4]`에는 쓰레기 값이 들어간다.","answer":false,"explanation":"크기보다 적은 개수의 초기값을 주면 나머지 요소는 자동으로 0으로 초기화된다. [p.8]","source":"2장 [p.8]","difficulty":"표준"},
+  {"id":"umx42ooz1duqh","category":"초기화","question":"배열을 초기화할 때 대괄호 안의 크기를 생략하면 초기값 개수만큼 배열 크기가 정해진다.","answer":true,"explanation":"크기를 생략하고 초기화하면 초기값 개수만큼 배열 크기가 자동 생성된다. [p.8]","source":"2장 [p.8]","difficulty":"기초"},
+  {"id":"umx42ooz2at4j","category":"원소 전달","question":"`funct1(arr[0])`처럼 배열 원소 하나를 함수 인자로 넘기면 함수 안에서 원본 `arr[0]`의 값을 바꿀 수 있다.","answer":false,"explanation":"배열 원소 하나를 넘기면 값의 복사본이 전달되므로 원본 배열에 영향을 주지 않는다. [p.9]","source":"2장 [p.9]","difficulty":"표준"},
+  {"id":"umx42ooz3quwh","category":"배열 전달","question":"`funct2(arr)`처럼 배열 자체를 함수 인자로 넘기면 배열 전체 원소의 복사본이 전달된다.","answer":false,"explanation":"배열 자체를 넘기면 배열의 시작 주소(첫 번째 요소의 주소)만 전달되어 함수 안에서 원본을 수정할 수 있다. [p.9]","source":"2장 [p.9]","difficulty":"표준"},
+  {"id":"umx42ooz48pgs","category":"const 매개변수","question":"배열 매개변수 앞에 `const` 수정자를 붙이면 함수 안에서 그 배열의 내용을 수정할 수 없다.","answer":true,"explanation":"`const` 배열 매개변수는 전달받은 배열을 읽기 전용으로 보호한다. [p.13]","source":"2장 [p.13]","difficulty":"기초"},
+  {"id":"umx42ooz5i2d2","category":"다차원 배열 매개변수","question":"다차원 배열을 함수 매개변수로 전달할 때는 모든 차원의 크기를 생략할 수 있다.","answer":false,"explanation":"첫 번째 차원의 크기만 생략할 수 있고, 두 번째 이후 차원의 크기는 반드시 명시해야 한다. [p.14]","source":"2장 [p.14]","difficulty":"표준"},
+  {"id":"umx42ooz6feas","category":"다차원 배열 매개변수","question":"`void display(char p[][100], int rows)`처럼 첫 번째 차원의 크기를 비운 2차원 배열 매개변수 선언은 허용된다.","answer":true,"explanation":"다차원 배열 매개변수에서 첫 번째 차원의 크기는 생략할 수 있다. [p.14]","source":"2장 [p.14]","difficulty":"표준"},
+  {"id":"umx42ooz7j6ht","category":"저장 순서","question":"다차원 배열을 사전 순서(Lexicographic Order)로 1차원 메모리에 배치하면 첫 번째 인덱스가 가장 먼저 증가한다.","answer":false,"explanation":"행 우선 순서(사전 순서)에서는 마지막 인덱스가 가장 먼저 증가한다. [p.15]","source":"2장 [p.15]","difficulty":"심화"},
+  {"id":"umx42ooz8ncpa","category":"const 크기 상수","question":"배열 크기를 `const` 상수로 정의하면 크기를 바꿀 때 한 곳만 수정하면 된다.","answer":true,"explanation":"`const` 상수로 크기를 정의하면 크기 변경 시 한 곳만 수정하면 되고 불필요한 연산도 없다. [p.6]","source":"2장 [p.6]","difficulty":"기초"},
+  {"id":"umx42ooz9plje","category":"2차원 주소","question":"행 우선 순서, 시작 주소 α(원소 크기 1단위)인 배열 `a[u1][u2]`에서 `a[i][j]`의 주소는 α + j·u1 + i 이다.","answer":false,"explanation":"행 우선 순서에서는 앞의 i개 행(i·u2개 원소)을 건너뛴 뒤 j만큼 이동하므로 α + i·u2 + j 이다. [p.17]","source":"2장 [p.17]","difficulty":"심화"},
+  {"id":"umx42ooza8uuz","category":"sizeof 크기 계산","question":"`sizeof x / sizeof x[0]` 방식은 포인터 기반 동적 배열의 크기를 구할 때도 정확하게 동작한다.","answer":false,"explanation":"이 방식은 정적 배열에서만 동작하며 포인터 기반 동적 배열에서는 틀린 결과를 낸다. [p.23]","source":"2장 [p.23]","difficulty":"표준"},
+  {"id":"umx42oozbilfh","category":"다항식 배열 표현","question":"지수를 인덱스로, 계수를 배열 값으로 저장하는 다항식 표현은 x^1000 + 1 같은 다항식에서 기억 공간 낭비가 크다.","answer":true,"explanation":"최고 차수에 비해 0이 아닌 항이 매우 적으면 0인 엔트리가 많아 기억 공간이 심하게 낭비된다. [p.21]","source":"2장 [p.21]","difficulty":"표준"},
+  {"id":"umx42oozck108","category":"다항식 배열 표현","question":"계수를 동적 배열(`float *coef;`)로 할당하는 다항식 표현 2는 0인 항이 많은 다항식의 공간 낭비 문제를 해결한다.","answer":false,"explanation":"표현 1(정적 배열)과 표현 2(동적 배열) 모두 0인 엔트리가 많은 다항식에서 공간 낭비가 생기는 공통 한계가 있다. [p.20~21]","source":"2장 [p.20~21]","difficulty":"심화"},
+  {"id":"umx42oozdef49","category":"부분 배열 함수","question":"최대 크기로 선언해 일부만 채워 쓰는 배열에서, 배열을 채우는 함수는 채워진 개수를 참조(`int&`)로 전달받는다.","answer":true,"explanation":"채우는 함수는 채워진 개수를 참조로 받아 갱신하고, 사용하는 함수는 배열을 `const`로 받고 채워진 개수를 인자로 받는다. [p.12]","source":"2장 [p.12]","difficulty":"표준"},
+];
