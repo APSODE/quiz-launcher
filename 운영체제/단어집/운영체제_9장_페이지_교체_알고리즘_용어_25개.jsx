@@ -1,0 +1,30 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 용어 25개","topic":"페이지 교체 알고리즘","uploader":"apsode"};
+
+const TERMS = [
+  {"terms":["요구 페이징","요구페이징","Demand Paging","DemandPaging"],"group":"9장","desc":"필요한 시점(페이지 폴트 발생 시)에만 페이지를 메모리에 로드하는 가상 메모리 관리 기법"},
+  {"terms":["선 페이징","선페이징","Pre-Paging","PrePaging","Pre Paging"],"group":"9장","desc":"필요한 페이지를 미리 예측하여 실행 전 또는 폴트 시 인접 페이지와 함께 메모리에 로드하는 기법"},
+  {"terms":["하이브리드 페이징","하이브리드페이징","Hybrid Paging"],"group":"9장","desc":"초기 실행 시 선 페이징, 실행 중 요구 페이징을 결합해 사용하는 현대 OS 방식"},
+  {"terms":["페이지 테이블 엔트리","페이지테이블엔트리","PTE","Page Table Entry"],"group":"9장","desc":"페이지 테이블의 각 항목을 구성하며 가상 페이지와 물리 프레임 간 매핑·상태·권한 정보를 저장하는 데이터 구조"},
+  {"terms":["유효 비트","유효비트","Valid Bit","ValidBit"],"group":"9장","desc":"해당 페이지가 물리 메모리에 존재하는지(1) 스왑 공간에 있는지(0) 나타내는 비트"},
+  {"terms":["수정 비트","수정비트","Dirty Bit","DirtyBit","더티 비트","더티비트"],"group":"9장","desc":"해당 페이지가 변경되어 디스크 기록이 필요한지(1) 변경되지 않았는지(0) 나타내는 비트"},
+  {"terms":["참조 비트","참조비트","Accessed Bit","Usage Bit","사용 비트","사용비트"],"group":"9장","desc":"페이지가 최근에 접근되었는지 여부를 나타내어 교체 알고리즘에서 활용하는 비트"},
+  {"terms":["다단계 페이지 테이블","다단계페이지테이블","Multi-level Page Table"],"group":"9장","desc":"페이지 테이블 크기를 줄이기 위해 계층 구조로 페이지 테이블을 관리하는 기법"},
+  {"terms":["역페이지 테이블","역 페이지 테이블","역페이지테이블","Inverted Page Table"],"group":"9장","desc":"물리적 프레임 중심으로 페이지 정보를 관리하여 메모리 사용량을 절감하는 기법"},
+  {"terms":["TLB","Translation Lookaside Buffer"],"group":"9장","desc":"PTE를 캐싱하여 주소 변환 속도를 높이는 하드웨어 지원 캐시"},
+  {"terms":["페이지 부재","페이지부재","페이지 폴트","페이지폴트","Page Fault","PageFault"],"group":"9장","desc":"실행 중 프로세스가 요청한 페이지가 물리 메모리(RAM)에 없을 때 발생하는 이벤트"},
+  {"terms":["페이지 교체","페이지교체","Page Replacement","PageReplacement"],"group":"9장","desc":"물리 메모리가 가득 차 새 페이지를 적재할 때 기존 페이지 중 하나를 제거하고 새 페이지를 적재하는 과정"},
+  {"terms":["대상 페이지","대상페이지","Victim Page","VictimPage"],"group":"9장","desc":"페이지 교체 시 메모리에서 제거(스왑 아웃)하도록 선택된 페이지"},
+  {"terms":["스래싱","Thrashing"],"group":"9장","desc":"페이지 교체가 과도하게 발생해 CPU가 대부분 시간을 페이지 교체에 소비하고 실제 작업은 거의 수행하지 못하는 현상"},
+  {"terms":["페이지 폴트율","페이지폴트율","Page Fault Ratio","Miss Ratio"],"group":"9장","desc":"전체 메모리 접근 횟수 대비 페이지 폴트 수의 비율(낮을수록 효율적)"},
+  {"terms":["벨라디 이상현상","벨라디이상현상","벨라디 이상 현상","Belady's Anomaly","Belady Anomaly"],"group":"9장","desc":"FIFO에서 프레임 수가 늘어날수록 페이지 폴트가 줄어들어야 하는데 오히려 증가하는 현상"},
+  {"terms":["무작위 알고리즘","무작위알고리즘","Random 알고리즘","Random","무작위"],"group":"9장","desc":"스왑 영역으로 보낼 대상 페이지를 임의로 선정하는 교체 알고리즘"},
+  {"terms":["FIFO","First In First Out","First-In First-Out","선입선출"],"group":"9장","desc":"가장 먼저 메모리에 적재된 페이지를 가장 먼저 교체하는 알고리즘"},
+  {"terms":["OPT","Optimal","최적 알고리즘","최적알고리즘"],"group":"9장","desc":"앞으로 가장 오랫동안 사용하지 않을 페이지(미래 기준)를 교체하는 이론적 알고리즘"},
+  {"terms":["LRU","Least Recently Used"],"group":"9장","desc":"가장 오랫동안 사용되지 않은 페이지(접근 시간 기준)를 교체하는 알고리즘"},
+  {"terms":["LFU","Least Frequently Used"],"group":"9장","desc":"사용 빈도수(참조 횟수)가 가장 적은 페이지를 교체하는 알고리즘"},
+  {"terms":["NUR","Not Used Recently"],"group":"9장","desc":"참조 1비트와 수정 1비트를 사용해 최근에 참조하지 않은 페이지를 교체하는 알고리즘"},
+  {"terms":["2차 기회","2차기회","2차 기회 알고리즘","2차기회알고리즘","Second Chance","Second Chance 알고리즘"],"group":"9장","desc":"FIFO 방식에서 페이지 접근에 성공(Hit)하면 큐의 제일 뒤로 이동시키는 변형 알고리즘"},
+  {"terms":["시계 알고리즘","시계알고리즘","Clock 알고리즘","Clock","시계"],"group":"9장","desc":"원형 큐와 참조 비트를 사용해 한 방향으로 순회하며 참조 비트가 0인 페이지를 교체하는 알고리즘"},
+  {"terms":["MFU","Most Frequently Used"],"group":"9장","desc":"참조 횟수가 가장 많은 페이지를 교체하는 알고리즘"},
+];

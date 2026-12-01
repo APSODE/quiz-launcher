@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"운영체제","exam":"기말고사","unit":"7장","title":"7장 물리 메모리 OX 20문제","topic":"물리 메모리","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42j8d5yna5","category":"메모리 주소 공간","question":"32비트 시스템은 최대 2^32개의 주소(4GB)를 표현할 수 있다.","answer":true,"explanation":"주소 공간 크기는 CPU 아키텍처로 정해지며 32비트 시스템은 최대 2^32개 주소(4GB)를 표현한다. [p.8]","source":"7장 [p.8]","difficulty":"기초"},
+  {"id":"umx42j8d6x10o","category":"메모리 주소 공간","question":"코드 세그먼트는 실행 중인 프로그램이 스스로 코드를 수정할 수 있도록 쓰기 가능 영역으로 설정된다.","answer":false,"explanation":"코드 세그먼트는 프로그램이 자신의 코드를 수정하지 못하도록 읽기 전용으로 설정된다. [p.9]","source":"7장 [p.9]","difficulty":"기초"},
+  {"id":"umx42j8d7nxjm","category":"메모리 주소 공간","question":"`malloc`이나 `new`로 동적 할당한 메모리는 스택 영역에 놓인다.","answer":false,"explanation":"`malloc`·`new`로 동적 할당하고 프로그래머가 직접 해제하는 영역은 힙이며, 스택은 지역 변수와 복귀 주소를 저장한다. [p.9]","source":"7장 [p.9]","difficulty":"표준"},
+  {"id":"umx42j8d8jxo6","category":"논리 주소","question":"서로 다른 프로세스는 동일한 논리 주소를 사용할 수 없다.","answer":false,"explanation":"논리 주소는 프로세스마다 0번지부터 독립적이므로 서로 다른 프로세스가 같은 논리 주소를 쓸 수 있고, 시스템 전체에서 고유한 것은 물리 주소다. [p.11]","source":"7장 [p.11]","difficulty":"표준"},
+  {"id":"umx42j8d9rnzg","category":"물리 주소","question":"물리 주소는 시스템 전체에서 고유하다.","answer":true,"explanation":"물리 주소는 RAM에 실제 데이터가 저장된 위치로 시스템 전체에서 고유하며 RAM 크기에 의해 제한된다. [p.12]","source":"7장 [p.12]","difficulty":"기초"},
+  {"id":"umx42j8da1hzl","category":"MMU","question":"MMU는 논리 주소를 물리 주소로 변환할 때 페이지 테이블이나 세그먼트 테이블을 사용한다.","answer":true,"explanation":"MMU는 페이지 테이블 또는 세그먼트 테이블을 이용해 논리 주소를 물리 주소로 변환한다. [p.13]","source":"7장 [p.13]","difficulty":"기초"},
+  {"id":"umx42j8dbth0m","category":"메모리 보호","question":"접근 주소가 경계 레지스터 범위를 벗어나면 하드웨어가 접근을 차단하고 예외(Exception)를 발생시킨다.","answer":true,"explanation":"주소 유효성 검사에서 경계 레지스터 범위를 벗어난 접근은 하드웨어가 차단하고 예외를 발생시킨다. [p.17]","source":"7장 [p.17]","difficulty":"기초"},
+  {"id":"umx42j8dcyaqp","category":"메모리 보호","question":"단순 메모리 보호 기법에서 논리 주소가 100이고 기준(Base) 레지스터 값이 200이면 물리 주소는 300이다.","answer":true,"explanation":"Physical Address = Logical Address + Base Register 이므로 100 + 200 = 300이다. [p.16]","source":"7장 [p.16]","difficulty":"표준"},
+  {"id":"umx42j8ddqp57","category":"메모리 보호","question":"경계 레지스터는 논리 주소에 기준 주소를 더해 물리 주소로 변환하고 프로세스 이동을 지원하는 레지스터이다.","answer":false,"explanation":"논리 주소 + 기준 주소로 물리 주소를 만들고 이동을 지원하는 것은 재배치 레지스터이며, 경계 레지스터는 기준·한계 레지스터로 접근 범위를 제한한다. [p.16]","source":"7장 [p.16]","difficulty":"표준"},
+  {"id":"umx42j8dekkm3","category":"메모리 보호","question":"단순 메모리 보호 기법은 고정 크기 할당 때문에 외부 단편화가 발생한다.","answer":false,"explanation":"단순 메모리 보호 기법은 고정 크기 할당으로 내부 단편화가 발생하는 것이 단점이다. [p.18~19]","source":"7장 [p.18~19]","difficulty":"표준"},
+  {"id":"umx42j8df95qa","category":"메모리 오버레이","question":"메모리 오버레이에서는 동일한 메모리 공간을 여러 오버레이 세그먼트가 공유하여 교체 적재한다.","answer":true,"explanation":"공통 모듈은 상주시키고 같은 메모리 공간을 여러 오버레이 세그먼트가 공유하며 번갈아 적재한다. [p.23~24]","source":"7장 [p.23~24]","difficulty":"기초"},
+  {"id":"umx42j8dg2gcj","category":"메모리 오버레이","question":"메모리 오버레이는 가상 메모리를 지원하지 않는 임베디드 시스템이나 소형 디바이스에서 주로 유용하다.","answer":true,"explanation":"현대 시스템은 가상 메모리를 쓰므로 오버레이는 가상 메모리를 지원하지 않는 임베디드·소형 디바이스에서 주로 유용하다. [p.27]","source":"7장 [p.27]","difficulty":"표준"},
+  {"id":"umx42j8dhpt8q","category":"스왑","question":"스왑인(Swap In)은 메모리에서 디스크의 스왑 영역으로 데이터를 내보내는 동작이다.","answer":false,"explanation":"메모리 → 디스크는 스왑아웃(페이지 아웃)이고, 스왑인(페이지 인)은 디스크 → 메모리로 데이터를 가져오는 동작이다. [p.29, p.31]","source":"7장 [p.29, p.31]","difficulty":"기초"},
+  {"id":"umx42j8di9ko2","category":"스왑","question":"스왑 파티션은 스왑 파일보다 성능이 우수하다.","answer":true,"explanation":"스왑 파티션은 성능이 우수해 주로 쓰이고, 스왑 파일은 크기 조정이 유연한 것이 장점이다. [p.32]","source":"7장 [p.32]","difficulty":"표준"},
+  {"id":"umx42j8djoy7g","category":"스래싱","question":"멀티 프로그래밍 정도를 높일수록 CPU 사용률은 계속 증가한다.","answer":false,"explanation":"임계점을 넘으면 메모리 부족으로 페이지 폴트가 늘어 CPU 사용률이 급락하는 스래싱이 발생한다. [p.34]","source":"7장 [p.34]","difficulty":"표준"},
+  {"id":"umx42j8dkl07k","category":"메모리 분할","question":"동적(가변) 분할 방식에서는 외부 단편화가 발생한다.","answer":true,"explanation":"동적 분할은 프로세스 크기에 맞춘 연속 할당이라 프로세스 외부에 작은 빈 공간이 흩어지는 외부 단편화가 생긴다. [p.39~40]","source":"7장 [p.39~40]","difficulty":"기초"},
+  {"id":"umx42j8dl7a3v","category":"메모리 분할","question":"고정 분할 방식은 연속 메모리 할당 방식이다.","answer":false,"explanation":"고정 분할은 큰 프로세스를 여러 조각으로 나누어 배치하는 비연속 메모리 할당이며, 연속 할당은 동적(가변) 분할이다. [p.38, p.42]","source":"7장 [p.38, p.42]","difficulty":"표준"},
+  {"id":"umx42j8dmgl5o","category":"메모리 배치","question":"빈 영역이 순서대로 25KB, 50KB, 18KB, 60KB일 때 17KB 프로세스를 최악 적합(Worst Fit)으로 배치하면 50KB 영역에 할당된다.","answer":false,"explanation":"최악 적합은 들어갈 수 있는 빈 공간 중 가장 큰 영역에 할당하므로 60KB 영역에 배치된다. [p.41]","source":"7장 [p.41]","difficulty":"표준"},
+  {"id":"umx42j8dn0sz9","category":"버디 시스템","question":"버디 시스템은 동적 분할의 특성을 가지므로 내부 단편화가 발생하지 않는다.","answer":false,"explanation":"버디 시스템은 나눈 각 구역에 프로세스를 1개만 배치하므로 구역 내부에 내부 단편화가 발생한다. [p.45, p.47]","source":"7장 [p.45, p.47]","difficulty":"표준"},
+  {"id":"umx42j8dofxu0","category":"버디 시스템","question":"1024K 버디 시스템에서 A가 64K 블록을, 그 버디인 C가 나머지 64K 블록을 사용 중일 때 C만 해제하면 두 64K 블록이 128K로 병합된다.","answer":false,"explanation":"버디 A가 아직 사용 중이므로 C를 해제해도 64K 빈 공간으로 남고 병합되지 않으며, A까지 해제되어야 128K로 병합된다. [p.46]","source":"7장 [p.46]","difficulty":"심화"},
+];

@@ -1,0 +1,25 @@
+// 업로드: 건보(apsode) · 2026-12-01
+const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 20문제","topic":"디스크 스케줄링","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx42j61t9fup","category":"디스크 접근시간","question":"디스크 접근시간은 탐색 시간, 회전 지연 시간, 데이터 전송 시간의 합으로 계산된다.","answer":true,"explanation":"하드디스크에서 데이터를 읽거나 쓸 때 걸리는 전체 접근시간은 탐색 시간, 회전 지연 시간, 데이터 전송 시간을 모두 더한 값이다. [p.4, p.8]","source":"11장 p.4, p.8","difficulty":"기초"},
+  {"id":"umx42j61uvix5","category":"디스크 접근시간","question":"디스크의 회전 속도(RPM)가 빨라질수록 회전 지연 시간은 감소한다.","answer":true,"explanation":"디스크가 더 빠르게 회전할수록 원하는 섹터가 헤드 아래로 오는 시간이 줄어들므로 회전 지연 시간이 감소한다. [p.6]","source":"11장 p.6","difficulty":"기초"},
+  {"id":"umx42j61vjaoa","category":"디스크 접근시간","question":"평균 회전 지연 시간은 디스크가 1회전하는 데 걸리는 전체 시간과 같다.","answer":false,"explanation":"평균 회전 지연 시간은 디스크 1회전 시간의 1/2이다. [p.10]","source":"11장 p.10","difficulty":"기초"},
+  {"id":"umx42j61w2q11","category":"디스크 접근시간","question":"데이터 전송 시간은 디스크 전송 속도가 빨라질수록 증가한다.","answer":false,"explanation":"데이터 전송 시간은 디스크 전송 속도가 빠를수록 단축된다. [p.7]","source":"11장 p.7","difficulty":"기초"},
+  {"id":"umx42j61xyrhc","category":"디스크 접근시간","question":"캐시 메모리는 불필요한 디스크 접근을 줄여 데이터 전송 시간을 단축하는 데 활용된다.","answer":true,"explanation":"캐시 메모리에 데이터를 미리 저장해 두면 불필요한 디스크 접근을 줄이고 데이터 전송 시간을 단축할 수 있다. [p.8]","source":"11장 p.8","difficulty":"기초"},
+  {"id":"umx42j61y5h72","category":"디스크 물리 구조","question":"플래터(Platter) 위의 동심원을 트랙(Track)이라고 한다.","answer":true,"explanation":"데이터가 기록되는 원판인 플래터 위에 동심원 형태로 나뉜 영역이 트랙이다. [p.9]","source":"11장 p.9","difficulty":"기초"},
+  {"id":"umx42j61zu47m","category":"디스크 물리 구조","question":"트랙(실린더) 수가 30개인 디스크의 마지막 트랙 번호는 30번이다.","answer":false,"explanation":"트랙 번호는 0번부터 시작하므로 트랙 수가 30개인 디스크의 번호 범위는 0~29번이다. [p.18]","source":"11장 p.18","difficulty":"기초"},
+  {"id":"umx42j620ardh","category":"디스크 접근시간","question":"임의의 k개 섹터에 접근할 때는 탐색 시간과 회전 지연 시간이 매 섹터마다 k회 발생한다.","answer":true,"explanation":"임의 위치의 섹터 k개를 읽을 때는 각 섹터마다 탐색과 회전 지연이 다시 필요하므로 (탐색 + 회전 지연 + 1블록 전송) × k가 걸린다. [p.11]","source":"11장 p.11","difficulty":"표준"},
+  {"id":"umx42j6214r2w","category":"디스크 접근시간","question":"연속된 k개 섹터를 읽을 때도 탐색 시간과 회전 지연 시간이 k번씩 발생한다.","answer":false,"explanation":"연속된 k개 섹터 접근 시에는 탐색 1회와 회전 지연 1회만 거친 뒤 k개 블록을 연속으로 전송한다. [p.11]","source":"11장 p.11","difficulty":"표준"},
+  {"id":"umx42j622po1t","category":"디스크 스케줄링","question":"FCFS는 헤드 이동 거리를 항상 최소화하는 알고리즘이다.","answer":false,"explanation":"FCFS는 구현이 간단하고 공정하지만 비효율적인 헤드 이동이 발생할 수 있다. [p.14, p.17]","source":"11장 p.14, p.17","difficulty":"기초"},
+  {"id":"umx42j623clw8","category":"디스크 스케줄링","question":"SSTF는 특정 요청이 계속 대기하는 기아 상태(Starvation)가 발생할 수 있다.","answer":true,"explanation":"SSTF는 가까운 요청을 계속 우선 처리하므로 멀리 떨어진 특정 요청이 오래 대기하는 기아 상태가 발생할 수 있다. [p.14, p.17]","source":"11장 p.14, p.17","difficulty":"표준"},
+  {"id":"umx42j624qewx","category":"디스크 스케줄링","question":"SSTF에서 현재 헤드와 같은 거리에 있는 요청이 여러 개이면 별도의 선택 정책 없이도 총 이동 거리가 항상 같다.","answer":false,"explanation":"동일 거리 요청 발생 시 먼저 요청한 트랙 우선, 전체 계산 후 짧은 탐색 거리 선택 등의 정책에 따라 총 탐색 거리가 달라진다. [p.23]","source":"11장 p.23","difficulty":"표준"},
+  {"id":"umx42j625ehh0","category":"디스크 스케줄링","question":"SCAN은 엘리베이터 알고리즘이라고도 불린다.","answer":true,"explanation":"SCAN은 엘리베이터처럼 한쪽 끝까지 이동하며 요청을 처리한 뒤 반대 방향으로 이동하므로 엘리베이터 알고리즘이라고 한다. [p.15]","source":"11장 p.15","difficulty":"표준"},
+  {"id":"umx42j626kv4o","category":"디스크 스케줄링","question":"SCAN은 해당 방향의 마지막 요청까지만 이동하고 즉시 방향을 전환한다.","answer":false,"explanation":"SCAN은 디스크의 마지막 트랙(끝)까지 이동한 뒤 방향을 바꾸며, 마지막 요청까지만 이동해 전환하는 것은 LOOK이다. [p.15, p.28]","source":"11장 p.15, p.28","difficulty":"표준"},
+  {"id":"umx42j627fqyn","category":"디스크 스케줄링","question":"C-SCAN은 양방향으로 이동하며 모든 방향에서 요청을 서비스한다.","answer":false,"explanation":"C-SCAN은 한 방향으로만 이동하며 요청을 처리하고 마지막 트랙 도달 후 처음 트랙으로 복귀한다. [p.15, p.34]","source":"11장 p.15, p.34","difficulty":"표준"},
+  {"id":"umx42j628xtek","category":"디스크 스케줄링","question":"LOOK은 디스크 끝까지 가는 불필요한 헤드 이동을 줄인다.","answer":true,"explanation":"LOOK은 해당 방향의 마지막 요청까지만 이동하고 즉시 방향을 전환하여 디스크 끝까지의 불필요한 이동을 없앤다. [p.16, p.17]","source":"11장 p.16, p.17","difficulty":"표준"},
+  {"id":"umx42j629cfmx","category":"디스크 스케줄링","question":"LOOK은 끝부분 요청의 대기 시간이 길어지는 문제를 완전히 해결한다.","answer":false,"explanation":"LOOK은 불필요한 이동을 줄이지만 끝부분 요청의 대기 시간이 여전히 길어질 수 있다. [p.16, p.17]","source":"11장 p.16, p.17","difficulty":"표준"},
+  {"id":"umx42j62aeshh","category":"디스크 스케줄링","question":"C-LOOK은 마지막 요청까지 처리한 뒤 시작 위치에 가장 가까운 요청으로 이동해 다시 처리한다.","answer":true,"explanation":"C-LOOK은 한 방향의 마지막 요청까지 처리한 후 반대쪽 시작 위치에 가장 가까운 요청으로 복귀해 같은 방향으로 서비스한다. [p.16, p.37]","source":"11장 p.16, p.37","difficulty":"표준"},
+  {"id":"umx42j62bjq3o","category":"디스크 스케줄링","question":"N-Step SCAN은 디스크 요청을 일정한 크기(N)로 나누어 처리하는 알고리즘이다.","answer":true,"explanation":"N-Step SCAN은 SCAN의 변형으로 요청을 일정한 크기(N)로 분할해 처리하여 안정적인 성능을 제공한다. [p.16]","source":"11장 p.16","difficulty":"표준"},
+  {"id":"umx42j62cy6ne","category":"탐색 거리 계산","question":"C-SCAN의 총 탐색 거리를 계산할 때 마지막 트랙에서 0번 트랙으로 돌아가는 이동 거리는 제외한다.","answer":false,"explanation":"C-SCAN은 마지막 트랙에서 처음 트랙(0번)으로 복귀하는 이동 거리도 총 탐색 거리에 포함한다. [p.34~35]","source":"11장 p.34~35","difficulty":"심화"},
+];
