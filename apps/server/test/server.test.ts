@@ -180,6 +180,17 @@ describe('신고 · 댓글', () => {
     const list = (await admin.get('/admin/reports?status=open')).json;
     expect(list.length).toBeGreaterThan(0);
     expect((await admin.patch(`/admin/reports/${rep.json.id}`, { status: 'resolved', note: '고침' })).json.status).toBe('resolved');
+    // 일괄 처리 · 기각 (개별 메모 우선, 없으면 공통 메모)
+    const r2 = (await c.post('/reports', { itemId: it0.itemId, type: '오타', body: 'a', setPath: s.summary.path })).json;
+    const r3 = (await c.post('/reports', { itemId: it0.itemId, type: '기타', body: 'b', setPath: s.summary.path })).json;
+    expect((await c.post('/admin/reports/bulk', { ids: [r2.id], status: 'dismissed' })).status).toBe(403);
+    expect((await admin.post('/admin/reports/bulk', { ids: [], status: 'dismissed' })).status).toBe(400);
+    expect((await admin.post('/admin/reports/bulk', { ids: [r2.id], status: 'x' })).status).toBe(400);
+    expect((await admin.post('/admin/reports/bulk', { ids: [r2.id, r3.id, r3.id], status: 'dismissed', note: '중복', notes: { [r3.id]: '따로' } })).json.updated).toBe(2);
+    const mine = (await c.get('/reports/mine')).json as { id: number; status: string; adminNote: string }[];
+    expect(mine.find((x) => x.id === r2.id)).toMatchObject({ status: 'dismissed', adminNote: '중복' });
+    expect(mine.find((x) => x.id === r3.id)).toMatchObject({ status: 'dismissed', adminNote: '따로' });
+    expect((await admin.post('/admin/reports/bulk', { ids: [r2.id], status: 'resolved' })).json.updated).toBe(1);
   });
 });
 

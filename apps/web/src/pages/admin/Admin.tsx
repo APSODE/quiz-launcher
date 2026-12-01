@@ -252,18 +252,60 @@ function Reports() {
   const r = useAsync(() => api.admin.reports(status), [status]);
   useEffect(() => { void loadManifest(); }, []);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [typeF, setTypeF] = useState('');
+  const [bulkNote, setBulkNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setSel(new Set()); setTypeF(''); }, [status]);
   const act = async (id: number, st: 'resolved' | 'dismissed') => {
     try { await api.admin.updateReport(id, st, notes[id] || ''); r.reload(); } catch (e) { toast((e as Error).message, 'err'); }
+  };
+  const types = [...new Set((r.data ?? []).map((x) => x.type))];
+  const shown = (r.data ?? []).filter((x) => !typeF || x.type === typeF);
+  const openShown = shown.filter((x) => x.status === 'open');
+  const selShown = openShown.filter((x) => sel.has(x.id));
+  const allOn = openShown.length > 0 && selShown.length === openShown.length;
+  const toggle = (id: number) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); };
+  const toggleAll = () => { const n = new Set(sel); openShown.forEach((x) => allOn ? n.delete(x.id) : n.add(x.id)); setSel(n); };
+  const bulk = async (st: 'resolved' | 'dismissed') => {
+    const ids = selShown.map((x) => x.id);
+    if (!ids.length || busy) return;
+    if (!confirm(`선택한 신고 ${ids.length}개를 ${st === 'resolved' ? '처리함' : '기각'}으로 바꿀까요?`)) return;
+    setBusy(true);
+    try {
+      const own: Record<number, string> = {};
+      ids.forEach((id) => { if (notes[id]?.trim()) own[id] = notes[id]; });
+      const res = await api.admin.bulkReports(ids, st, bulkNote, own);
+      toast(`${res.updated}개 ${st === 'resolved' ? '처리함' : '기각'}`, 'ok');
+      setSel(new Set()); setBulkNote(''); r.reload();
+    } catch (e) { toast((e as Error).message, 'err'); } finally { setBusy(false); }
   };
   return (
     <>
       <div class="tabs" style={{ marginTop: 8 }}>
         {[['open', '열림'], ['resolved', '처리함'], ['dismissed', '기각'], ['', '전체']].map(([k, l]) => <button key={k} class={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}
       </div>
-      {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !r.data?.length ? <div class="banner info">해당하는 신고가 없습니다.</div> :
-        r.data.map((x) => (
+      {types.length > 1 && (
+        <div class="btn-row" style={{ marginTop: 8 }}>
+          <button class={'btn sm ' + (typeF === '' ? '' : 'ghost')} onClick={() => setTypeF('')}>전체 유형 {r.data?.length}</button>
+          {types.map((t) => <button key={t} class={'btn sm ' + (typeF === t ? '' : 'ghost')} onClick={() => setTypeF(t)}>{t} {r.data!.filter((x) => x.type === t).length}</button>)}
+        </div>
+      )}
+      {openShown.length > 0 && (
+        <div class="panel" style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+          <div class="btn-row">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}><input type="checkbox" checked={allOn} onChange={toggleAll} />보이는 열린 신고 전체 선택</label>
+            <span class="muted">{selShown.length}개 선택</span>
+            <input class="input" style={{ flex: 1, minWidth: 180, width: 'auto' }} placeholder="공통 메모 (개별 메모가 있으면 그게 우선, 신고한 사람에게 보임)" value={bulkNote} onInput={(e) => setBulkNote((e.target as HTMLInputElement).value)} />
+            <button class="btn sm green" disabled={!selShown.length || busy} onClick={() => bulk('resolved')}>선택 일괄 처리함</button>
+            <button class="btn sm ghost" disabled={!selShown.length || busy} onClick={() => bulk('dismissed')}>선택 일괄 기각</button>
+          </div>
+        </div>
+      )}
+      {r.loading ? <Spinner /> : r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : !shown.length ? <div class="banner info">해당하는 신고가 없습니다.</div> :
+        shown.map((x) => (
           <div key={x.id} class="panel">
-            <div class="btn-row"><b style={{ fontSize: 13 }}>{x.type}</b><b>{x.reporter}</b><span class="muted">{fmtDate(x.createdAt)}</span><span class="muted">{x.itemId}</span>{scopeLinkFor(x) && <a class="btn sm ghost" href={scopeLinkFor(x)!}>시험 범위 보기</a>}</div>
+            <div class="btn-row">{x.status === 'open' && <input type="checkbox" checked={sel.has(x.id)} onChange={() => toggle(x.id)} aria-label="선택" />}<b style={{ fontSize: 13 }}>{x.type}</b><b>{x.reporter}</b><span class="muted">{fmtDate(x.createdAt)}</span><span class="muted">{x.itemId}</span>{scopeLinkFor(x) && <a class="btn sm ghost" href={scopeLinkFor(x)!}>시험 범위 보기</a>}</div>
             <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, marginTop: 6 }}><b>{x.snapshot.question}</b></div>
             <div class="muted">정답: {JSON.stringify(x.snapshot.answer)} · {x.snapshot.setPath}</div>
             {x.snapshot.explanation && <div class="muted">해설: {x.snapshot.explanation}</div>}

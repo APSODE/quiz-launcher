@@ -107,6 +107,28 @@ export function socialRoutes(): Hono<Env> {
     run(app.db, 'UPDATE reports SET status = ?, admin_note = ?, resolved_at = ? WHERE id = ?', status, str(b.note, 'note', { optional: true, max: 1000 }) || null, status === 'open' ? null : now(), id);
     return c.json(reportView(app, get<ReportRow>(app.db, 'SELECT * FROM reports WHERE id = ?', id)!));
   });
+  /** 일괄 처리 · 기각: { ids, status, note?, notes?: {id: 메모} } — 개별 메모가 있으면 그것, 없으면 공통 메모 */
+  r.post('/admin/reports/bulk', async (c) => {
+    requireAdmin(c);
+    const app = c.get('app');
+    const b = await body(c);
+    const status = b.status as ReportView['status'];
+    if (!['open', 'resolved', 'dismissed'].includes(status)) fail(400, 'status 는 open · resolved · dismissed');
+    if (!Array.isArray(b.ids) || !b.ids.length) fail(400, 'ids 가 비었습니다.');
+    if (b.ids.length > 500) fail(400, '한 번에 500개까지');
+    const ids = [...new Set((b.ids as unknown[]).map((x) => int(x, 'ids')))];
+    const common = str(b.note, 'note', { optional: true, max: 1000 }) || null;
+    const per = (b.notes && typeof b.notes === 'object' ? b.notes : {}) as Record<string, unknown>;
+    const at = status === 'open' ? null : now();
+    let updated = 0;
+    tx(app.db, () => {
+      for (const id of ids) {
+        const own = per[String(id)] == null ? '' : str(per[String(id)], 'notes', { optional: true, max: 1000 });
+        updated += run(app.db, 'UPDATE reports SET status = ?, admin_note = ?, resolved_at = ? WHERE id = ?', status, own || common, at, id).changes;
+      }
+    });
+    return c.json({ updated });
+  });
 
   // ── 관리자: 별칭 ──
   r.get('/admin/aliases', (c) => {

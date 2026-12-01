@@ -94,6 +94,7 @@ export const api = {
       req<{ running: boolean; startedAt?: number; result?: { ok: boolean; commitSha?: string; hookOutput?: string; error?: string } }>('GET', `/admin/uploads/${id}/decide-status`),
     reports: (status?: string) => req<ReportView[]>('GET', '/admin/reports' + q({ status })),
     updateReport: (id: number, status: string, note: string) => req<unknown>('PATCH', `/admin/reports/${id}`, { status, note }),
+    bulkReports: (ids: number[], status: string, note: string, notes: Record<number, string>) => req<{ updated: number }>('POST', '/admin/reports/bulk', { ids, status, note, notes }),
     aliases: () => req<AliasCandidateView[]>('GET', '/admin/aliases'),
     decideAlias: (id: number, confirm: boolean) => req<unknown>('POST', `/admin/aliases/${id}`, { confirm }),
     invites: () => req<InviteView[]>('GET', '/admin/invites'),
