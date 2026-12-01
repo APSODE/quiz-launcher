@@ -10,9 +10,9 @@
 .seg { display: flex; gap: 3px; margin-top: 4px; }
 .seg.dense { gap: 1px; }
 .seg span { flex: 1; height: 3px; background: rgba(255,255,255,.2); }
-.seg .d { background: var(--band-ink); }
+.seg .d { background: var(--sage); }
 .seg .x { background: var(--bad-band); }
-.seg .c { background: var(--sage); }
+.seg .c { background: var(--band-ink); }
 .qhead { display: flex; align-items: flex-end; gap: 10px; margin-top: 18px; }
 .big { font-family: var(--mono); font-size: 64px; font-weight: 600; line-height: .9; letter-spacing: -3px; }
 .qmeta { font-family: var(--mono); color: var(--band-sub); font-size: 13px; padding-bottom: 4px; }
@@ -40,9 +40,9 @@
 }
 .numgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .numgrid span { height: 32px; font-family: var(--mono); font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #CFCFCF; color: var(--sub); }
-.numgrid .d { background: var(--band); border-color: var(--band); color: var(--band-ink); }
-.numgrid .x { background: var(--bad-band); border-color: var(--bad-band); color: #111; }
-.numgrid .c { background: var(--hl); border-color: var(--hl); color: #111; font-weight: 600; }
+.numgrid .d { background: var(--hl); border-color: #A9D3B8; color: var(--ok-ink); font-weight: 600; }
+.numgrid .x { background: var(--bad-bg); border-color: #F2B59C; color: var(--bad-tag); font-weight: 600; }
+.numgrid .c { background: var(--band); border-color: var(--band); color: var(--band-ink); font-weight: 600; }
 
 /* 난이도 고르기 (풀기 전) */
 .diff-filter { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -287,7 +287,7 @@ body:has(.deskhead) .topbar-in { max-width: 1360px; padding: 0 40px; }
 .desk-side .rules, .desk-side .panel + .panel { margin-top: 0; }
 
 /* 유형 칩 — 색 대신 모양으로 구분 (세이지·주황은 맞음·틀림 전용) */
-.ty { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ty { display: inline-flex; align-items: center; height: 22px; padding: 2px 8px 0; border-radius: 7px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ty-0 { background: var(--band); color: var(--band-ink); }
 .ty-1 { background: var(--wait-bg); color: var(--wait-ink); }
 .ty-2 { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }

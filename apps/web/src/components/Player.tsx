@@ -314,7 +314,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <aside class="paside">
           <div class="sec" style={{ paddingTop: 14 }}>문항<span class="m">{total}</span></div>
           <div class="numgrid">{run.items.map((_, i) => <span key={i} class={cellCls(i)}>{i + 1}</span>)}</div>
-          <p class="note" style={{ fontSize: 12 }}>검정 맞음 · 주황 틀림 · 연두 지금</p>
+          <p class="note" style={{ fontSize: 12 }}>검정 지금 · 초록 맞음 · 주황 틀림</p>
           <div class="sec">단축키</div>
           <p class="note" style={{ fontSize: 12 }}>보기 번호 · <span class="m">O / X</span> 고르기 · <span class="m">Enter</span> 다음<br /><a href="/settings">설정에서 바꾸기</a></p>
         </aside>
