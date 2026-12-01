@@ -70,6 +70,7 @@ function ReviewCard({ f, startReject, onOpen, onDone }: { f: ReviewFileView; sta
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (startReject) boxRef.current?.scrollIntoView({ block: 'center' }); }, [startReject]);
   const removeFlag = (id: string) => { const n = flags.filter((x) => x.itemId !== id); setFlags(n); saveFlags(flagKey(f.id), n); };
+  const editFlag = (id: string, t: ReportType, note: string) => { const n = flags.map((x) => x.itemId === id ? { ...x, type: t, note } : x); setFlags(n); saveFlags(flagKey(f.id), n); };
   const send = async (approve: boolean) => {
     if (approve && flags.length && !confirm(`부적절 표시한 문제가 ${flags.length}개 있어요. 그래도 승인할까요?`)) return;
     setBusy(true);
@@ -105,7 +106,7 @@ function ReviewCard({ f, startReject, onOpen, onDone }: { f: ReviewFileView; sta
           <div ref={boxRef} style={{ marginTop: 12 }}>
             {flags.length > 0 && <div class="panel flag-summary" style={{ marginBottom: 10 }}>
               <div class="muted"><b>부적절 표시 {flags.length}문제</b> (함께 보냄)</div>
-              <FlagList flags={flags} onRemove={removeFlag} />
+              <FlagList flags={flags} onRemove={removeFlag} onEdit={editFlag} />
             </div>}
             <div class="muted" style={{ marginBottom: 6 }}>대표 사유{flags.length ? ' (표시에서 가장 많은 유형으로 골라 둠)' : ''}</div>
             <div class="tabs" style={{ marginBottom: 10 }}>
@@ -114,7 +115,7 @@ function ReviewCard({ f, startReject, onOpen, onDone }: { f: ReviewFileView; sta
             {REPORT_TYPE_HELP[type] && <p class="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>{REPORT_TYPE_HELP[type]}</p>}
             <textarea class="input" maxLength={500} placeholder={flags.length ? '전체 의견 (선택, 500자)' : '설명 (선택, 500자)'} value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
             <div class="btn-row" style={{ marginTop: 6 }}>
-              <button class="btn sm red" disabled={busy} onClick={() => send(false)}>반려에 투표</button>
+              <button class="btn sm red" disabled={busy} onClick={() => send(false)}>{f.myVote?.approve === false ? '고친 내용으로 다시 투표' : '반려에 투표'}</button>
               <button class="btn sm ghost" onClick={() => setRejecting(false)}>취소</button>
             </div>
           </div>

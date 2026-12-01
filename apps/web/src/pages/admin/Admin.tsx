@@ -1,6 +1,6 @@
 // 관리자: 업로드 승인 · 신고 · 별칭 후보 · 시험 범위 · 초대 링크 · 계정 · 콘텐츠
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Difficulty, Exam, ExamScope, ExamScopeInput, ItemFlag, ReportView, RulesSaveResult, ScopePreview, ScopeSaveResult, SetDetail, UploadView } from '@quiz/core';
+import type { Difficulty, Exam, ExamScope, ExamScopeInput, ItemFlag, ReportType, ReportView, RulesSaveResult, ScopePreview, ScopeSaveResult, SetDetail, UploadView } from '@quiz/core';
 import { DEFAULT_DIFFICULTY_MIX, DIFFICULTIES, EXAMS, validateExamScope } from '@quiz/core';
 import { api, ApiError } from '../../api.ts';
 import { me, toast, loadManifest, manifest } from '../../state.ts';
@@ -171,6 +171,7 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const ready = pending.length > 0 && pending.every((f) => dec[f.id]?.approve != null && (dec[f.id].approve || dec[f.id].reason.trim() || dec[f.id].flags.length));
   const setAll = (approve: boolean) => setDec(Object.fromEntries(pending.map((f) => [f.id, { reason: dec[f.id]?.reason ?? '', flags: flagsOf(f.id), approve }])));
   const removeFlag = (fid: number, itemId: string) => { const n = flagsOf(fid).filter((x) => x.itemId !== itemId); saveFlags(flagKey(fid), n); setD(fid, { flags: n }); };
+  const editFlag = (fid: number, itemId: string, type: ReportType, note: string) => { const n = flagsOf(fid).map((x) => x.itemId === itemId ? { ...x, type, note } : x); saveFlags(flagKey(fid), n); setD(fid, { flags: n }); };
   const rejectedPending = pending.filter((f) => dec[f.id]?.approve === false);
   const setAllReason = (reason: string) => setDec({ ...dec, ...Object.fromEntries(rejectedPending.map((f) => [f.id, { ...dec[f.id], reason }])) });
   const openPreview = async (fid: number) => { try { setPreview({ d: await api.admin.preview(id, fid), fid }); } catch (e) { toast((e as Error).message, 'err'); } };
@@ -221,7 +222,7 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
           {f.status === 'pending' && flagsOf(f.id).length > 0 && (
             <div class="panel flag-summary" style={{ margin: '-6px 0 16px' }}>
               <div class="muted"><b>부적절 표시 {flagsOf(f.id).length}문제</b>{dec[f.id]?.approve === false ? ' — 반려 사유에 함께 들어갑니다' : ' — 반려를 고르면 사유에 함께 들어갑니다'}</div>
-              <FlagList flags={flagsOf(f.id)} onRemove={(itemId) => removeFlag(f.id, itemId)} />
+              <FlagList flags={flagsOf(f.id)} onRemove={(itemId) => removeFlag(f.id, itemId)} onEdit={(itemId, t, n) => editFlag(f.id, itemId, t, n)} />
             </div>
           )}
           {f.status === 'rejected' && f.rejectFlags.length > 0 && <div style={{ margin: '-6px 0 16px' }}><FlagList flags={f.rejectFlags} /></div>}

@@ -68,6 +68,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     ...flags.filter((f) => f.itemId !== it.itemId),
     { itemId: it.itemId, no: items.findIndex((x) => x.itemId === it.itemId) + 1, question: it.question.slice(0, FLAG_LIMITS.question), type, note },
   ].sort((a, b) => a.no - b.no));
+  const editFlag = (itemId: string, type: ReportType, note: string) => writeFlags(flags.map((f) => f.itemId === itemId ? { ...f, type, note } : f));
   const clearFlag = (itemId: string) => writeFlags(flags.filter((f) => f.itemId !== itemId));
   const flagCtl = (it: PlayItem) => flagging
     ? <FlagControl key={'fl' + it.itemId} flag={flagOf(it.itemId)} onSave={(t, n) => setFlag(it, t, n)} onClear={() => clearFlag(it.itemId)} />
@@ -211,7 +212,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="panel flag-summary">
               <div class="sec" style={{ paddingTop: 0 }}>부적절 표시<span class="m">{flags.length}</span></div>
               {flags.length
-                ? <FlagList flags={flags} onRemove={clearFlag} />
+                ? <FlagList flags={flags} onRemove={clearFlag} onEdit={editFlag} />
                 : <p class="muted">표시한 문제가 없어요. 아래 문항마다 "⚑ 부적절 표시"로 남길 수 있어요.</p>}
               {flags.length > 0 && <div class="btn-row" style={{ marginTop: 10 }}>
                 <button class="btn red" onClick={() => flagging.onReject(flags)}>{flagging.rejectLabel} ({flags.length}문항)</button>

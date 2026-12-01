@@ -101,6 +101,9 @@
 .flag-list li + li { border-top: 1px solid var(--line2); }
 .flag-list .flag-type { display: inline-block; padding: 0 6px; border-radius: 4px; background: var(--bad-bg); color: var(--bad-tag); font-size: 12px; font-weight: 600; }
 .flag-summary { border-left: 3px solid var(--bad); }
+.flag-list button.flag-type.edit { border: 1px solid #F2B59C; cursor: pointer; font-family: inherit; line-height: 1.6; }
+.flag-list button.flag-type.edit:hover, .flag-list button.flag-type.edit.on { background: var(--bad-tag); border-color: var(--bad-tag); color: #fff; }
+.flag-editor { margin: 8px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--bg); }
 .numgrid span.fl, .rgrid span.fl { position: relative; }
 .numgrid span.fl::after, .rgrid span.fl::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #E0301E; }
 .comment { padding: 12px 0; font-size: 14px; }

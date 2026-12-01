@@ -29,7 +29,7 @@ export function FlagControl({ flag, onSave, onClear }: { flag: ItemFlag | undefi
   return (
     <div class="flagbox">
       <div class="links">
-        <button class={flag ? 'flag-on' : ''} onClick={toggle}>{flag ? `⚑ 부적절 표시됨 · ${flag.type}` : '⚑ 부적절 표시'}</button>
+        <button class={flag ? 'flag-on' : ''} onClick={toggle}>{flag ? (open ? `⚑ ${flag.type} · 고치는 중` : `⚑ ${flag.type} · 고치기`) : '⚑ 부적절 표시'}</button>
         {flag && !open && <button onClick={onClear}>표시 지우기</button>}
       </div>
       {open && <div class="panel extras-panel">
@@ -50,19 +50,44 @@ export function FlagControl({ flag, onSave, onClear }: { flag: ItemFlag | undefi
   );
 }
 
-/** 표시 목록 보기 (반려 사유 · 검수 카드 · 내 제출) */
-export function FlagList({ flags, onRemove }: { flags: ItemFlag[]; onRemove?: (itemId: string) => void }) {
+/** 표시 목록 보기 (반려 사유 · 검수 카드 · 내 제출). onEdit 를 주면 유형 칩을 눌러 그 자리에서 유형 · 메모를 고친다 */
+export function FlagList({ flags, onRemove, onEdit }: { flags: ItemFlag[]; onRemove?: (itemId: string) => void; onEdit?: (itemId: string, type: ReportType, note: string) => void }) {
+  const [editing, setEditing] = useState<string | null>(null);
   if (!flags.length) return null;
   return (
     <ul class="flag-list">
       {[...flags].sort((a, b) => a.no - b.no).map((f) => (
         <li key={f.itemId}>
-          <b class="m">{f.no ? `${f.no}번` : '?'}</b> <span class="flag-type">{f.type}</span>
+          <b class="m">{f.no ? `${f.no}번` : '?'}</b>{' '}
+          {onEdit
+            ? <button class={'flag-type edit' + (editing === f.itemId ? ' on' : '')} title="눌러서 유형 · 메모 고치기" onClick={() => setEditing(editing === f.itemId ? null : f.itemId)}>{f.type} ▾</button>
+            : <span class="flag-type">{f.type}</span>}
           {f.note && <span> {f.note}</span>}
           {f.question && <span class="muted"> — {f.question}</span>}
-          {onRemove && <button class="linkbtn" style={{ marginLeft: 8 }} onClick={() => onRemove(f.itemId)}>빼기</button>}
+          {onEdit && editing !== f.itemId && <button class="linkbtn" style={{ marginLeft: 8 }} onClick={() => setEditing(f.itemId)}>고치기</button>}
+          {onRemove && <button class="linkbtn" style={{ marginLeft: 8 }} onClick={() => { if (editing === f.itemId) setEditing(null); onRemove(f.itemId); }}>빼기</button>}
+          {onEdit && editing === f.itemId && <FlagEditor flag={f} onEdit={(t, n) => onEdit(f.itemId, t, n)} onClose={() => setEditing(null)} />}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** 목록 줄 아래 펼침: 유형은 누르는 즉시, 메모는 입력하는 대로 반영 */
+function FlagEditor({ flag, onEdit, onClose }: { flag: ItemFlag; onEdit: (type: ReportType, note: string) => void; onClose: () => void }) {
+  const [note, setNote] = useState(flag.note);
+  return (
+    <div class="flag-editor">
+      <div class="tabs" style={{ marginBottom: 6 }}>
+        {REPORT_TYPES.map((t) => <button key={t} class={t === flag.type ? 'on' : ''} onClick={() => onEdit(t, note.trim())}>{t}</button>)}
+      </div>
+      {REPORT_TYPE_HELP[flag.type] && <p class="muted" style={{ fontSize: 12, margin: '0 0 6px' }}>{REPORT_TYPE_HELP[flag.type]}</p>}
+      <div class="btn-row">
+        <input class="input" style={{ flex: 1, minWidth: 180, width: 'auto' }} maxLength={FLAG_LIMITS.note} placeholder="메모 (선택)" value={note}
+          onInput={(e) => { const v = (e.target as HTMLInputElement).value; setNote(v); onEdit(flag.type, v.trim()); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); onClose(); } }} />
+        <button class="btn sm ghost" onClick={onClose}>완료</button>
+      </div>
+    </div>
   );
 }
