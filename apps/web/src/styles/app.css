@@ -97,6 +97,7 @@
 .side-btn:not(:disabled):hover { border-color: var(--ink); }
 .side-btn:disabled { color: #B5B3AE; cursor: not-allowed; }
 .side-btn.on { background: var(--band); border-color: var(--band); color: var(--band-ink); }
+.side-btn.flagged { color: var(--bad); border-color: var(--bad); }
 .pfoot .extras-panel { margin-top: 10px; }
 @media (min-width: 961px) {
   .action-bar { flex-wrap: nowrap; }

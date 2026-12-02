@@ -7,6 +7,7 @@ import { me, toast, loadManifest, manifest } from '../../state.ts';
 import { route, qs, navigate } from '../../lib/router.ts';
 import { fmtDate, unitSort } from '../../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync, Pill, absUrl, copyText } from '../../components/common.tsx';
+import { signal } from '@preact/signals';
 import { Player } from '../../components/Player.tsx';
 import { FlagList, clearFlags, flagKey, loadFlags, saveFlags } from '../../components/Flags.tsx';
 import { CheckResultView, statusPill } from '../Social.tsx';
@@ -17,10 +18,17 @@ const TABS = [
   ['uploads', '업로드 승인'], ['plugins', '플러그인 승인'], ['reports', '신고'], ['aliases', '별칭 후보'], ['scope', '시험 범위'], ['invites', '초대 링크'], ['users', '계정'], ['content', '콘텐츠'],
 ] as const;
 
+/** 승인 메뉴의 미리 풀어보기 화면 (UploadDetail 이 채움) */
+const adminPlayer = signal<preact.VNode | null>(null);
+
 export function AdminPage({ tab }: { tab: string }) {
   if (me.value?.role !== 'admin') return <Page><div class="banner err">관리자만 볼 수 있습니다.</div></Page>;
   const t = TABS.some(([k]) => k === tab) ? tab : 'uploads';
-  return (
+  // 미리 풀어보기는 일반 풀이처럼 관리자 머리 · 틀 밖에 그린다(틀은 숨기기만 해서 승인 결정 상태는 유지)
+  const player = adminPlayer.value;
+  return (<>
+    {player}
+    <div style={player ? { display: 'none' } : undefined}>
     <Page title="관리자" extra={<nav class="tabs">{TABS.map(([k, l]) => <a key={k} href={'/admin/' + k} class={t === k ? 'on' : ''}>{l}</a>)}</nav>}>
       <div style={{ height: 8 }} />
       {t === 'uploads' && <Uploads />}
@@ -32,7 +40,8 @@ export function AdminPage({ tab }: { tab: string }) {
       {t === 'users' && <Users />}
       {t === 'content' && <Content />}
     </Page>
-  );
+    </div>
+  </>);
 }
 
 function Uploads() {
@@ -160,12 +169,16 @@ function UploadDetail({ id, onClose }: { id: number; onClose: () => void }) {
   // 표시 목록은 이 브라우저(localStorage)에 남아 있다 → 고른 결정이 없으면 그걸 보여 준다
   const setD = (fid: number, v: Partial<Dec>) => setDec((cur) => ({ ...cur, [fid]: { approve: null, reason: '', flags: loadFlags(flagKey(fid)), ...(cur[fid] as Dec | undefined), ...v } }));
   const flagsOf = (fid: number) => dec[fid]?.flags ?? loadFlags(flagKey(fid));
-  if (preview) {
+  // 미리보기 Player 는 AdminPage 가 틀 밖에 그린다(adminPlayer). 이 컴포넌트는 숨겨진 채로 남아 결정 상태를 지킨다
+  useEffect(() => {
+    if (!preview) { adminPlayer.value = null; return; }
     const { d, fid } = preview;
     const pendingFile = r.data?.files.find((x) => x.id === fid)?.status === 'pending';
-    return <Player key={d.path} title={'[미리보기] ' + d.title} subtitle={d.subject} items={d.items.map((it) => ({ ...it, setPath: d.path }))} session={null} backLabel="제출로 돌아가기" onBack={() => setPreview(null)}
+    adminPlayer.value = <Player key={d.path} title={'[미리보기] ' + d.title} subtitle={d.subject} items={d.items.map((it) => ({ ...it, setPath: d.path }))} session={null} backLabel="제출로 돌아가기" onBack={() => setPreview(null)}
       flagging={pendingFile ? { storageKey: flagKey(fid), rejectLabel: '이 표시로 반려 준비', onReject: (flags) => { setD(fid, { approve: false, flags }); setPreview(null); } } : undefined} />;
-  }
+    window.scrollTo(0, 0);
+  }, [preview]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { adminPlayer.value = null; }, []);
   if (r.loading) return <Spinner />;
   if (r.error || !r.data) return <ErrorBox error={r.error || '없음'} onRetry={r.reload} />;
   const u: UploadView = r.data;

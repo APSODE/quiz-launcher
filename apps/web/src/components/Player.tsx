@@ -390,12 +390,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
           {body}
           <div class="pfoot">
-            {st.revealed && flagCtl(q)}
             <span class="kbd-note">{st.revealed ? 'Enter 다음'
               : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
               : q.type === 'ox' ? (st.selected == null ? 'O · X 고르기 · Enter 정답 확인 (안 고르고 확인하면 오답)' : 'Enter 정답 확인 · 다른 쪽을 눌러 바꾸기')
               : '보기를 누르면 바로 채점돼요'}</span>
             <ItemActionBar itemId={q.itemId} setPath={q.setPath} disabled={!run.session} commentsLocked={!st.revealed}
+              flag={flagging ? { flag: flagOf(q.itemId), onSave: (t, n) => setFlag(q, t, n), onClear: () => clearFlag(q.itemId) } : undefined}
               primary={st.revealed
                 ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
                 : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>

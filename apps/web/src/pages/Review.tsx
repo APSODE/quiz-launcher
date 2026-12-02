@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ItemFlag, ReportType, ReviewFileView, SetDetail, UploadVoteTally } from '@quiz/core';
 import { REPORT_TYPES, REPORT_TYPE_HELP } from '@quiz/core';
 import { api } from '../api.ts';
-import { loadManifest, toast } from '../state.ts';
+import { loadManifest, me, toast } from '../state.ts';
+import { navigate } from '../lib/router.ts';
 import { fmtDate } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync, Pill } from '../components/common.tsx';
 import { Player } from '../components/Player.tsx';
@@ -41,7 +42,10 @@ export function ReviewPage() {
   if (preview) {
     const { d, f } = preview;
     return <Player key={d.path} title={'[검수 중] ' + d.title} subtitle={`${d.subject} · 찬성 ${f.vote.approve} · 반대 ${f.vote.reject}`} items={d.items.map((it) => ({ ...it, setPath: d.path }))} session={null} backLabel="검수 목록으로" onBack={() => setPreview(null)}
-      flagging={f.mine ? undefined : { storageKey: flagKey(f.id), rejectLabel: '이 표시로 반려 투표하러 가기', onReject: () => { setRejectFor(f.id); setPreview(null); } }} />;
+      flagging={!f.mine ? { storageKey: flagKey(f.id), rejectLabel: '이 표시로 반려 투표하러 가기', onReject: () => { setRejectFor(f.id); setPreview(null); } }
+        // 내 세트는 투표를 못 하지만 관리자면 표시해 두고 승인 메뉴에서 반려(표시는 같은 키로 이 브라우저에 남음)
+        : me.value?.role === 'admin' ? { storageKey: flagKey(f.id), rejectLabel: '관리자 승인에서 반려하러 가기', onReject: () => navigate('/admin/uploads') }
+        : undefined} />;
   }
   const open = async (f: ReviewFileView) => { try { setPreview({ d: await api.reviewPreview(f.uploadId, f.id), f }); } catch (e) { toast((e as Error).message, 'err'); } };
   return (

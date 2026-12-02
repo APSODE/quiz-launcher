@@ -23,29 +23,36 @@ export function topType(flags: ItemFlag[]): ReportType | null {
 /** 문항 하나의 표시 버튼 + 펼치면 유형 · 메모 */
 export function FlagControl({ flag, onSave, onClear }: { flag: ItemFlag | undefined; onSave: (type: ReportType, note: string) => void; onClear: () => void }) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<ReportType>(flag?.type ?? '정답 오류');
-  const [note, setNote] = useState(flag?.note ?? '');
-  const toggle = () => { if (!open) { setType(flag?.type ?? '정답 오류'); setNote(flag?.note ?? ''); } setOpen(!open); };
   return (
     <div class="flagbox">
       <div class="links">
-        <button class={flag ? 'flag-on' : ''} onClick={toggle}>{flag ? (open ? `⚑ ${flag.type} · 고치는 중` : `⚑ ${flag.type} · 고치기`) : '⚑ 부적절 표시'}</button>
+        <button class={flag ? 'flag-on' : ''} onClick={() => setOpen(!open)}>{flag ? (open ? `⚑ ${flag.type} · 고치는 중` : `⚑ ${flag.type} · 고치기`) : '⚑ 부적절 표시'}</button>
         {flag && !open && <button onClick={onClear}>표시 지우기</button>}
       </div>
-      {open && <div class="panel extras-panel">
-        <div class="tabs" style={{ marginBottom: 8 }}>
-          {REPORT_TYPES.map((t) => <button key={t} class={t === type ? 'on' : ''} onClick={() => setType(t)}>{t}</button>)}
-        </div>
-        {REPORT_TYPE_HELP[type] && <p class="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>{REPORT_TYPE_HELP[type]}</p>}
-        <input class="input" maxLength={FLAG_LIMITS.note} placeholder="메모 (선택) — 예: 보기 2도 맞음" value={note}
-          onInput={(e) => setNote((e.target as HTMLInputElement).value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); onSave(type, note.trim()); setOpen(false); } }} />
-        <div class="btn-row" style={{ marginTop: 6 }}>
-          <button class="btn sm red" onClick={() => { onSave(type, note.trim()); setOpen(false); }}>{flag ? '고치기' : '표시하기'}</button>
-          {flag && <button class="btn sm ghost" onClick={() => { onClear(); setOpen(false); }}>표시 지우기</button>}
-          <button class="btn sm ghost" onClick={() => setOpen(false)}>닫기</button>
-        </div>
-      </div>}
+      {open && <div class="panel extras-panel"><FlagForm flag={flag} onSave={onSave} onClear={onClear} onClose={() => setOpen(false)} /></div>}
+    </div>
+  );
+}
+
+/** 부적절 표시 입력 칸(유형 · 메모). 결과 목록의 FlagControl 과 풀이 화면 버튼 줄(ItemActionBar)이 같이 쓴다 */
+export function FlagForm({ flag, onSave, onClear, onClose }: { flag: ItemFlag | undefined; onSave: (type: ReportType, note: string) => void; onClear: () => void; onClose: () => void }) {
+  const [type, setType] = useState<ReportType>(flag?.type ?? '정답 오류');
+  const [note, setNote] = useState(flag?.note ?? '');
+  const save = () => { onSave(type, note.trim()); onClose(); };
+  return (
+    <div>
+      <div class="tabs" style={{ marginBottom: 8 }}>
+        {REPORT_TYPES.map((t) => <button key={t} class={t === type ? 'on' : ''} onClick={() => setType(t)}>{t}</button>)}
+      </div>
+      {REPORT_TYPE_HELP[type] && <p class="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>{REPORT_TYPE_HELP[type]}</p>}
+      <input class="input" maxLength={FLAG_LIMITS.note} placeholder="메모 (선택) — 예: 보기 2도 맞음" value={note}
+        onInput={(e) => setNote((e.target as HTMLInputElement).value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); save(); } }} />
+      <div class="btn-row" style={{ marginTop: 6 }}>
+        <button class="btn sm red" onClick={save}>{flag ? '고치기' : '표시하기'}</button>
+        {flag && <button class="btn sm ghost" onClick={() => { onClear(); onClose(); }}>표시 지우기</button>}
+        <button class="btn sm ghost" onClick={onClose}>닫기</button>
+      </div>
     </div>
   );
 }
