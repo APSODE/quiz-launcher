@@ -101,6 +101,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     const s = stRef.current, cur = runRef.current.items[s.idx];
     if (s.revealed || s.finished || !cur) return;
     if (cur.type === 'ox') answer(s.selected);
+    else if (cur.type === 'choice') answer(null);
     else if (cur.type === 'short') answer(s.input.trim() ? s.input : null);
   };
   const next = () => {
@@ -393,14 +394,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <span class="kbd-note">{st.revealed ? 'Enter 다음'
               : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
               : q.type === 'ox' ? (st.selected == null ? 'O · X 고르기 · Enter 정답 확인 (안 고르고 확인하면 오답)' : 'Enter 정답 확인 · 다른 쪽을 눌러 바꾸기')
-              : '보기를 누르면 바로 채점돼요'}</span>
+              : '보기를 누르면 바로 채점돼요 · 모르면 정답 확인(오답 처리)'}</span>
             <ItemActionBar itemId={q.itemId} setPath={q.setPath} disabled={!run.session} commentsLocked={!st.revealed}
               flag={flagging ? { flag: flagOf(q.itemId), onSave: (t, n) => setFlag(q, t, n), onClear: () => clearFlag(q.itemId) } : undefined}
               primary={st.revealed
                 ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
                 : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
                 : q.type === 'ox' ? <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">Enter</span></button>
-                : null} />
+                : <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">오답 처리</span></button>} />
           </div>
         </div>
         <aside class="paside">
