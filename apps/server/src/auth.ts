@@ -15,7 +15,9 @@ const COOKIE = 'qsid';
 const DAY = 86400000;
 const SESSION_MS = 30 * DAY;
 
-export const toMe = (u: UserRow): Me => ({ id: u.id, username: u.username, nickname: u.nickname, role: u.role });
+/** 최고 관리자 — 관리자이면서 아이디가 config.superAdminUsername(기본 apsode)인 계정 하나 */
+export const isSuperAdmin = (app: AppContext, u: { username: string; role: string }): boolean => u.role === 'admin' && u.username === app.config.superAdminUsername;
+export const toMe = (app: AppContext, u: UserRow): Me => ({ id: u.id, username: u.username, nickname: u.nickname, role: u.role, superAdmin: isSuperAdmin(app, u) });
 
 export function requireUser(c: Context<Env>): UserRow {
   const u = c.get('user');
@@ -25,6 +27,11 @@ export function requireUser(c: Context<Env>): UserRow {
 export function requireAdmin(c: Context<Env>): UserRow {
   const u = requireUser(c);
   if (u.role !== 'admin') fail(403, '관리자만 할 수 있습니다.');
+  return u;
+}
+export function requireSuperAdmin(c: Context<Env>): UserRow {
+  const u = requireAdmin(c);
+  if (!isSuperAdmin(c.get('app'), u)) fail(403, '최고 관리자만 할 수 있습니다.');
   return u;
 }
 
@@ -90,7 +97,7 @@ export function createLimiters(): Limiters {
 const TOO_MANY = '시도가 너무 많습니다. 10분 뒤에 다시 시도하세요.';
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
-function checkNickname(app: AppContext, nickname: string, exceptId?: number): void {
+export function checkNickname(app: AppContext, nickname: string, exceptId?: number): void {
   const n = get<{ id: number }>(app.db, 'SELECT id FROM users WHERE nickname = ?', nickname);
   if (n && n.id !== exceptId) fail(409, '이미 쓰는 닉네임입니다.');
 }
@@ -124,7 +131,7 @@ export function authRoutes(lim: Limiters = createLimiters()): Hono<Env> {
     if (u.status !== 'active') fail(403, '정지된 계정입니다.');
     lim.ipUser.clear(ipUser); lim.user.clear(username);
     startSession(c, app, u.id);
-    return c.json(toMe(u));
+    return c.json(toMe(app, u));
   });
 
   r.post('/auth/logout', (c) => {
@@ -135,7 +142,7 @@ export function authRoutes(lim: Limiters = createLimiters()): Hono<Env> {
     return c.json({ ok: true });
   });
 
-  r.get('/auth/me', (c) => c.json(toMe(requireUser(c))));
+  r.get('/auth/me', (c) => c.json(toMe(c.get('app'), requireUser(c))));
 
   r.get('/invites/:token', (c) => { tokenGuard(c); return c.json({ valid: !!inviteRow(c.get('app'), c.req.param('token')) }); });
 
@@ -158,7 +165,7 @@ export function authRoutes(lim: Limiters = createLimiters()): Hono<Env> {
       return createUser(app, { username, nickname, password, inviteId: inv.id });
     });
     startSession(c, app, user.id);
-    return c.json(toMe(user));
+    return c.json(toMe(app, user));
   });
 
   r.post('/auth/reset', async (c) => {
@@ -193,7 +200,7 @@ export function authRoutes(lim: Limiters = createLimiters()): Hono<Env> {
       if (typeof b.currentPassword !== 'string' || !verifyPassword(b.currentPassword, u.password_hash)) fail(400, '현재 비밀번호가 틀렸습니다.');
       run(app.db, 'UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(b.password), u.id);
     }
-    return c.json(toMe(get<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', u.id)!));
+    return c.json(toMe(app, get<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', u.id)!));
   });
 
   return r;

@@ -6,7 +6,7 @@ import {
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { all, get, run, tx } from './db.ts';
-import { createInvite, createResetLink, requireAdmin, requireUser, type Env } from './auth.ts';
+import { checkNickname, createInvite, createResetLink, isSuperAdmin, requireAdmin, requireSuperAdmin, requireUser, type Env } from './auth.ts';
 import { body, fail, int, now, str } from './util.ts';
 
 interface ReportRow { id: number; user_id: number; item_id: string; type: ReportType; body: string; snapshot: string; status: ReportView['status']; admin_note: string | null; created_at: number; resolved_at: number | null }
@@ -190,8 +190,9 @@ export function socialRoutes(): Hono<Env> {
   // ── 관리자: 계정 ──
   r.get('/admin/users', (c) => {
     requireAdmin(c);
-    return c.json(all<AdminUserView & { created_at: number }>(c.get('app').db, 'SELECT id, username, nickname, role, status, created_at FROM users ORDER BY id')
-      .map(({ created_at, ...x }) => ({ ...x, createdAt: created_at })));
+    const app = c.get('app');
+    return c.json(all<Omit<AdminUserView, 'superAdmin' | 'createdAt'> & { created_at: number }>(app.db, 'SELECT id, username, nickname, role, status, created_at FROM users ORDER BY id')
+      .map(({ created_at, ...x }): AdminUserView => ({ ...x, superAdmin: isSuperAdmin(app, x), createdAt: created_at })));
   });
   r.patch('/admin/users/:id', async (c) => {
     const admin = requireAdmin(c);
@@ -204,9 +205,23 @@ export function socialRoutes(): Hono<Env> {
     if (b.status === 'suspended') run(app.db, 'DELETE FROM auth_sessions WHERE user_id = ?', id);
     return c.json({ ok: true });
   });
-  /** 관리자로 임명 — 임명만 있고 해제는 없다. role 은 요청마다 DB 에서 읽으므로 기존 세션에도 바로 반영 */
+  /** 다른 사용자 닉네임 변경 — 최고 관리자만. 닉네임은 요청마다 DB 에서 읽으므로 세트 업로더 표시 등에 바로 반영 */
+  r.patch('/admin/users/:id/nickname', async (c) => {
+    const admin = requireSuperAdmin(c);
+    const app = c.get('app');
+    const id = int(c.req.param('id'), 'id');
+    const b = await body(c);
+    const nickname = str(b.nickname, '닉네임', { min: 2, max: 16 });
+    const u = get<{ username: string; nickname: string }>(app.db, 'SELECT username, nickname FROM users WHERE id = ?', id);
+    if (!u) fail(404, '계정을 찾을 수 없습니다.');
+    checkNickname(app, nickname, id);
+    run(app.db, 'UPDATE users SET nickname = ? WHERE id = ?', nickname, id);
+    console.log(`[admin] ${admin.username}(${admin.id}) → ${u.username}(${id}) 닉네임 ${u.nickname} → ${nickname}`);
+    return c.json({ ok: true });
+  });
+  /** 관리자로 임명 — 최고 관리자만. 임명만 있고 해제는 없다. role 은 요청마다 DB 에서 읽으므로 기존 세션에도 바로 반영 */
   r.post('/admin/users/:id/admin', (c) => {
-    const admin = requireAdmin(c);
+    const admin = requireSuperAdmin(c);
     const app = c.get('app');
     const id = int(c.req.param('id'), 'id');
     const u = get<{ id: number; username: string; nickname: string; role: string; status: string }>(app.db, 'SELECT id, username, nickname, role, status FROM users WHERE id = ?', id);

@@ -394,7 +394,7 @@ describe('관리자', () => {
 });
 
 describe('관리자 임명', () => {
-  it('관리자만 임명 · 기존 세션에 바로 반영 · 중복 409 · 정지 400 · 없음 404', async () => {
+  it('최고 관리자만 임명 · 기존 세션에 바로 반영 · 중복 409 · 정지 400 · 없음 404', async () => {
     const admin = await login(t.app);
     const nina = await memberClient(t, 'nina', '니나');
     const olga = await memberClient(t, 'olga', '올가');
@@ -406,13 +406,49 @@ describe('관리자 임명', () => {
     // 로그인을 다시 하지 않아도 같은 세션으로 관리자 API 사용
     expect((await nina.get('/auth/me')).json.role).toBe('admin');
     expect((await nina.get('/admin/users')).status).toBe(200);
-    expect((await nina.post(`/admin/users/${id('nina')}/admin`)).status).toBe(409);
+    expect((await admin.post(`/admin/users/${id('nina')}/admin`)).status).toBe(409);
     expect((await admin.post(`/admin/users/${id('admin')}/admin`)).status).toBe(409);
     expect((await admin.patch(`/admin/users/${id('olga')}`, { status: 'suspended' })).status).toBe(200);
-    expect((await nina.post(`/admin/users/${id('olga')}/admin`)).status).toBe(400);
+    expect((await admin.post(`/admin/users/${id('olga')}/admin`)).status).toBe(400);
     expect((await admin.post('/admin/users/999999/admin')).status).toBe(404);
     expect((await admin.get('/admin/users')).json.find((u: any) => u.username === 'olga').role).toBe('member');
     void olga;
+  });
+
+  it('최고 관리자만 임명 — 일반 관리자는 403, superAdmin 표시', async () => {
+    const admin = await login(t.app);
+    createUser(t.ctx, { username: 'pam', nickname: '팸', password: 'pam12345' });
+    createUser(t.ctx, { username: 'quinn', nickname: '퀸', password: 'quinn1234' });
+    const pam = await login(t.app, 'pam', 'pam12345');
+    const users = (await admin.get('/admin/users')).json;
+    const id = (n: string) => users.find((u: any) => u.username === n).id;
+    expect(users.find((u: any) => u.username === 'admin').superAdmin).toBe(true);
+    expect((await admin.get('/auth/me')).json.superAdmin).toBe(true);
+    expect((await admin.post(`/admin/users/${id('pam')}/admin`)).status).toBe(200);
+    expect((await pam.get('/auth/me')).json.superAdmin).toBe(false);
+    expect((await pam.post(`/admin/users/${id('quinn')}/admin`)).status).toBe(403);
+    expect((await pam.get('/admin/users')).status).toBe(200);
+  });
+});
+
+describe('닉네임 변경 (최고 관리자)', () => {
+  it('최고 관리자만 · 중복 409 · 길이 400 · 없음 404', async () => {
+    const admin = await login(t.app);
+    createUser(t.ctx, { username: 'rita', nickname: '리타', password: 'rita1234' });
+    createUser(t.ctx, { username: 'sam', nickname: '샘이', password: 'sam12345' });
+    const rita = await login(t.app, 'rita', 'rita1234');
+    const users = (await admin.get('/admin/users')).json;
+    const id = (n: string) => users.find((u: any) => u.username === n).id;
+    expect((await rita.patch(`/admin/users/${id('sam')}/nickname`, { nickname: '바꿈' })).status).toBe(403);
+    expect((await admin.patch(`/admin/users/${id('rita')}/nickname`, { nickname: '샘이' })).status).toBe(409);
+    expect((await admin.patch(`/admin/users/${id('rita')}/nickname`, { nickname: '리' })).status).toBe(400);
+    expect((await admin.patch('/admin/users/999999/nickname', { nickname: '없음' })).status).toBe(404);
+    expect((await admin.patch(`/admin/users/${id('rita')}/nickname`, { nickname: '리타2' })).status).toBe(200);
+    expect((await rita.get('/auth/me')).json.nickname).toBe('리타2');
+    expect((await admin.patch(`/admin/users/${id('rita')}/nickname`, { nickname: '리타2' })).status).toBe(200);
+    // 일반 관리자도 403
+    expect((await admin.post(`/admin/users/${id('rita')}/admin`)).status).toBe(200);
+    expect((await rita.patch(`/admin/users/${id('sam')}/nickname`, { nickname: '바꿈' })).status).toBe(403);
   });
 });
 

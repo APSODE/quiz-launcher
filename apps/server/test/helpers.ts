@@ -16,7 +16,7 @@ export async function makeTestApp() {
   const base = mkdtempSync(join(SERVER_ROOT, '.data', 'test-'));
   const sb = await createSandbox(base, REPO, 'main');
   await stripCatalogScopes(sb);
-  const config = loadConfig({ CONTENT_DIR: sb.content, DATABASE_PATH: ':memory:', PUBLIC_ORIGIN: ORIGIN, GITHUB_WEBHOOK_SECRET: 'sek' });
+  const config = loadConfig({ CONTENT_DIR: sb.content, DATABASE_PATH: ':memory:', PUBLIC_ORIGIN: ORIGIN, GITHUB_WEBHOOK_SECRET: 'sek', SUPER_ADMIN_USERNAME: 'admin' });
   const ctx = new AppContext(openDb(':memory:'), config);
   await ctx.init();
   const app = createApp(ctx);

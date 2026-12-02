@@ -121,6 +121,8 @@ export const api = {
     setUserStatus: (id: number, status: 'active' | 'suspended') => req<unknown>('PATCH', `/admin/users/${id}`, { status }),
     resetLink: (id: number) => req<{ url: string }>('POST', `/admin/users/${id}/reset-link`),
     promoteAdmin: (id: number) => req<unknown>('POST', `/admin/users/${id}/admin`),
+    /** 최고 관리자만 */
+    setNickname: (id: number, nickname: string) => req<unknown>('PATCH', `/admin/users/${id}/nickname`, { nickname }),
     reload: () => req<unknown>('POST', '/admin/content/reload'),
     contentStatus: () => req<ContentStatus>('GET', '/admin/content/status'),
     /** 범위 미리보기: 커밋 없이 의심 문항 계산 */

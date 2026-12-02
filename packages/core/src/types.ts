@@ -119,7 +119,7 @@ export interface SetDetail extends SetSummary { items: Item[]; terms: Term[] }
 
 // ── 계정 ──
 export type Role = 'admin' | 'member';
-export interface Me { id: number; username: string; nickname: string; role: Role }
+export interface Me { id: number; username: string; nickname: string; role: Role; /** 최고 관리자(관리자 임명 · 다른 사용자 닉네임 변경) */ superAdmin: boolean }
 
 // ── 세션 (POST /api/sessions) ──
 export type SessionKind = 'set' | 'review' | 'partial';
@@ -286,7 +286,7 @@ export interface RulesForm {
 export type ApiTokenScope = 'quiz' | 'admin';
 export interface ApiTokenView { id: number; name: string; hint: string; scope: ApiTokenScope; createdAt: number; expiresAt: number; lastUsedAt: number | null; expired: boolean }
 export interface ApiTokenCreated extends ApiTokenView { token: string }
-export interface AdminUserView { id: number; username: string; nickname: string; role: Role; status: 'active' | 'suspended'; createdAt: number }
+export interface AdminUserView { id: number; username: string; nickname: string; role: Role; superAdmin: boolean; status: 'active' | 'suspended'; createdAt: number }
 export interface AliasCandidateView { id: number; oldId: string; newId: string; similarity: number; setPath: string; oldQuestion: string; newQuestion: string; status: 'open' | 'confirmed' | 'dismissed' }
 /** 범위 미리보기 (POST /api/admin/scope/preview {subject, exam, scope}) — 커밋 없이 의심 문항 계산 */
 export interface ScopePreviewRequest { subject: string; exam: Exam; scope: ExamScopeInput }

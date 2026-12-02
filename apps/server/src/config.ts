@@ -21,6 +21,8 @@ export interface Config {
   /** 반영 작업자(집 PC, commitWorker.ts). 비우면 늘 이 서버에서 반영 */
   commitWorkerUrl: string;
   commitWorkerToken: string;
+  /** 최고 관리자 아이디(SUPER_ADMIN_USERNAME, 기본 apsode) — 관리자 임명 · 다른 사용자 닉네임 변경 */
+  superAdminUsername: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -41,5 +43,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
     commitWorkerUrl: (env.COMMIT_WORKER_URL || '').replace(/\/$/, ''),
     commitWorkerToken: env.COMMIT_WORKER_TOKEN || '',
+    superAdminUsername: (env.SUPER_ADMIN_USERNAME || 'apsode').toLowerCase(),
   };
 }

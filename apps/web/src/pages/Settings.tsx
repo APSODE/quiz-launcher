@@ -11,7 +11,7 @@ import { fmtDate } from '../lib/util.ts';
 export function SettingsPage() {
   useEffect(() => { void loadManifest(); }, []);
   return (
-    <Page title="설정" lead={<><span class="m">{me.value?.username}</span> · {me.value?.role === 'admin' ? '관리자' : '멤버'} — 계정 · 과목 표시는 서버에, 단축키는 이 기기에 저장됩니다.</>}>
+    <Page title="설정" lead={<><span class="m">{me.value?.username}</span> · {me.value?.superAdmin ? '최고 관리자' : me.value?.role === 'admin' ? '관리자' : '멤버'} — 계정 · 과목 표시는 서버에, 단축키는 이 기기에 저장됩니다.</>}>
       <div class="settings-cols">
         <div><SubjectPrefs /></div>
         <div><Profile /><ApiTokens /></div>
