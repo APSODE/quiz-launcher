@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"0장","title":"0장 강의개요·참고 자료 OX 20문제","topic":"강의개요·참고 자료","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"0장","title":"0장 강의개요·참고 자료 OX 20문제","topic":"강의개요·참고 자료","scopeRev":3,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42ne54i02k","category":"오픈소스 정의(OSD)","question":"오픈 소스 소프트웨어는 소스 코드에 접근할 수 있기만 하면 된다.","answer":false,"explanation":"오픈 소스는 단순한 소스 코드 접근 권한 이상을 의미하며, OSD의 10가지 배포 조건을 모두 충족해야 한다. [OSI 정의 p.1]","source":"0장 OSI 정의 p.1","difficulty":"기초"},
@@ -18,8 +18,8 @@ const QUESTIONS = [
   {"id":"umx42ne5hfjl1","category":"오픈소스 정의(OSD)","question":"특정 소프트웨어 배포판에서 오픈 소스 프로그램을 추출해 별도로 재배포하면 원래의 라이선스 권리가 소멸된다.","answer":false,"explanation":"OSD 기준 8(특정 제품 종속 금지)에 따라 배포판에서 추출해 사용하거나 재배포해도 동일한 권리가 보장되어야 한다. [OSI 정의 p.1]","source":"0장 OSI 정의 p.1","difficulty":"심화"},
   {"id":"umx42ne5ir6ly","category":"오픈소스 정의(OSD)","question":"오픈 소스 라이선스는 동일한 매체에 함께 배포되는 다른 프로그램도 모두 오픈 소스일 것을 요구할 수 있다.","answer":false,"explanation":"OSD 기준 9(다른 SW 제한 금지)에 따라 함께 배포되는 다른 소프트웨어에 제한을 두어서는 안 된다. [OSI 정의 p.2]","source":"0장 OSI 정의 p.2","difficulty":"표준"},
   {"id":"umx42ne5jkcji","category":"오픈소스 정의(OSD)","question":"OSD 기준 10(기술 중립성)에 따라 라이선스의 어떤 조항도 특정 개별 기술이나 인터페이스 방식에 전제되어서는 안 된다.","answer":true,"explanation":"기술 중립성 기준에 따라 라이선스는 특정 기술이나 인터페이스 방식에 종속되는 조항을 둘 수 없다. [OSI 정의 p.2]","source":"0장 OSI 정의 p.2","difficulty":"표준"},
-  {"id":"umx42ne5k7yio","category":"공개SW 솔루션맵","question":"2020 공개SW 솔루션맵에서 Git과 Redmine은 협업관리 분야의 대표 공개SW에 해당한다.","answer":true,"explanation":"2020 공개SW 솔루션맵 기준 응용 SW의 협업관리 분야 대표 공개SW에는 Git, Zimbra, Redmine이 포함된다. [솔루션맵 p.1]","source":"0장 솔루션맵 p.1","difficulty":"기초"},
-  {"id":"umx42ne5l2jmz","category":"공개SW 솔루션맵","question":"2020 공개SW 솔루션맵에서 Apache와 NGINX는 시스템 SW의 대표 공개SW로 분류된다.","answer":false,"explanation":"Apache와 NGINX는 미들웨어의 WEB 서버 분야 대표 공개SW로 분류된다. [솔루션맵 p.1]","source":"0장 솔루션맵 p.1","difficulty":"표준"},
-  {"id":"umx42ne5mmpew","category":"공개SW 솔루션맵","question":"2020 공개SW 솔루션맵에서 KVM과 Xen은 시스템 SW 중 가상화 분야의 대표 공개SW에 해당한다.","answer":true,"explanation":"2020 공개SW 솔루션맵 기준 시스템 SW의 가상화 분야 대표 공개SW에는 KVM과 Xen이 있다. [솔루션맵 p.1]","source":"0장 솔루션맵 p.1","difficulty":"심화"},
-  {"id":"umx42ne5nupz9","category":"공개SW 솔루션맵","question":"2020 공개SW 솔루션맵에서 Docker와 OpenStack은 응용 SW의 대표 공개SW로 분류된다.","answer":false,"explanation":"Docker와 OpenStack은 미들웨어의 클라우드 서비스 분야 대표 공개SW로 분류된다. [솔루션맵 p.1]","source":"0장 솔루션맵 p.1","difficulty":"심화"},
+  {"id":"umx7ea9druu4l","category":"공개SW 분류체계","question":"클라우드 서비스는 정보통신자원을 이용자의 요구나 수요 변화에 따라 정보통신망을 통해 신축적으로 이용할 수 있도록 하는 정보처리 체계 및 서비스이다.","answer":true,"explanation":"클라우드 서비스는 이용자의 요구나 수요 변화에 맞춰 정보통신자원을 정보통신망을 통해 신축적으로 이용할 수 있게 하는 정보처리 체계 및 서비스를 의미한다. [분류체계 p.1]","difficulty":"기초","source":"0장 분류체계 p.1"},
+  {"id":"umx7ea9ds464u","category":"오픈소스 정의(OSD)","question":"오픈 소스 소프트웨어로 인정받으려면 오픈 소스 정의(OSD)가 제시하는 10가지 배포 기준 중 일부만 충족해도 된다.","answer":false,"explanation":"오픈 소스는 단순한 소스 코드 접근 권한 이상을 의미하며, 오픈 소스 소프트웨어의 배포 조건은 오픈 소스 정의(OSD)의 10가지 기준을 모두 충족해야 한다. [OSI 정의 p.1]","difficulty":"기초","source":"0장 OSI 정의 p.1"},
+  {"id":"umx7ea9dt6gva","category":"오픈소스 정의(OSD)","question":"오픈 소스 라이선스는 어떤 경우에도 수정된 형태의 소스 코드 배포를 제한할 수 없다.","answer":false,"explanation":"OSD 기준 4(저작자 소스 코드의 무결성)에 따라 빌드 시 프로그램 수정을 위한 패치 파일(patch files)의 배포를 허용하는 경우에 한해 수정된 형태의 소스 코드 배포를 제한할 수 있다. [p.1]","difficulty":"표준","source":"0장 OSI 정의 p.1 [p.1]"},
+  {"id":"umx7ea9dugjcn","category":"오픈소스 정의(OSD)","question":"OSD 기준 6(사용 분야 차별 금지)에 따라 오픈 소스 라이선스는 유전자 연구 같은 특정 분야에서의 프로그램 사용을 제한할 수 없다.","answer":true,"explanation":"OSD 기준 6(사용 분야 차별 금지)은 라이선스가 비즈니스(상업적 이용)나 유전자 연구 등 특정 분야에서의 프로그램 사용을 제한해서는 안 된다고 규정한다. [p.1]","difficulty":"기초","source":"0장 OSI 정의 p.1 [p.1]"},
 ];

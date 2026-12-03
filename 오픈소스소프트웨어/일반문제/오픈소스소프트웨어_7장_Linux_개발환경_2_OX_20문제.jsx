@@ -1,10 +1,10 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"7장","title":"7장 Linux 개발환경 2 OX 20문제","topic":"Linux 개발환경 2","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"7장","title":"7장 Linux 개발환경 2 OX 20문제","topic":"Linux 개발환경 2","scopeRev":3,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42lty6timq","category":"쉘 스크립트 기초","question":"쉘 스크립트 파일은 확장자를 가지지 않거나 .sh 확장자를 가진다.","answer":true,"explanation":"쉘 스크립트는 쉘 명령을 순차적으로 실행하는 배치 코드로, 파일 확장자가 없거나 .sh 확장자를 사용한다. [p.2]","source":"7장 p.2","difficulty":"기초"},
-  {"id":"umx42lty7ty1t","category":"쉘 스크립트 기초","question":"파일 접근 권한을 755로 설정하면 -rwxr-xr-x가 된다.","answer":true,"explanation":"755 권한은 소유자에게 읽기·쓰기·실행, 그룹과 기타 사용자에게 읽기·실행 권한을 부여하는 -rwxr-xr-x에 해당한다. [p.3]","source":"7장 p.3","difficulty":"표준"},
-  {"id":"umx42lty84qu2","category":"쉘 스크립트 기초","question":"파일 접근 권한을 711로 설정하면 그룹과 기타 사용자에게 읽기 및 실행 권한이 부여된다.","answer":false,"explanation":"711 권한은 -rwx--x--x로, 그룹과 기타 사용자에게는 실행 권한만 부여된다. [p.3]","source":"7장 p.3","difficulty":"심화"},
+  {"id":"umx7ead8necrm","category":"쉘 스크립트 기초","question":"쉘 스크립트 첫 줄의 인터프리터 지정 구문(#!)에는 /bin/bash 같은 쉘뿐만 아니라 /usr/bin/python이나 /usr/bin/perl도 사용할 수 있다.","answer":true,"explanation":"쉘 스크립트 첫 줄의 인터프리터 지정에는 #!/bin/sh, #!/bin/bash 등의 쉘 외에도 #!/usr/bin/perl, #!/usr/bin/python 등을 사용할 수 있다. [p.4]","difficulty":"기초","source":"7장 p.4 [p.4]"},
+  {"id":"umx7ead8orvlt","category":"쉘 스크립트 기초","question":"텍스트 편집기로 작성한 쉘 스크립트는 chmod로 실행 권한을 설정하지 않아도 ./스크립트명.sh 형태로 직접 실행할 수 있다.","answer":false,"explanation":"쉘 스크립트를 ./스크립트명.sh 형태로 직접 실행하려면 작성 및 저장 후 chmod 명령으로 실행 권한(711 또는 755)을 먼저 설정해야 한다. [p.3]","difficulty":"표준","source":"7장 p.3 [p.3]"},
   {"id":"umx42lty9b4go","category":"쉘 스크립트 기초","question":"쉘 스크립트에서 주석문은 #으로 시작한다.","answer":true,"explanation":"쉘 스크립트는 첫 줄 인터프리터 정의 이후 # 기호로 주석문을 작성한다. [p.4]","source":"7장 p.4","difficulty":"기초"},
   {"id":"umx42ltya4hu1","category":"변수와 입출력","question":"쉘 변수는 별도의 선언 과정 없이 변수명에 값을 곧바로 저장할 수 있다.","answer":true,"explanation":"쉘 변수는 사전 선언 없이 값을 바로 대입할 수 있으며, 참조할 때는 $변수명 형식을 사용한다. [p.5]","source":"7장 p.5","difficulty":"기초"},
   {"id":"umx42ltyb7m76","category":"변수와 입출력","question":"쉘 변수에 값을 배정할 때는 a = 10처럼 등호(=) 양쪽에 공백을 띄워야 한다.","answer":false,"explanation":"쉘 변수에 값을 배정할 때는 등호(=) 양쪽에 공백 없이 a=10처럼 붙여 써야 한다. [p.5]","source":"7장 p.5","difficulty":"기초"},

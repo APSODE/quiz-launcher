@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"4장","title":"4장 Linux 명령 1 OX 20문제","topic":"Linux 명령 1","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"4장","title":"4장 Linux 명령 1 OX 20문제","topic":"Linux 명령 1","scopeRev":3,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42qwkw7mzd","category":"파일 종류","question":"리눅스에서는 디렉터리도 파일로 취급한다.","answer":true,"explanation":"리눅스에서 디렉터리는 파일을 효과적으로 관리하기 위한 파일로, 파일의 한 종류로 취급된다. [p.2]","difficulty":"기초","source":"4장 [p.2]"},
@@ -19,7 +19,7 @@ const QUESTIONS = [
   {"id":"umx42qwlaqm5b","category":"시그널","question":"`kill` 명령이 기본으로 보내는 시그널은 강제 종료 시그널인 `SIGKILL`이다.","answer":false,"explanation":"`kill`의 기본 시그널은 `SIGTERM`(15)이며, 강제 종료하려면 `SIGKILL`을 명시해야 한다. [p.28, p.30]","difficulty":"표준","source":"4장 [p.28]"},
   {"id":"umx42qwlbtljm","category":"시그널","question":"`SIGKILL` 시그널은 프로세스가 무시할 수 없다.","answer":true,"explanation":"`SIGKILL`은 강제 종료 시그널로, 프로세스가 무시할 수 없다. [p.28]","difficulty":"기초","source":"4장 [p.28]"},
   {"id":"umx42qwlc2zvr","category":"시그널","question":"`kill PID`처럼 시그널을 지정하지 않고 보내면 어떤 프로세스든 반드시 종료된다.","answer":false,"explanation":"기본 시그널 `SIGTERM`으로는 `sh`처럼 종료되지 않는 프로세스가 있어, 이런 경우 `SIGKILL`로 강제 종료해야 한다. [p.28~30]","difficulty":"표준","source":"4장 [p.28~30]"},
-  {"id":"umx42qwldv1lt","category":"접근 권한","question":"`chmod 444 파일`을 실행하면 권한은 `-r--r--r--`가 된다.","answer":true,"explanation":"`4`는 `r--`이므로 소유자·그룹·기타 사용자 모두 읽기 권한만 갖는다. [p.22]","difficulty":"표준","source":"4장 [p.22]"},
+  {"id":"umx7eabp31kqb","category":"접근 권한","question":"리눅스 파일 접근 권한은 소유자(u), 그룹(g), 기타 사용자(o)의 세 범주로 나누어 표기한다.","answer":true,"explanation":"리눅스의 파일 접근 권한은 소유자(u), 그룹(g), 기타 사용자(o) 각 3비트로 구분하여 표기한다. [p.21]","difficulty":"기초","source":"4장 [p.21]"},
   {"id":"umx42qwlekxtq","category":"파일 내용 출력","question":"`tail -f`는 행이 계속 추가되는 로그 파일을 모니터링하는 데 유용하다.","answer":true,"explanation":"`tail -f`는 파일 뒷부분에 지속적으로 추가되는 행을 계속 보여 주어 로그 모니터링에 쓰인다. [p.11]","difficulty":"기초","source":"4장 [p.11]"},
   {"id":"umx42qwlfyqfv","category":"시그널·작업 제어","question":"실행 중인 포그라운드 작업을 `Ctrl+C`로 종료하면 그 프로세스에는 `SIGINT` 시그널이 전달된다.","answer":true,"explanation":"포그라운드 작업은 `Ctrl+C`로 종료하며, `Ctrl+C`에 해당하는 시그널이 `SIGINT`(2)다. [p.28, p.36]","difficulty":"표준","source":"4장 [p.28, p.36]"},
 ];
