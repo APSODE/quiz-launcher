@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Exam, Item, ItemFlag, RankInfo, RawAnswer, ReportType, SessionKind, SessionResult, SetStat } from '@quiz/core';
 import { invalidateSetStats } from '../lib/setStats.ts';
-import { FLAG_LIMITS } from '@quiz/core';
+import { FLAG_LIMITS, DIFFICULTY_MIN_SOLVERS } from '@quiz/core';
 import { gradeAnswer } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { pct } from '../lib/util.ts';
@@ -358,9 +358,19 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const last = st.idx + 1 >= total;
   const score = st.oks.filter(Boolean).length;
   const cellCls = (i: number) => i === st.idx ? 'c' : i < st.oks.length ? (st.oks[i] ? 'd' : 'x') : '';
-  const explain = (q.explanation || q.source) ? (
-    <div class="panel"><p class="explain">{q.explanation}{q.source && <span class="src">{q.explanation ? ' — ' : ''}출처 {q.source}</span>}</p></div>
-  ) : null;
+  // 정답 확인 뒤 해설 카드: 데스크톱에서는 남은 높이를 채운다(H안). 단답은 인정하는 답, 모든 유형에 첫 풀이 정답률
+  const alts = q.type === 'short' ? [...new Set((q.answers || []).map((a) => String(a).trim()).filter(Boolean))] : [];
+  const firstN = q.stats?.n ?? 0, firstRate = firstN ? Math.round(((q.stats?.correct ?? 0) / firstN) * 100) : 0;
+  const explain = (
+    <div class="panel explain-card pgrow">
+      <div class="explain-head"><span>해설</span>{q.source && <span class="src">출처 {q.source}</span>}</div>
+      <p class="explain">{q.explanation || '해설이 없는 문항이에요.'}</p>
+      {alts.length > 1 && <div class="alt-answers"><span class="k">인정하는 답</span><div class="chips">{alts.map((a) => <span key={a}>{a}</span>)}</div></div>}
+      <div class="first-stat">{firstN >= DIFFICULTY_MIN_SOLVERS
+        ? <><span>처음 푼 사람 정답률</span><span class="bar" aria-hidden="true"><span style={{ width: firstRate + '%' }} /></span><b class="m">{firstRate}%</b><span class="m">· {firstN}명</span></>
+        : <span>처음 푼 사람 정답률은 {DIFFICULTY_MIN_SOLVERS}명 이상 풀면 보여 줘요{firstN ? ` (지금 ${firstN}명)` : ''}</span>}</div>
+    </div>
+  );
 
   // 단답 · 객관식: 답을 내기 전 힌트. 힌트가 없는 문항도 자리는 보여 준다(메뉴가 사라진 것처럼 보이지 않게)
   const hintText = String(q.hint ?? '').trim();
@@ -386,7 +396,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     // O/X 버튼에 포커스가 있어도 Enter 는 '정답 확인' (스페이스는 고르기)
     const oxEnter = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); confirm(); } };
     body = <>
-      <div class="panel pgrow"><div class="ox-grid">
+      <div class={'panel' + (st.revealed ? '' : ' pgrow')}><div class="ox-grid">
         <button class={cls(true)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === true} onClick={() => pick(true)} onKeyDown={oxEnter}><span class="big-ox">O</span><span class="ox-word">맞다</span>{sub(true)}</button>
         <button class={cls(false)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === false} onClick={() => pick(false)} onKeyDown={oxEnter}><span class="big-ox">X</span><span class="ox-word">틀리다</span>{sub(false)}</button>
       </div></div>
@@ -394,7 +404,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     </>;
   } else if (q.type === 'choice') {
     body = <>
-      <div class="rows choices pgrow">
+      <div class={'rows choices' + (st.revealed ? '' : ' pgrow')}>
         {(q.choices || []).map((c, i) => {
           const isAns = i === q.answerIndex, mine = i === st.selected;
           let cls = 'choice';
@@ -422,11 +432,9 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     </>;
   } else {
     body = <>
-      <div class="panel">
-        <div class="ans-row">
-          <span class="ans ok"><span class="k">정답</span><b>{answerText(q)}</b></span>
-          <span class={'ans ' + (ok ? 'ok' : 'ng')}><span class="k">내 답</span><b>{st.input.trim() || '(안 씀)'}</b></span>
-        </div>
+      <div class="panel ans-cards">
+        <div class="ans-card ok"><span class="k">정답</span><b>{answerText(q)}</b></div>
+        <div class={'ans-card ' + (ok ? 'ok' : 'ng')}><span class="k">내 답 · {ok ? '맞음' : '틀림'}</span><b>{st.input.trim() || '(안 씀)'}</b></div>
       </div>
       {explain}
     </>;
