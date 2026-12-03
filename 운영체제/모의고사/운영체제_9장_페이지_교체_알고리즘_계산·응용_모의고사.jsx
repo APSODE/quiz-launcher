@@ -1,0 +1,13 @@
+// 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 계산·응용 모의고사","topic":"페이지 교체 알고리즘","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx768jm1jvlu","category":"교체 알고리즘 계산","question":"참조열 1, 2, 3, 4, 1, 3, 2, 1, 2, 3, 4, 5, 프레임 3개일 때 2차 기회 알고리즘과 Clock 알고리즘의 페이지 폴트 수는 같다.","answer":false,"explanation":"같은 조건에서 2차 기회는 Page Faults 8회, Clock은 9회로 다르다. [p.47~48, p.50]","source":"9장 [p.47~50]","difficulty":"심화"},
+  {"id":"umx768jm2efiv","category":"성능 지표 계산","question":"메모리 접근 12회 중 Page Hit가 3회 발생했다. Hit Ratio는 몇 %인가? (숫자만)","answers":["25","25.0","25%","25.0%"],"displayAnswer":"25","explanation":"Hit Ratio = 3/12 = 25.0%이다. [p.30, p.33~34]","source":"9장 [p.33~34]","difficulty":"표준"},
+  {"id":"umx768jm37i9q","category":"LFU 계산","question":"참조열 1, 2, 3, 4, 1, 3, 2, 1, 2, 3, 4, 5, 프레임 3개, 동순위 시 FIFO 정책인 LFU에서 네 번째 요청(4)이 들어올 때 교체되는 페이지 번호는? (숫자만)","answers":["1"],"displayAnswer":"1","explanation":"1·2·3의 참조 빈도가 모두 같으므로 FIFO 정책에 따라 가장 먼저 들어온 1이 교체된다. [p.44]","source":"9장 [p.44]","difficulty":"표준"},
+  {"id":"umx768jm4kb1a","category":"OPT 계산","question":"참조열 1, 2, 3, 4, 1, 3, 2, 1, 2, 3, 4, 5, 프레임 3개인 OPT에서 네 번째 요청(4)이 들어올 때 교체되는 페이지 번호는? (숫자만)","answers":["2"],"displayAnswer":"2","explanation":"이후 1(5번째), 3(6번째), 2(7번째) 순으로 다시 쓰이므로 앞으로 가장 오랫동안 사용하지 않을 2가 교체된다. [p.36~38]","source":"9장 [p.37~38]","difficulty":"표준"},
+  {"id":"umx768jm5bttm","category":"FIFO 계산","question":"참조열 1, 2, 3, 4, 1, 3, 2, 1, 2, 3, 4, 5, 프레임 3개일 때 FIFO 알고리즘의 페이지 폴트 횟수는? (숫자만)","answers":["9","9회"],"displayAnswer":"9","explanation":"FIFO는 이 참조열에서 Page Faults 9회, Hit 3회(Miss Ratio 75.0%)이다. [p.33~34]","source":"9장 [p.33~34]","difficulty":"심화"},
+  {"id":"umx768jm6tucw","category":"OPT 계산","question":"참조열 1, 2, 3, 4, 1, 3, 2, 1, 2, 3, 4, 5, 프레임 3개, 동순위 시 FIFO 정책일 때 OPT 알고리즘의 페이지 폴트 횟수는? (숫자만)","answers":["7","7회"],"displayAnswer":"7","explanation":"뒤쪽 4·5 요청에서 미사용 페이지가 여럿이면 먼저 들어온 페이지를 교체해 Page Faults 7회, Hit 5회가 된다. [p.37~38]","source":"9장 [p.37~38]","difficulty":"심화"},
+  {"id":"umx768jm74t48","category":"LRU 계산","question":"참조열 5, 0, 1, 0, 2, 3, 0, 2, 4, 3, 3, 2, 0, 2, 1, 2, 7, 0, 1, 1(20회), 프레임 3개일 때 LRU 알고리즘의 페이지 폴트 횟수는? (숫자만)","answers":["12","12회"],"displayAnswer":"12","explanation":"가장 오랫동안 사용되지 않은 페이지를 교체하면 총 20회 요청 중 Page Faults 12회, Page Hits 8회가 발생한다. [예제 p.4~17]","source":"9장 [예제 p.4~17]","difficulty":"심화"},
+  {"id":"umx768jm8yiiu","category":"FIFO 계산","question":"참조열 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5에서 프레임이 4개일 때 FIFO 알고리즘의 페이지 폴트 횟수는? (숫자만)","answers":["10","10회"],"displayAnswer":"10","explanation":"프레임 4개일 때 Page Faults 10회로, 프레임 3개(9회)보다 오히려 많은 벨라디 이상현상이 나타난다. [p.35]","source":"9장 [p.35]","difficulty":"심화"},
+];

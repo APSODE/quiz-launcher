@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-03
 const META = {"group":"운영체제","exam":"기말고사","unit":"7장","title":"7장 물리 메모리 OX 20문제","topic":"물리 메모리","scopeRev":2,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -9,7 +9,7 @@ const QUESTIONS = [
   {"id":"umx42j8d9rnzg","category":"물리 주소","question":"물리 주소는 시스템 전체에서 고유하다.","answer":true,"explanation":"물리 주소는 RAM에 실제 데이터가 저장된 위치로 시스템 전체에서 고유하며 RAM 크기에 의해 제한된다. [p.12]","source":"7장 [p.12]","difficulty":"기초"},
   {"id":"umx42j8da1hzl","category":"MMU","question":"MMU는 논리 주소를 물리 주소로 변환할 때 페이지 테이블이나 세그먼트 테이블을 사용한다.","answer":true,"explanation":"MMU는 페이지 테이블 또는 세그먼트 테이블을 이용해 논리 주소를 물리 주소로 변환한다. [p.13]","source":"7장 [p.13]","difficulty":"기초"},
   {"id":"umx42j8dbth0m","category":"메모리 보호","question":"접근 주소가 경계 레지스터 범위를 벗어나면 하드웨어가 접근을 차단하고 예외(Exception)를 발생시킨다.","answer":true,"explanation":"주소 유효성 검사에서 경계 레지스터 범위를 벗어난 접근은 하드웨어가 차단하고 예외를 발생시킨다. [p.17]","source":"7장 [p.17]","difficulty":"기초"},
-  {"id":"umx42j8dcyaqp","category":"메모리 보호","question":"단순 메모리 보호 기법에서 논리 주소가 100이고 기준(Base) 레지스터 값이 200이면 물리 주소는 300이다.","answer":true,"explanation":"Physical Address = Logical Address + Base Register 이므로 100 + 200 = 300이다. [p.16]","source":"7장 [p.16]","difficulty":"표준"},
+  {"id":"umx768dftkprz","category":"메모리 보호","question":"단순 메모리 보호 기법에서는 논리 주소에 한계(Limit) 레지스터 값을 더해 물리 주소를 구한다.","answer":false,"explanation":"단순 메모리 보호의 주소 변환 공식은 'Physical Address = Logical Address + Base Register'이므로 한계(Limit) 레지스터가 아닌 기준(Base) 레지스터 값을 더한다. [p.16]","difficulty":"표준","source":"7장 [p.16]"},
   {"id":"umx42j8ddqp57","category":"메모리 보호","question":"경계 레지스터는 논리 주소에 기준 주소를 더해 물리 주소로 변환하고 프로세스 이동을 지원하는 레지스터이다.","answer":false,"explanation":"논리 주소 + 기준 주소로 물리 주소를 만들고 이동을 지원하는 것은 재배치 레지스터이며, 경계 레지스터는 기준·한계 레지스터로 접근 범위를 제한한다. [p.16]","source":"7장 [p.16]","difficulty":"표준"},
   {"id":"umx42j8dekkm3","category":"메모리 보호","question":"단순 메모리 보호 기법은 고정 크기 할당 때문에 외부 단편화가 발생한다.","answer":false,"explanation":"단순 메모리 보호 기법은 고정 크기 할당으로 내부 단편화가 발생하는 것이 단점이다. [p.18~19]","source":"7장 [p.18~19]","difficulty":"표준"},
   {"id":"umx42j8df95qa","category":"메모리 오버레이","question":"메모리 오버레이에서는 동일한 메모리 공간을 여러 오버레이 세그먼트가 공유하여 교체 적재한다.","answer":true,"explanation":"공통 모듈은 상주시키고 같은 메모리 공간을 여러 오버레이 세그먼트가 공유하며 번갈아 적재한다. [p.23~24]","source":"7장 [p.23~24]","difficulty":"기초"},
@@ -19,7 +19,7 @@ const QUESTIONS = [
   {"id":"umx42j8djoy7g","category":"스래싱","question":"멀티 프로그래밍 정도를 높일수록 CPU 사용률은 계속 증가한다.","answer":false,"explanation":"임계점을 넘으면 메모리 부족으로 페이지 폴트가 늘어 CPU 사용률이 급락하는 스래싱이 발생한다. [p.34]","source":"7장 [p.34]","difficulty":"표준"},
   {"id":"umx42j8dkl07k","category":"메모리 분할","question":"동적(가변) 분할 방식에서는 외부 단편화가 발생한다.","answer":true,"explanation":"동적 분할은 프로세스 크기에 맞춘 연속 할당이라 프로세스 외부에 작은 빈 공간이 흩어지는 외부 단편화가 생긴다. [p.39~40]","source":"7장 [p.39~40]","difficulty":"기초"},
   {"id":"umx42j8dl7a3v","category":"메모리 분할","question":"고정 분할 방식은 연속 메모리 할당 방식이다.","answer":false,"explanation":"고정 분할은 큰 프로세스를 여러 조각으로 나누어 배치하는 비연속 메모리 할당이며, 연속 할당은 동적(가변) 분할이다. [p.38, p.42]","source":"7장 [p.38, p.42]","difficulty":"표준"},
-  {"id":"umx42j8dmgl5o","category":"메모리 배치","question":"빈 영역이 순서대로 25KB, 50KB, 18KB, 60KB일 때 17KB 프로세스를 최악 적합(Worst Fit)으로 배치하면 50KB 영역에 할당된다.","answer":false,"explanation":"최악 적합은 들어갈 수 있는 빈 공간 중 가장 큰 영역에 할당하므로 60KB 영역에 배치된다. [p.41]","source":"7장 [p.41]","difficulty":"표준"},
+  {"id":"umx768dfulpz6","category":"메모리 배치","question":"메모리 배치 전략(Placement Strategy)은 외부 단편화를 해결하기 위한 방법 중 하나이다.","answer":true,"explanation":"동적 분할에서 발생하는 외부 단편화의 해결 방법은 메모리 배치 전략(Placement Strategy)과 조각 모음(Compaction)이다. [p.39~40]","difficulty":"기초","source":"7장 [p.39~40]"},
   {"id":"umx42j8dn0sz9","category":"버디 시스템","question":"버디 시스템은 동적 분할의 특성을 가지므로 내부 단편화가 발생하지 않는다.","answer":false,"explanation":"버디 시스템은 나눈 각 구역에 프로세스를 1개만 배치하므로 구역 내부에 내부 단편화가 발생한다. [p.45, p.47]","source":"7장 [p.45, p.47]","difficulty":"표준"},
-  {"id":"umx42j8dofxu0","category":"버디 시스템","question":"1024K 버디 시스템에서 A가 64K 블록을, 그 버디인 C가 나머지 64K 블록을 사용 중일 때 C만 해제하면 두 64K 블록이 128K로 병합된다.","answer":false,"explanation":"버디 A가 아직 사용 중이므로 C를 해제해도 64K 빈 공간으로 남고 병합되지 않으며, A까지 해제되어야 128K로 병합된다. [p.46]","source":"7장 [p.46]","difficulty":"심화"},
+  {"id":"umx768dfvarq6","category":"버디 시스템","question":"버디 시스템은 동적 메모리 할당과 고정 메모리 할당의 특성을 모두 가진다.","answer":true,"explanation":"버디 시스템은 요청 크기에 맞추어 2의 거듭제곱 단위로 분할·병합하므로 동적 메모리 할당과 고정 메모리 할당의 특성을 모두 가진다. [p.44, p.46]","difficulty":"기초","source":"7장 [p.44, p.46]"},
 ];
