@@ -1,0 +1,21 @@
+// 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"4장","title":"4장 Linux 명령 1 모의고사 1회","topic":"OX 8 · 단답 8","scopeRev":3,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx7e9xgkpzax","category":"파일과 디렉터리","question":"proc 디렉터리는 프로세스 정보 등 커널 관련 정보를 저장한다.","answer":true,"explanation":"proc는 프로세스 정보 등 커널 관련 정보를 저장하는 디렉터리이다. [p.4]","source":"4장 p.4","difficulty":"기초"},
+  {"id":"umx7e9xglmgc6","category":"파일과 디렉터리","question":"리눅스 파일 이름은 영문 대문자와 소문자를 구별하지 않는다.","answer":false,"explanation":"리눅스 파일 이름은 영문 대문자와 소문자를 구별하여 서로 다른 글자로 취급한다. [p.6]","source":"4장 p.6","difficulty":"기초"},
+  {"id":"umx7e9xgmeoil","category":"파일과 디렉터리","question":"mkdir -p 옵션을 사용하면 존재하지 않는 상위 디렉터리까지 한 번에 생성할 수 있다.","answer":true,"explanation":"mkdir -p는 경로상에 없는 상위 디렉터리까지 한 번에 생성한다. [p.9]","source":"4장 p.9","difficulty":"표준"},
+  {"id":"umx7e9xgnz3ze","category":"파일과 디렉터리","question":"ls -l 출력에서 파일 종류 기호 p는 일반 파일을 의미한다.","answer":false,"explanation":"ls -l에서 p는 프로세스 간 통신에 쓰이는 파이프 파일을 의미하며, 일반 파일은 -로 표시된다. [p.8]","source":"4장 p.8","difficulty":"표준"},
+  {"id":"umx7e9xgocj8u","category":"파일 관리 명령","question":"mv 명령은 파일을 이동할 뿐만 아니라 파일 이름을 변경할 때도 사용한다.","answer":true,"explanation":"mv는 파일 이동뿐 아니라 파일명 및 디렉터리 이름 변경에도 사용된다. [p.13]","source":"4장 p.13","difficulty":"기초"},
+  {"id":"umx7e9xgp8qsm","category":"프로세스 관리","question":"ps 명령에서 aux는 붙임표가 없는 유닉스 옵션에 해당한다.","answer":false,"explanation":"붙임표 없이 쓰는 aux는 BSD 옵션이며, 유닉스 옵션은 -ef처럼 붙임표를 1개 붙인다. [p.25]","source":"4장 p.25","difficulty":"표준"},
+  {"id":"umx7e9xgqw14f","category":"프로세스 관리","question":"nohup으로 백그라운드 작업을 실행하면 기본 출력은 nohup.out 파일에 기록된다.","answer":true,"explanation":"nohup 명령 &는 로그아웃 이후에도 백그라운드 작업을 계속 진행하며 기본 출력을 nohup.out에 기록한다. [p.37]","source":"4장 p.37","difficulty":"심화"},
+  {"id":"umx7e9xgri6ek","category":"프로세스 관리","question":"jobs 명령의 출력에서 - 기호는 가장 최근에 접근한 백그라운드 작업을 의미한다.","answer":false,"explanation":"가장 최근에 접근한 작업은 +로 표시되며, -는 +보다 이전에 접근한 작업을 의미한다. [p.34]","source":"4장 p.34","difficulty":"표준"},
+  {"id":"umx7e9xgsfehg","category":"파일과 디렉터리","question":"파일 이름의 첫 글자가 마침표(.)로 시작하는 파일을 무엇이라 하는가?","answers":["숨김 파일","숨김파일"],"displayAnswer":"숨김 파일","hint":"ㅅㄱ ㅍㅇ","explanation":"파일 이름의 첫 글자가 마침표(.)로 시작하는 파일은 숨김 파일이다. [p.6]","source":"4장 p.6","difficulty":"기초"},
+  {"id":"umx7e9xgtx0x0","category":"파일과 디렉터리","question":"리눅스 디렉터리 계층 구조에서 현재 디렉터리의 바로 위 계층 디렉터리를 나타내는 기호는? (기호만)","answers":[".."],"displayAnswer":"..","hint":"마침표 두 개","explanation":"상위 디렉터리(parent directory)는 ..로 표시하며, 현재 작업 디렉터리는 .로 표시한다. [p.3]","source":"4장 p.3","difficulty":"기초"},
+  {"id":"umx7e9xgumcr9","category":"파일 관리 명령","question":"cat 명령으로 파일 내용을 출력할 때 행 번호를 함께 표시하는 옵션은? (붙임표 포함)","answers":["-n"],"displayAnswer":"-n","hint":"number의 첫 글자","explanation":"cat -n은 행 번호와 함께 파일 내용을 연속 출력한다. [p.10]","source":"4장 p.10","difficulty":"표준"},
+  {"id":"umx7e9xgv9906","category":"파일 관리 명령","question":"cp나 rm 명령에서 파일을 덮어쓰거나 삭제하기 전에 사용자 확인을 거치도록 하는 옵션은? (붙임표 포함)","answers":["-i"],"displayAnswer":"-i","hint":"interactive의 첫 글자","explanation":"cp와 rm에서 -i 옵션은 덮어쓰기나 삭제 전 확인을 거치게 한다. [p.12, p.14]","source":"4장 p.12, p.14","difficulty":"표준"},
+  {"id":"umx7e9xgwm049","category":"접근 권한","question":"chmod 222 파일을 실행했을 때 ls -l에 표시되는 일반 파일의 권한 문자열은? (파일 종류 기호 포함 10글자)","answers":["--w--w--w-"],"displayAnswer":"--w--w--w-","hint":"숫자 2는 쓰기 권한만 부여해요","explanation":"2는 쓰기 권한(-w-)을 뜻하므로 소유자·그룹·기타 사용자 모두에 적용하면 --w--w--w-가 된다. [p.22]","source":"4장 p.22","difficulty":"표준"},
+  {"id":"umx7e9xgx0q2k","category":"프로세스 관리","question":"특정 서비스를 제공하기 위해 커널에 의해 실행되는 프로세스를 무엇이라 하는가?","answers":["daemon process","daemon","데몬 프로세스","데몬프로세스","데몬"],"displayAnswer":"daemon process","hint":"d로 시작하는 영문 용어","explanation":"특정 서비스를 제공하기 위해 커널에 의해 실행되는 프로세스를 daemon process라 한다. [p.24]","source":"4장 p.24","difficulty":"표준"},
+  {"id":"umx7e9xgyv7eo","category":"프로세스 관리","question":"PID 대신 프로세스 이름으로 종료 시그널을 전송하는 명령은? (명령어만)","answers":["pkill"],"displayAnswer":"pkill","hint":"p로 시작하는 5글자 명령어","explanation":"pkill 명령이름은 PID 대신 프로세스 이름으로 종료 시그널을 전송한다. [p.31]","source":"4장 p.31","difficulty":"심화"},
+  {"id":"umx7e9xgz8pja","category":"프로세스 관리","question":"셸 리디렉션 2>&1에서 숫자 2가 의미하는 스트림은?","answers":["표준오류","표준 오류","stderr","standard error"],"displayAnswer":"표준오류","hint":"ㅍㅈㅇㄹ","explanation":"셸 리디렉션에서 0은 표준입력, 1은 표준출력, 2는 표준오류를 의미한다. [p.37]","source":"4장 p.37","difficulty":"심화"},
+];
