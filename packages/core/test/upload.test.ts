@@ -11,6 +11,13 @@ const file = (questions: Record<string, unknown>[], meta: Record<string, unknown
 const msgs = (r: { messages: { level: string; where: string; message: string }[] }) => r.messages.map((m) => `${m.level} ${m.where} ${m.message}`);
 
 describe('업로드 · source · difficulty · scopeRev', () => {
+  it('보기 앞 번호: "1. " · "2) " · "①" 은 오류, IP 주소 · 소수로 시작하는 보기는 통과', () => {
+    const c = (choices: string[]) => q(1, { answer: 0, choices });
+    const bad = checkUploadFile('a.json', file([c(['1. 가', '2. 나']), c(['①가', '②나']), c(['1) 가', '2) 나'])]), ctx);
+    expect(msgs(bad).filter((x) => x.includes('보기 앞에 번호'))).toHaveLength(3);
+    const ok = checkUploadFile('a.json', file([c(['200.20.1.0/24 ~ 200.20.4.0/24', '200.20.0.0/22']), c(['1.5배', '2.0배'])]), ctx);
+    expect(msgs(ok).filter((x) => x.includes('보기 앞에 번호'))).toEqual([]);
+  });
   it('모두 맞으면 경고 없음 (10문항 미만이면 비율 검사 안 함)', () => {
     const r = checkUploadFile('a.json', file([q(1), q(2, { difficulty: '기초' })]), ctx);
     expect(r.ok).toBe(true);

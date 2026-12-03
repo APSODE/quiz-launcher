@@ -30,7 +30,8 @@ export function validateParsedSet(set: ParsedSet, opts: { requireExam?: boolean 
       if (q.answerIndex == null || q.answerIndex < 0 || q.answerIndex >= ch.length) err(w, '객관식 정답 번호가 보기 범위를 벗어났거나 보기와 일치하지 않습니다.');
       const norm = ch.map((c) => normalizeAnswer(c));
       if (new Set(norm).size !== norm.length) err(w, '같은 보기가 두 번 있습니다.');
-      if (ch.some((c) => /^\s*([①-⑩]|\d+[.)])/.test(String(c)))) err(w, '보기 앞에 번호를 붙이지 않습니다.');
+      // 번호 = ①~⑩, 또는 숫자 + '.' · ')' 뒤에 공백/끝 (IP 주소 '200.20.1.0' · 소수 '1.5배' 는 번호가 아님)
+      if (ch.some((c) => /^\s*([①-⑩]|\d+[.)](\s|$))/.test(String(c)))) err(w, '보기 앞에 번호를 붙이지 않습니다.');
     }
     if (q.type === 'short') {
       if (!q.answers || !q.answers.length || q.answers.every((a) => !String(a).trim())) err(w, '단답 정답(answers)이 비어 있습니다.');
