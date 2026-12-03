@@ -37,12 +37,13 @@ export function resolveReplaceIds(questions: { id?: unknown; question?: unknown 
     if (typeof q.id === 'string' && q.id) { used.add('id:' + q.id); return q.id; }
     return undefined;
   });
-  const byHash = new Map<string, Question[]>();
-  for (const o of target.questions) { const h = questionHash(o.question); byHash.set(h, [...(byHash.get(h) ?? []), o]); }
+  // 같은 세트에 질문 글이 같은 문항이 여럿이면(서버가 #해시~2 로 구분) 원본 순서대로 하나씩 짝짓는다
+  const byHash = new Map<string, { o: Question; j: number }[]>();
+  target.questions.forEach((o, j) => { const h = questionHash(o.question); byHash.set(h, [...(byHash.get(h) ?? []), { o, j }]); });
   questions.forEach((q, i) => {
     if (typeof q.id === 'string' && q.id) return;
-    for (const o of byHash.get(questionHash(q.question)) ?? []) {
-      const key = o.id ? 'id:' + o.id : 'h:' + questionHash(o.question);
+    for (const { o, j } of byHash.get(questionHash(q.question)) ?? []) {
+      const key = o.id ? 'id:' + o.id : 'n:' + j;
       if (used.has(key)) continue;
       used.add(key);
       out[i] = o.id ? o.id : null;

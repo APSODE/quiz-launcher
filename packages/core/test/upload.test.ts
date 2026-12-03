@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkUploadFile, uploadToJsx, parseJSX, validateCatalog, type UploadJson } from '../src/index.ts';
+import { checkUploadFile, uploadToJsx, parseJSX, validateCatalog, resolveReplaceIds, type UploadJson } from '../src/index.ts';
 
 const catalog = validateCatalog([
   { subject: '운영체제', grade: 2, semester: 2, scope: { 기말고사: { rev: 3, units: ['8장'], include: [], exclude: ['Belady'], difficultyMix: { 기초: 3, 표준: 5, 심화: 2 } } } },
@@ -121,6 +121,11 @@ describe('업로드 · 교체 (meta.replaces)', () => {
     expect(p.questions[3].id).toMatch(/^u[0-9a-z]+$/);
     expect(p.questions[3].id).not.toBe('u4');
     expect(code).not.toContain('replaces');
+  });
+  it('질문 글이 같은 원본 문항 둘(id 없음)은 둘 다 id 없이 이어 감', () => {
+    const dup = { ...target, questions: [orig[2], { ...orig[2], answer: true }] };
+    const ids = resolveReplaceIds([{ question: orig[2].question }, { question: orig[2].question }, { question: orig[2].question }], dup);
+    expect(ids).toEqual([null, null, undefined]);
   });
   it('오류: 없는 세트 · 다른 사람 · 원본에 없는 id · kind 다름 · 교체가 아닌데 id', () => {
     expect(msgs(checkUploadFile('a.json', file([q(1)], { replaces: '운영체제/일반문제/없음.jsx' }), rctx)).some((x) => x.includes('바꿀 세트가 없습니다'))).toBe(true);
