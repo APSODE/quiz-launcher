@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 IP 주소 OX 17문제 (세트 2)","topic":"IP 주소","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 IP 주소 OX 17문제 (세트 2)","topic":"IP 주소","scopeRev":5,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42svcqvvz8","category":"서브넷","question":"토폴로지에서 라우터를 제거했을 때 여전히 서로 연결된 인터페이스들의 집합이 하나의 서브넷이다.","answer":true,"explanation":"서브넷은 라우터를 제거해도 서로 연결되어 있는 인터페이스들의 집합으로 찾는다. [p.9]","source":"4장 [p.9]","difficulty":"기초"},
@@ -13,10 +13,10 @@ const QUESTIONS = [
   {"id":"umx42svcyduv2","category":"사설 · 공인 주소","question":"공인 IP 주소는 사용자가 임의로 정해 사용할 수 있는 주소이다.","answer":false,"explanation":"공인 주소는 중앙 기관이 할당하며, 임의로 사용할 수 있지만 인터넷 접속이 안 되는 것은 사설 주소이다. [p.19]","source":"4장 [p.19]","difficulty":"기초"},
   {"id":"umx42svczrzs5","category":"주소 할당 계층","question":"IP 주소는 IANA → Local IRs → Regional IRs → 국내 ISP 순서로 할당된다.","answer":false,"explanation":"할당 계층은 전세계(IANA) → 대륙(Regional IRs) → 국가(Local IRs) → 국내 ISP 순서이다. [p.23~24]","source":"4장 [p.23~24]","difficulty":"표준"},
   {"id":"umx42svd0g7dm","category":"Classful · Classless","question":"서브넷팅은 클래스 단위로 주소를 고정 할당하는 Classful 방식이다.","answer":false,"explanation":"서브넷팅은 클래스 구분 없이 비트 단위로 할당하는 Classless 방식이며, 클래스 단위 고정 할당은 주소 낭비를 낳는다. [p.26]","source":"4장 [p.26]","difficulty":"표준"},
-  {"id":"umx42svd19qny","category":"서브넷팅","question":"Subnet ID를 5비트 사용하면 서브넷은 32개 만들어진다.","answer":true,"explanation":"Subnet ID 5비트이면 서브넷 수는 2^5 = 32개이며, 해당 옥텟의 마스크는 248이다. [p.32]","source":"4장 [p.32]","difficulty":"표준"},
+  {"id":"umx769ps115g6","category":"서브넷팅","question":"서브넷팅에서 필요한 서브넷 개수가 S개일 때, Subnet ID 비트 수 n은 2^n ≥ S를 만족하는 최소 정수로 결정한다.","answer":true,"explanation":"서브넷 개수 기준에 따라 2^n이 필요한 서브넷 개수 이상이 되는 최소 정수 n을 Subnet ID 비트 수로 정한다. [p.34]","difficulty":"표준","source":"4장 [p.34]"},
   {"id":"umx42svd2job0","category":"Subnet Zero","question":"Subnet Zero는 IP Subnet Zero 기술을 이용하면 사용할 수 있다.","answer":true,"explanation":"Subnet Zero는 원본과 네트워크 주소가 같아 혼란을 주지만 IP Subnet Zero 기술로 사용할 수 있다. [p.42~43]","source":"4장 [p.42~43]","difficulty":"기초"},
   {"id":"umx42svd31aiz","category":"수퍼넷팅 목적","question":"수퍼넷팅은 라우팅 테이블 엔트리를 최소화해 동적 라우팅 프로토콜의 네트워크 트래픽을 줄인다.","answer":true,"explanation":"여러 클래스 C를 할당받는 상황에서 수퍼넷팅으로 라우팅 테이블 엔트리를 줄여 라우팅 프로토콜 트래픽을 감소시킨다. [p.68]","source":"4장 [p.68]","difficulty":"기초"},
-  {"id":"umx42svd4i3ac","category":"수퍼넷팅 계산","question":"192.168.64.0/27부터 192.168.64.224/27까지 8개 네트워크를 하나로 통합하면 192.168.64.0/23이 된다.","answer":false,"explanation":"8개 /27 네트워크는 공통 비트가 24비트(Subnet ID 3비트 000~111)이므로 192.168.64.0/24로 통합된다. [p.82]","source":"4장 [p.82]","difficulty":"심화"},
-  {"id":"umx42svd510db","category":"수퍼넷팅 계산","question":"192.168.4.0/24부터 192.168.7.0/24까지 4개 네트워크를 통합한 네트워크의 브로드캐스트 주소는 192.168.7.255이다.","answer":true,"explanation":"통합 결과는 192.168.4.0/22(공통 22비트)이고, 나머지 10비트를 모두 1로 채운 192.168.7.255가 브로드캐스트 주소이다. [p.85~86]","source":"4장 [p.85~86]","difficulty":"심화"},
+  {"id":"umx769ps2z7pb","category":"수퍼넷팅","question":"2진수로 수퍼넷팅을 판별할 때, 통합할 모든 네트워크 주소에서 공통으로 일치하는 비트 부분이 통합된 네트워크 주소가 된다.","answer":true,"explanation":"통합 대상 네트워크 주소를 모두 2진수로 변환해 찾은 공통 비트가 통합된 네트워크 주소이다. [p.76]","difficulty":"기초","source":"4장 [p.76]"},
+  {"id":"umx769ps3nyle","category":"수퍼넷팅","question":"수퍼넷팅으로 통합된 네트워크에서 공통 비트를 제외한 나머지 비트를 모두 1로 채우면 해당 통합 네트워크의 네트워크 주소가 된다.","answer":false,"explanation":"공통 비트를 제외한 나머지 비트를 모두 1로 채운 주소는 브로드캐스트 주소이며, 네트워크 주소는 나머지 비트를 모두 0으로 채워 구한다. [p.85~86]","difficulty":"표준","source":"4장 [p.85~86]"},
   {"id":"umx42svd69wki","category":"Broadcast Subnet","question":"서브넷팅에서 마지막 서브넷인 Broadcast Subnet은 어떤 경우에도 사용할 수 없다.","answer":false,"explanation":"Broadcast Subnet은 원본과 브로드캐스트 주소가 같아 사용이 권장되지 않을 뿐, 필요하면 사용할 수 있다. [p.42~43]","source":"4장 [p.42~43]","difficulty":"심화"},
 ];

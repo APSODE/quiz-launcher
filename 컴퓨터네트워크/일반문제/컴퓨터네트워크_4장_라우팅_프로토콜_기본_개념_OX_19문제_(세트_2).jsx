@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 OX 19문제 (세트 2)","topic":"라우팅 프로토콜 기본 개념","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 OX 19문제 (세트 2)","topic":"라우팅 프로토콜 기본 개념","scopeRev":5,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42swwas9xn","category":"자율시스템","question":"자율시스템(AS)에는 전 세계에서 유일한 번호(ASN)가 부여된다.","answer":true,"explanation":"AS는 단일 기관이 관리·제어하는 하나의 네트워크로, 전 세계에서 유일한 ASN이 부여된다. [p.20]","difficulty":"기초","source":"4장 [p.20]"},
@@ -20,5 +20,5 @@ const QUESTIONS = [
   {"id":"umx42swwppzmd","category":"OSPF 비용","question":"OSPF 비용 계산에서 소수점 이하는 반올림한다.","answer":false,"explanation":"소수점은 버리고, 1 미만은 1로 처리한다. [p.37]","difficulty":"기초","source":"4장 [p.37]"},
   {"id":"umx42swwq9eo4","category":"OSPF 비용","question":"OSPF에서 T1(1.544Mbps) 인터페이스의 비용은 E1(2.048Mbps) 인터페이스의 비용보다 작다.","answer":false,"explanation":"T1은 64, E1은 48로 대역폭이 더 작은 T1의 비용이 더 크다. [p.37]","difficulty":"표준","source":"4장 [p.37]"},
   {"id":"umx42swwrxzs4","category":"OSPF 비용","question":"OSPF에서 E1(2.048Mbps) 인터페이스의 비용은 Ethernet(10Mbps) 인터페이스의 비용보다 크다.","answer":true,"explanation":"E1은 48, Ethernet은 10이므로 E1의 비용이 더 크다. [p.37]","difficulty":"표준","source":"4장 [p.37]"},
-  {"id":"umx42swwskd42","category":"OSPF 경로 선택","question":"OSPF에서 E1 링크 1개로 된 경로는 Fast Ethernet 링크 3개로 된 경로보다 총 비용이 작다.","answer":false,"explanation":"E1 경로는 48, Fast Ethernet 3개 경로는 1+1+1=3이므로 홉이 더 많은 Fast Ethernet 경로의 비용이 더 작다. [p.37~38]","difficulty":"심화","source":"4장 [p.37~38]"},
+  {"id":"umx769v6hva52","category":"OSPF 비용","question":"OSPF에서는 인터페이스 대역폭이 100Mbps 이상이면 대역폭이 더 커져도 링크 비용이 모두 1로 처리된다.","answer":true,"explanation":"OSPF 비용 계산 시 1 미만은 1로 처리하므로 참고 대역폭(100Mbps) 이상 인터페이스는 모두 비용 1이 된다. [p.37]","difficulty":"표준","source":"4장 [p.37]"},
 ];

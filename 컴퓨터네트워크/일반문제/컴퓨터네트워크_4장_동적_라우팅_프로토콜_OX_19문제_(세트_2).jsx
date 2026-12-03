@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 동적 라우팅 프로토콜 OX 19문제 (세트 2)","topic":"동적 라우팅 프로토콜","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 동적 라우팅 프로토콜 OX 19문제 (세트 2)","topic":"동적 라우팅 프로토콜","scopeRev":5,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42syfuub2g","category":"RIP 캡슐화","question":"RIP 메시지를 캡슐화할 때 기본 수신자 MAC 주소는 `FF-FF-FF-FF-FF-FF`이다.","answer":true,"explanation":"RIP 메시지 캡슐화 시 기본 수신자 IP 주소는 `255.255.255.255`, 수신자 MAC 주소는 `FF-FF-FF-FF-FF-FF`이다 [p.8]","difficulty":"기초","source":"4장 [p.8]"},
@@ -17,7 +17,7 @@ const QUESTIONS = [
   {"id":"umx42syg6gjij","category":"OSPF 계층 토폴로지","question":"다중 영역(Multiple Area) OSPF는 라우팅 테이블 크기와 교환 트래픽을 줄여 대역폭을 절약한다.","answer":true,"explanation":"계층 토폴로지는 Backbone과 Local Areas의 2계층 구조로, 라우팅 테이블 크기와 교환 트래픽을 줄인다 [p.60]","difficulty":"기초","source":"4장 [p.60]"},
   {"id":"umx42syg7frd3","category":"OSPF 라우터 종류","question":"OSPF 계층 토폴로지에서 다른 AS와 연결된 라우터를 ABR이라 한다.","answer":false,"explanation":"다른 AS와 연결된 라우터는 ASBR이고, ABR은 Backbone Area와 Local Area 모두에 포함된 라우터이다 [p.61]","difficulty":"표준","source":"4장 [p.61]"},
   {"id":"umx42syg8hchv","category":"Intra-AS·Inter-AS","question":"라우팅 테이블에서 AS 외부(Inter-AS) 목적지 엔트리는 EGP만으로 설정되고 IGP는 관여하지 않는다.","answer":false,"explanation":"AS 내부 목적지 엔트리는 IGP가, AS 외부 목적지 엔트리는 EGP와 IGP가 함께 설정한다 [p.68]","difficulty":"표준","source":"4장 [p.68]"},
-  {"id":"umx42syg9641h","category":"RIP 수렴","question":"`N1 — R1 — N2 — R2 — N3 — R3 — N4`로 연결된 망에서 RIP 1차 교환이 끝난 직후 R1의 라우팅 테이블에는 N4 엔트리가 있다.","answer":false,"explanation":"1차 교환에서는 인접 라우터의 직결 네트워크(N3)만 Cost 1로 추가되고, 반대편 끝 네트워크(N4)는 2차 교환 후 Cost 2로 추가된다 [p.17~19]","difficulty":"표준","source":"4장 [p.17~19]"},
+  {"id":"umx769sv5py3w","category":"RIP 메트릭","question":"RIP에서 라우터에 직접 연결된 링크의 홉 수(Hop Count)는 0이다.","answer":true,"explanation":"RIP는 현재 라우터와 목적지 네트워크 사이의 라우터 수를 메트릭으로 사용하므로 직접 연결된 링크의 홉 수는 0이다 [p.9].","difficulty":"기초","source":"4장 [p.9]"},
   {"id":"umx42syga98u5","category":"eBGP·iBGP","question":"iBGP는 같은 AS 내부의 라우터들끼리 TCP 연결을 통해 정보를 교환하는 BGP 세션이다.","answer":true,"explanation":"iBGP는 같은 AS 내부 라우터 간 세션이고, eBGP는 서로 다른 AS의 직접 연결된 라우터 간 세션이다 [p.70]","difficulty":"기초","source":"4장 [p.70]"},
   {"id":"umx42sygbmf95","category":"BGP NEXT-HOP","question":"AS 경계 라우터 R1이 eBGP로 받은 경로를 iBGP로 같은 AS 내부 라우터에 전달하면, 내부 라우터가 받는 `NEXT-HOP`은 R1의 IP 주소로 바뀌어 있다.","answer":false,"explanation":"`NEXT-HOP`은 eBGP 세션 간에만 갱신되고 iBGP 세션 간에는 갱신되지 않으므로, 외부 AS 경계 라우터의 주소가 그대로 유지된다 [p.78~82]","difficulty":"표준","source":"4장 [p.78~82]"},
   {"id":"umx42sygcfsvh","category":"BGP 경로 선택","question":"BGP 경로 선택에서 `LOCAL_PREF` 기준은 `AS-PATH` 길이 기준보다 먼저 적용된다.","answer":true,"explanation":"우선순위는 ① 정책 기반(`LOCAL_PREF`) → ② 가장 짧은 `AS-PATH` → ③ 가장 가까운 `NEXT-HOP` → ④ 기타 순이다 [p.85]","difficulty":"기초","source":"4장 [p.85]"},

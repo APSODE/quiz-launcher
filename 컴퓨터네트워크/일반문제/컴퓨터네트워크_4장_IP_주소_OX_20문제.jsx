@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-11-24
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 IP 주소 OX 20문제","topic":"IP 주소","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-03
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 IP 주소 OX 20문제","topic":"IP 주소","scopeRev":5,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umwuu6jg67sco","category":"IP 주소 할당","question":"IP 주소는 컴퓨터나 라우터 같은 장치 하나당 하나씩만 할당된다.","answer":false,"explanation":"IP 주소는 장치가 아니라 인터페이스별로 할당되므로, 인터페이스가 여러 개인 라우터는 그 수만큼 IP 주소를 갖는다. [p.3~5]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.3~5]"},
@@ -13,7 +13,7 @@ const QUESTIONS = [
   {"id":"umwuu6jgedwm3","category":"브로드캐스트 주소","question":"255.255.255.255는 Directed Broadcast 주소다.","answer":false,"explanation":"255.255.255.255는 Limited Broadcast 주소이고, Directed Broadcast는 특정 네트워크 주소에 Host ID 비트를 모두 1로 한 주소다. [p.18]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.18]"},
   {"id":"umwuu6jgflg2d","category":"특수 주소","question":"0.0.0.0은 Default Route 값으로 사용된다.","answer":true,"explanation":"0.0.0.0은 DHCP 클라이언트가 IP 미설정 상태로 부팅할 때 쓰거나 Default Route 값으로 쓴다. [p.17]","difficulty":"기초","source":"4장 추가3_IP 주소 [p.17]"},
   {"id":"umwuu6jgg12jv","category":"사설 주소","question":"172.20.5.1은 사설 IP 주소 범위에 속한다.","answer":true,"explanation":"클래스 B 사설 주소 범위는 172.16.0.0~172.31.255.255이므로 172.20.5.1은 사설 주소다. [p.19]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.19]"},
-  {"id":"umwuu6jghafnn","category":"수퍼넷팅","question":"192.168.52.0/22, 192.168.56.0/22, 192.168.60.0/22, 192.168.64.0/22 네 네트워크는 하나로 수퍼넷팅할 수 있다.","answer":false,"explanation":"개수는 2^2개지만 2진수로 바꾸면 값이 바뀌는 비트가 5비트에 걸쳐 있어 수퍼넷팅이 불가능하다. [p.80~81]","difficulty":"심화","source":"4장 추가3_IP 주소 [p.80~81]"},
+  {"id":"umx769qjte4p2","category":"수퍼넷팅","question":"통합할 네트워크 주소 개수가 2^n개이기만 하면, 2진수로 변환했을 때 Subnet ID 비트 위치에 서로 다른 값이 모두 채워져 있지 않아도 수퍼넷팅할 수 있다.","answer":false,"explanation":"개수가 2^n개더라도 2진수로 변환했을 때 Subnet ID 비트 위치에 서로 다른 값이 모두 채워져 있지 않으면 수퍼넷팅이 불가능하다. [p.76]","difficulty":"심화","source":"4장 추가3_IP 주소 [p.76]"},
   {"id":"umwuu6jgi7xeq","category":"주소 할당 기관","question":"한국의 KRNIC은 Regional IRs에 속하는 기관이다.","answer":false,"explanation":"KRNIC은 국가별 기관인 Local IRs에 속하며, Regional IRs는 APNIC·ARIN 등 대륙별 기관이다. [p.23~24]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.23~24]"},
   {"id":"umwuu6jgj2wul","category":"서브넷팅","question":"서브넷팅에서 Subnet ID는 기존 Host ID 부분을 나누어 만든다.","answer":true,"explanation":"서브넷팅은 기존 Host ID를 Subnet ID와 새로운 Host ID로 나누고, 기존 Network ID + Subnet ID를 새로운 Network ID로 쓴다. [p.27~28]","difficulty":"기초","source":"4장 추가3_IP 주소 [p.27~28]"},
   {"id":"umwuu6jgkbfy6","category":"서브넷팅 문제점","question":"Broadcast Subnet은 원본 네트워크와 브로드캐스트 주소가 같다.","answer":true,"explanation":"마지막 서브넷(모두 1 서브넷)인 Broadcast Subnet은 원본 네트워크와 브로드캐스트 주소가 같아 사용이 권장되지 않는다. [p.42~43]","difficulty":"기초","source":"4장 추가3_IP 주소 [p.42~43]"},
@@ -21,5 +21,5 @@ const QUESTIONS = [
   {"id":"umwuu6jgm99h3","category":"WAN 링크","question":"두 라우터를 잇는 WAN 링크에는 /31 마스크를 할당한다.","answer":false,"explanation":"호스트 2개를 지원하려면 Host ID 2비트(2^2 − 2 = 2)가 필요하므로 /30(255.255.255.252)을 할당한다. [p.59, 61]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.59, 61]"},
   {"id":"umwuu6jgnbrmy","category":"수퍼넷팅","question":"네트워크 주소가 연속적이면 3개의 네트워크도 하나로 수퍼넷팅할 수 있다.","answer":false,"explanation":"수퍼넷팅으로 통합할 네트워크 주소의 개수는 반드시 2^n개여야 하므로 3개·5개는 불가능하다. [p.72]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.72]"},
   {"id":"umwuu6jgohqqp","category":"수퍼넷팅","question":"수퍼넷팅을 하면 Network ID 비트 수는 감소하고 Host ID 비트 수는 증가한다.","answer":true,"explanation":"수퍼넷팅은 여러 네트워크를 하나로 통합하므로 서브넷팅과 반대로 Net 비트가 줄고 Host 비트가 늘어난다.","difficulty":"표준","source":"4장 추가3_IP 주소"},
-  {"id":"umwuu6jgp9kdl","category":"수퍼넷팅","question":"200.20.1.0/24부터 200.20.4.0/24까지 연속된 4개 네트워크는 하나로 수퍼넷팅할 수 있다.","answer":false,"explanation":"가장 낮은 네트워크 주소의 숫자 1이 통합 개수 4로 나누어떨어지지 않아 규칙 ③을 만족하지 못한다. [p.77]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.77]"},
+  {"id":"umx769qjuekcx","category":"수퍼넷팅","question":"수퍼넷팅 기본 규칙에 따르면 통합할 네트워크 주소 개수가 2^n개이더라도 네트워크 주소가 연속적이지 않으면 하나로 통합할 수 없다.","answer":true,"explanation":"수퍼넷팅을 하려면 통합할 네트워크 주소 개수가 2^n개여야 할 뿐 아니라 네트워크 주소들이 서로 연속적이어야 한다. [p.72]","difficulty":"표준","source":"4장 추가3_IP 주소 [p.72]"},
 ];
