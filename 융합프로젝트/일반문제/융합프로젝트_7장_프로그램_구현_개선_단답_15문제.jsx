@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-03
 const META = {"group":"융합프로젝트","exam":"기말고사","unit":"7장","title":"7장 프로그램 구현 개선 단답 15문제","topic":"프로그램 구현 개선","scopeRev":1,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -16,5 +16,5 @@ const QUESTIONS = [
   {"id":"umx42cepjxec2","category":"자바 직렬화","question":"직렬화·역직렬화 시 송·수신 양쪽 객체의 클래스 버전이 동일한지 명시·확인하기 위한 식별자는? (영문)","answers":["serialVersionUID"],"displayAnswer":"serialVersionUID","hint":"s로 시작하고 UID로 끝나는 식별자","explanation":"serialVersionUID는 송·수신 양쪽 객체의 클래스 버전이 동일한지 확인하기 위한 식별자로, 값이 다르면 역직렬화가 불가능하다 [p.57].","source":"7장 p.57","difficulty":"표준"},
   {"id":"umx42cepk3wbh","category":"자바 직렬화","question":"자바 직렬화 대상에서 특정 멤버 변수를 제외하기 위해 선언하는 키워드는? (영문)","answers":["transient"],"displayAnswer":"transient","hint":"t로 시작하는 자바 키워드","explanation":"transient 키워드가 선언된 멤버 변수는 자바 직렬화 대상에서 제외된다 [p.58].","source":"7장 p.58","difficulty":"표준"},
   {"id":"umx42cepl4r1t","category":"패킷 직렬화","question":"클라이언트와 서버 간에 교환되는 직렬화 구조의 데이터 단위로, 순수 데이터 값만 포함하는 것은?","answers":["패킷","Packet"],"displayAnswer":"패킷","hint":"ㅍㅋ","explanation":"패킷(Packet)은 클라이언트와 서버 간에 교환되는 직렬화 구조의 데이터 단위로 순수 데이터 값만 포함한다 [p.69].","source":"7장 p.69","difficulty":"기초"},
-  {"id":"umx42cepmozqa","category":"패킷 직렬화","question":"4비트 Type이 00000101(5)이고 Code가 00000010(2)일 때, (0x0F & Type) << 4 | (0x0F & Code) << 0 연산으로 1바이트로 결합한 8비트 이진수 결과는? (8비트 이진수만)","answers":["01010010","0101 0010"],"displayAnswer":"01010010","explanation":"(0x0F & Type) << 4는 01010000이고 (0x0F & Code) << 0은 00000010이므로 두 값을 OR(|) 연산하면 01010010이 된다 [p.76~77].","source":"7장 p.76~77","difficulty":"심화"},
+  {"id":"umx7p1quos46b","category":"패킷 직렬화","question":"응용프로그램에서 사용하는 객체의 멤버 변수 값을 정의된 패킷 포맷에 맞게 바이트 배열로 저장하는 것을 무엇이라 하는가?","answers":["패킷 직렬화","패킷직렬화"],"displayAnswer":"패킷 직렬화","explanation":"패킷 직렬화는 응용프로그램에서 사용하는 객체의 멤버 변수 값을 정의된 패킷 포맷에 맞게 바이트 배열로 저장하는 것을 말한다 [p.69, p.75].","difficulty":"기초","source":"7장 p.69, p.75"},
 ];

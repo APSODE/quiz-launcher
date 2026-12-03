@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-03
 const META = {"group":"융합프로젝트","exam":"기말고사","unit":"2장","title":"2장 자바 IO 스트림 단답 15문제","topic":"자바 IO 스트림","scopeRev":1,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -14,7 +14,7 @@ const QUESTIONS = [
   {"id":"umx42dtv8yxqw","category":"스트림 대응","question":"메모리(배열) 기반 바이트 입력 스트림 ByteArrayInputStream에 대응하는 문자 기반 입력 스트림 클래스는?","answers":["CharArrayReader"],"displayAnswer":"CharArrayReader","explanation":"메모리(배열) 기반 스트림은 바이트 쪽이 ByteArrayInputStream/ByteArrayOutputStream, 문자 쪽이 CharArrayReader/CharArrayWriter이다. [p.20, p.36]","source":"2장 [p.20, p.36]","difficulty":"표준"},
   {"id":"umx42dtv98s8q","category":"객체 입출력","question":"객체를 직렬화하여 전송하는 바이트 출력 스트림 클래스는?","answers":["ObjectOutputStream"],"displayAnswer":"ObjectOutputStream","explanation":"ObjectOutputStream은 객체를 직렬화해 전송하고, ObjectInputStream은 수신 데이터를 객체로 역직렬화한다. [p.21]","source":"2장 [p.21]","difficulty":"기초"},
   {"id":"umx42dtvaimsr","category":"스트림 체인","question":"파일의 int 값들을 빠르게 읽으려고 FileInputStream → ( ? ) → DataInputStream 순서로 스트림 체인을 구성할 때, 빈칸에 들어갈 보조 스트림 클래스는?","answers":["BufferedInputStream"],"displayAnswer":"BufferedInputStream","explanation":"기반 스트림 FileInputStream에 버퍼 보조 스트림 BufferedInputStream을 연결하고, 그 위에 기본 자료형을 읽는 DataInputStream을 연결한다. [p.11~12, p.26]","source":"2장 [p.11~12]","difficulty":"표준"},
-  {"id":"umx42dtvbypeb","category":"처리 횟수","question":"10바이트 한글 데이터 \"소프트웨어\"를 바이트 스트림으로 읽는 횟수에서 문자 스트림으로 읽는 횟수를 뺀 값은? (숫자만)","answers":["5"],"displayAnswer":"5","explanation":"바이트 스트림은 1바이트씩 10회, 문자 스트림은 2바이트씩 5회 읽으므로 10 − 5 = 5이다. [p.15]","source":"2장 [p.15]","difficulty":"심화"},
+  {"id":"umx7p1mzs5cmb","category":"처리 단위","question":"문자 스트림(Character Stream)이 한 번에 읽고 쓰는 유니코드 문자의 처리 단위는 몇 비트인가? (숫자만)","answers":["16"],"displayAnswer":"16","explanation":"문자 스트림은 1바이트(8비트) 단위로 처리하는 바이트 스트림과 달리 16비트(2바이트) 유니코드 문자 단위로 데이터를 읽고 쓴다. [p.10]","difficulty":"기초","source":"2장 [p.10]"},
   {"id":"umx42dtvcash7","category":"변환 스트림","question":"한글이 담긴 파일을 FileInputStream으로 연 뒤 지정 인코딩으로 문자로 바꿔 BufferedReader로 한 줄씩 읽으려 한다. FileInputStream과 BufferedReader 사이에 연결해야 하는 보조 스트림 클래스는?","answers":["InputStreamReader"],"displayAnswer":"InputStreamReader","explanation":"InputStreamReader는 InputStream 객체를 인수로 받아 지정 인코딩에 따라 바이트 스트림을 문자 스트림으로 변환하므로, 그 결과를 BufferedReader에 연결할 수 있다. [p.37, p.41, p.45]","source":"2장 [p.37, p.41]","difficulty":"심화"},
   {"id":"umx42dtvdp4af","category":"Reader.read","question":"Reader.read()는 읽은 한 문자를 4바이트 int 중 마지막 몇 바이트에 저장해 반환하는가? (숫자만)","answers":["2","2바이트"],"displayAnswer":"2","explanation":"Reader.read()는 2바이트(한 문자)를 읽어 int의 마지막 2바이트에 저장하므로 0~65535 범위의 값을 반환한다. [p.38~39]","source":"2장 [p.38~39]","difficulty":"표준"},
 ];

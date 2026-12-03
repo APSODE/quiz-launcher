@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-03
 const META = {"group":"융합프로젝트","exam":"기말고사","unit":"5장","title":"5장 TCP 서버 단답 15문제","topic":"TCP 서버","scopeRev":1,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -16,5 +16,4 @@ const QUESTIONS = [
   {"id":"umx42ca2vbent","category":"연결 대기 및 수락","question":"ServerSocket 생성자나 bind()에서 Accept Queue의 최대 대기 클라이언트 수를 지정하는 파라미터 이름은?","answers":["queueLimit","queue Limit"],"displayAnswer":"queueLimit","hint":"q로 시작하는 카멜 표기법 영문명","explanation":"queueLimit은 Accept Queue의 대기 규모(최대 클라이언트 수)를 지정하는 파라미터이다. [p.7~8, p.23]","source":"5장 p.7~8, p.23","difficulty":"심화"},
   {"id":"umx42ca2wrqtb","category":"서버 구현 방식","question":"클라이언트 요청을 순서대로 한 번에 하나씩 서비스하는 서버 구현 방식은?","answers":["반복 서버","반복서버","Iterative 서버","Iterative서버","Iterative Server","IterativeServer","반복(Iterative) 서버"],"displayAnswer":"반복(Iterative) 서버","hint":"초성: ㅂㅂ ㅅㅂ","explanation":"반복(Iterative) 서버는 클라이언트 요청을 순서대로 하나씩 처리하는 단순한 구조의 서버이다. [p.37, p.39]","source":"5장 p.37, p.39","difficulty":"기초"},
   {"id":"umx42ca2xr9vv","category":"서버 구현 방식","question":"다중처리 기술을 이용해 여러 클라이언트의 요청에 동시에 서비스를 제공하는 서버 구현 방식은?","answers":["동시 서버","동시서버","Concurrent 서버","Concurrent서버","Concurrent Server","ConcurrentServer","동시(Concurrent) 서버"],"displayAnswer":"동시(Concurrent) 서버","hint":"초성: ㄷㅅ ㅅㅂ","explanation":"동시(Concurrent) 서버는 다중처리 기술을 사용하여 여러 클라이언트 요청에 동시에 응답한다. [p.37]","source":"5장 p.37","difficulty":"기초"},
-  {"id":"umx42ca2yiq18","category":"스트림과 통신","question":"계산기 프로그램 예제에서 서버가 공백을 구분자로 수식을 분리할 때 사용하는 자바 클래스는?","answers":["StringTokenizer"],"displayAnswer":"StringTokenizer","hint":"S로 시작하고 Tokenizer로 끝나는 클래스명","explanation":"계산기 서버는 클라이언트가 보낸 수식을 StringTokenizer로 공백 기준 분리해 계산한다. [p.44]","source":"5장 p.44","difficulty":"심화"},
 ];

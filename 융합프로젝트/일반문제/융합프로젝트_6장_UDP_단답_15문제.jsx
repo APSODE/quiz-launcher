@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-03
 const META = {"group":"융합프로젝트","exam":"기말고사","unit":"6장","title":"6장 UDP 단답 15문제","topic":"UDP","scopeRev":1,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -14,7 +14,7 @@ const QUESTIONS = [
   {"id":"umx42cce5u9f3","category":"UDP 데이터 크기","question":"실제 UDP 구현 프로그램에서 안정적인 송수신을 위해 데이터 부분을 몇 바이트 이하로 유지해야 하는가? (숫자만)","answers":["512","512바이트","512 바이트","512B"],"displayAnswer":"512","explanation":"실제 구현 프로그램은 안정적인 송수신을 위해 데이터 부분을 512바이트 이하로 유지해야 한다. [p.18]","source":"6장 p.18","difficulty":"표준"},
   {"id":"umx42cce6alvi","category":"UDP 성능 최적화","question":"일반 UDP 소켓에 `connect()` 메소드를 호출해 소켓 구조체에 원격 IP 주소와 포트 번호를 미리 설정한 소켓을 무엇이라 하는가?","answers":["Connected UDP 소켓","Connected UDP소켓","Connected UDP","ConnectedUDP"],"displayAnswer":"Connected UDP 소켓","hint":"C로 시작하는 영문 표현과 UDP를 결합한 명칭","explanation":"일반 UDP 소켓에 `connect()`를 호출해 원격 IP 주소와 포트 번호를 미리 설정한 소켓을 Connected UDP 소켓이라 한다. [p.41]","source":"6장 p.41","difficulty":"표준"},
   {"id":"umx42cce75d4j","category":"UDP 성능 최적화","question":"원격 IP 주소와 포트 번호가 미리 설정된 UDP 소켓에서 해당 원격 정보를 삭제해 `null, -1` 상태로 되돌리는 메소드는? (괄호 생략 가능)","answers":["disconnect","disconnect()"],"displayAnswer":"disconnect()","hint":"d로 시작하며 연결 해제를 뜻하는 영문 메소드명","explanation":"`disconnect()`를 호출하면 소켓 구조체에 설정되어 있던 원격 IP 주소와 포트 번호가 삭제된다. [p.43~44, p.49]","source":"6장 p.43~44, p.49","difficulty":"표준"},
-  {"id":"umx42cce8w2mi","category":"UDP 데이터 크기","question":"UDP 길이 필드가 16비트(최대 65,535바이트)이고 UDP 헤더가 8바이트, 옵션을 제외한 IP 헤더가 20바이트일 때, 이론적으로 송수신할 수 있는 최대 데이터 크기는 몇 바이트인가? (숫자만)","answers":["65507","65,507","65507바이트","65,507바이트","65507 바이트","65,507 바이트","65507B","65,507B"],"displayAnswer":"65,507","hint":"65,535에서 두 헤더 크기의 합을 뺀 값","explanation":"65,535바이트에서 UDP 헤더(8바이트)와 IP 헤더(20바이트)를 빼면 이론적 최대 데이터 크기는 65,507바이트이다. [p.18]","source":"6장 p.18","difficulty":"심화"},
+  {"id":"umx7p1q2wsm5x","category":"UDP 데이터 크기","question":"UDP에서 길이 정보를 표현하는 필드의 크기는 몇 비트인가? (숫자만)","answers":["16","16비트","16bit","16 bits"],"displayAnswer":"16","explanation":"UDP 길이 정보는 16비트로 표현되므로 최대 65,535바이트까지 나타낼 수 있다. [p.18]","difficulty":"기초","source":"6장 p.18"},
   {"id":"umx42cce9am37","category":"UDP 주소 및 패킷","question":"패킷 생성자에서 전달한 `length` 값이 `(buffer.length - offset)`을 초과하면 발생하는 자바 예외 클래스는? (영문 클래스명)","answers":["IllegalArgumentException"],"displayAnswer":"IllegalArgumentException","hint":"잘못된 인자를 뜻하는 I로 시작하는 예외 클래스","explanation":"`length`는 `(buffer.length - offset)`보다 작거나 같아야 하며, 이를 초과하면 `IllegalArgumentException` 예외가 발생한다. [p.15]","source":"6장 p.15","difficulty":"심화"},
   {"id":"umx42ccea5c6g","category":"UDP 성능 최적화","question":"운영체제에서 일반 UDP 데이터그램 패킷을 처리하는 전체 시간 중 소켓 구조체의 원격 IP 주소와 포트 번호를 설정하고 삭제하는 데 소요되는 비율은 약 얼마인가? (분수로 입력)","answers":["1/3","3분의 1","3분의1","삼분의 일","삼분의일"],"displayAnswer":"1/3","hint":"분자가 1인 분수","explanation":"운영체제가 UDP 패킷을 처리하는 시간의 약 1/3이 원격 IP 주소와 포트 번호의 설정 및 삭제에 소요된다. [p.40]","source":"6장 p.40","difficulty":"심화"},
 ];

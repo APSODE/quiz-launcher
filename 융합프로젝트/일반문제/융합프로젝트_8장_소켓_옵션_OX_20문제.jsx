@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-03
 const META = {"group":"융합프로젝트","exam":"기말고사","unit":"8장","title":"8장 소켓 옵션 OX 20문제","topic":"소켓 옵션","scopeRev":1,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -20,6 +20,6 @@ const QUESTIONS = [
   {"id":"umx42cg97vggx","category":"긴급 데이터 및 TOS","question":"TCP 긴급 데이터를 수신하면 수신자는 이미 도착해 있는 다른 데이터보다 긴급 데이터를 먼저 처리한다.","answer":true,"explanation":"긴급 데이터 수신 시 수신자는 알림을 받고 이미 도착한 다른 데이터보다 긴급 데이터를 우선 처리한다. [p.14]","source":"8장 p.14","difficulty":"표준"},
   {"id":"umx42cg98lihn","category":"SO_REUSEADDR","question":"TCP 연결 종료 시 포트가 즉시 해제되지 않아 일정 시간 대기하는 상태는 상대방의 FIN을 먼저 수신한 쪽에서 발생한다.","answer":false,"explanation":"종료 직전 일정 시간 동안 대기하는 상태는 먼저 close()를 요청한 쪽에서 발생하며, 상대방의 FIN을 먼저 수신한 쪽에서는 발생하지 않는다. [p.16]","source":"8장 p.16","difficulty":"심화"},
   {"id":"umx42cg99o18v","category":"SO_REUSEADDR","question":"well-known port를 사용하는 서버에서는 가능하면 클라이언트가 먼저 close()를 호출하도록 설계하는 것이 좋다.","answer":true,"explanation":"서버가 먼저 close()를 호출하면 일정 시간 대기하게 되므로, 가능하면 클라이언트가 먼저 close()를 호출하는 것이 필요하다. [p.17]","source":"8장 p.17","difficulty":"표준"},
-  {"id":"umx42cg9a7c2b","category":"옵션 설정 시점","question":"new Socket(\"example.com\", 8080)으로 소켓을 생성한 직후 setReuseAddress(true)를 호출하면 주소 재사용 옵션이 정상적으로 적용된다.","answer":false,"explanation":"해당 생성자는 생성과 동시에 이미 connect()를 수행하므로, 그 이후에 setReuseAddress(true)를 호출해도 의미가 없다. [p.19]","source":"8장 p.19","difficulty":"심화"},
+  {"id":"umx7p1rmg7g3i","category":"옵션 설정 시점","question":"SO_REUSEADDR, SO_SNDBUF, SO_RCVBUF와 같은 소켓 객체 관련 옵션은 connect() 또는 bind() 호출 이후에 설정해야 한다.","answer":false,"explanation":"SO_REUSEADDR, SO_SNDBUF, SO_RCVBUF 등 소켓 객체와 관련된 옵션은 connect() 또는 bind() 호출 이전에 설정해야 한다. [p.18]","difficulty":"표준","source":"8장 p.18 [p.18]"},
   {"id":"umx42cg9b82mf","category":"옵션 설정 시점","question":"accept()가 반환한 서버 통신용 Socket에 옵션을 설정하더라도 이미 블로킹 중인 read()나 write()에는 즉시 반영되지 않을 수 있다.","answer":true,"explanation":"accept()가 반환한 Socket의 옵션은 대부분 설정 시점 이후의 I/O 동작에만 영향을 미치므로 accept() 직후 가능한 빨리 설정해야 한다. [p.21]","source":"8장 p.21","difficulty":"심화"},
 ];
