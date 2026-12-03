@@ -56,12 +56,36 @@ function rawText(q: Item, raw: RawAnswer): string {
 }
 
 /** 오른쪽 카드 아래 칸: 다음 순위까지 몇 문제. 리더보드 = 서로 다른 문항을 몇 개 풀었는지(끝까지 푼 세트 · 복습만) */
-function RankPanel({ info, items, answered, kind }: { info: RankInfo; items: PlayItem[]; answered: number; kind: SessionKind }) {
+/** 이번 풀이에서 새로 푼 문항 수(plus) · 아직 안 푼 새 문항 수(more) */
+function rankProgress(info: RankInfo, items: PlayItem[], answered: number) {
   const unseen = new Set(info.newItemIds);
   const done = new Set<string>(), left = new Set<string>();
   items.forEach((it, i) => { if (unseen.has(it.itemId)) (i < answered ? done : left).add(it.itemId); });
   for (const id of done) left.delete(id);
-  const plus = done.size, more = left.size;
+  return { plus: done.size, more: left.size };
+}
+
+/** 휴대폰 전용 알약: 오른쪽 카드가 숨겨지는 폭에서만 보임(CSS). 누르면 RankPanel 을 아래 시트로 */
+function RankPill({ info, items, answered, kind, small, onOpen }: { info: RankInfo; items: PlayItem[]; answered: number; kind: SessionKind; small?: boolean; onOpen: () => void }) {
+  const { plus } = rankProgress(info, items, answered);
+  const { me, ahead, behind } = info;
+  let cls = '', rk = '—', text: preact.ComponentChildren;
+  if (kind === 'partial') { cls = ' off'; text = <span>순위 미반영</span>; }
+  else if (!me) { cls = ' off'; text = <b>끝내면 순위 등록</b>; }
+  else if (!ahead) { rk = '1위'; text = behind ? <b>2위와 <span class="n">{me.solved + plus - behind.solved}</span> 차이</b> : <b>1위</b>; }
+  else {
+    rk = `${me.rank}위`;
+    const rest = Math.max(0, ahead.solved - me.solved + 1 - plus);
+    if (rest === 0) { cls = ' hot win'; text = <b>끝내면 {ahead.rank}위</b>; }
+    else { if (rest <= 3) cls = ' hot'; text = <b>{ahead.rank}위까지 <span class="n">{rest}</span>{rest <= 3 ? '!' : ''}</b>; }
+  }
+  return <button type="button" class={'rank-pill' + cls + (small ? ' sm' : '')} aria-label="리더보드 순위 안내 열기" onClick={onOpen}>
+    <span class="rk">{rk}</span>{text}<span class="chev" aria-hidden="true">›</span>
+  </button>;
+}
+
+function RankPanel({ info, items, answered, kind }: { info: RankInfo; items: PlayItem[]; answered: number; kind: SessionKind }) {
+  const { plus, more } = rankProgress(info, items, answered);
   const when = kind === 'review' ? '복습을 끝내면 반영' : '세트를 끝내면 반영';
   const head = <div class="rank-head">리더보드<a href="/leaderboard">전체 보기</a></div>;
   if (kind === 'partial') return <div class="rank-sec">{head}<p class="rank-note">일부 문제만 푸는 중이라 이 풀이는 순위에 들어가지 않아요. 세트 전체를 풀거나 복습을 끝내야 반영돼요.</p></div>;
@@ -107,8 +131,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   useEffect(() => { if (history !== undefined && runRef.current.hist === undefined && !stRef.current.raws.length) setRun((r) => ({ ...r, hist: history })); }, [history]);
   const [st, setSt] = useState<St>(fresh);
   const [rank, setRank] = useState<RankInfo | null>(null);
+  const [rankSheet, setRankSheet] = useState(false);
+  const rankSheetRef = useRef(false); rankSheetRef.current = rankSheet;
   useEffect(() => {
-    setRank(null);
+    setRank(null); setRankSheet(false);
     if (!run.session) return;
     let live = true;
     api.rank(run.items.map((it) => it.itemId)).then((r) => { if (live) setRank(r); }, () => { /* 순위 안내는 없어도 풀이에 지장 없음 */ });
@@ -212,6 +238,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = stRef.current, cur = runRef.current.items[s.idx];
+      if (rankSheetRef.current) { if (e.key === 'Escape') { e.preventDefault(); setRankSheet(false); } return; }
       if (e.key === 'Enter') {
         if (!enterUsable(e)) return;
         if (s.finished) { e.preventDefault(); restartSame(); }
@@ -440,6 +467,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     </>;
   }
 
+  const pill = run.session && rank
+    ? (small: boolean) => <RankPill info={rank} items={run.items} answered={st.oks.length} kind={run.session!.kind} small={small} onOpen={() => setRankSheet(true)} />
+    : null;
+
   return (
     <div class="play">
       <section class="pband"><div class="pband-in">
@@ -447,12 +478,15 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <div class={'seg' + (total > 40 ? ' dense' : '')}>{run.items.map((_, i) => <span key={i} class={cellCls(i)} />)}</div>
         <div class="qhead">
           <span class="big">{pad2(st.idx + 1)}</span><span class="qmeta">/ {pad2(total)} · {KIND[q.type]}</span>
+          {pill && !st.revealed && pill(false)}
           {st.revealed && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span>}
         </div>
         {histLine && st.idx === 0 && !st.revealed && <div class="phist">{hist
           ? <><span class="tag">{hist.count + 1}번째 풀이</span><span>지난번 <b class="m">{hist.lastScore}/{hist.lastTotal}</b></span><span>최고 <b class="m">{hist.bestScore}/{hist.bestTotal}</b></span></>
           : <span class="tag new">첫 풀이</span>}</div>}
-        <div class="qtags">{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></div>
+        <div class={'qtags' + (pill && st.revealed ? ' has-pill' : '')}>{pill && st.revealed
+          ? <><span><Meta it={q} /></span>{pill(true)}</>
+          : <>{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></>}</div>
         <h1 class="q">{q.question}</h1>
       </div></section>
       <div class="pwrap">
@@ -482,6 +516,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           </div>
         </aside>
       </div>
+      {rankSheet && run.session && rank && <div class="rank-sheet-wrap" onClick={() => setRankSheet(false)}>
+        <div class="rank-sheet" role="dialog" aria-modal="true" aria-label="리더보드 순위 안내" onClick={(e) => e.stopPropagation()}>
+          <div class="grab" aria-hidden="true" />
+          <RankPanel info={rank} items={run.items} answered={st.oks.length} kind={run.session.kind} />
+          <button type="button" class="rank-sheet-close" onClick={() => setRankSheet(false)}>닫기</button>
+        </div>
+      </div>}
     </div>
   );
 }

@@ -24,6 +24,32 @@
 .qtags .scope-badge { color: var(--bad-band); }
 .pband .q { margin-top: 6px; font-size: 21px; line-height: 1.55; font-weight: 700; letter-spacing: -.4px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
 .pband .title { color: var(--band-sub); font-size: 13px; }
+/* 휴대폰 순위 알약 · 아래 시트 — 오른쪽 카드(.paside)가 숨겨지는 960px 이하에서만 */
+.rank-pill { display: none; }
+@media (max-width: 960px) {
+  .rank-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 5px; margin-bottom: 1px; border: 1px solid var(--band-line); border-radius: 999px; background: none; color: var(--band-ink); font-family: var(--sans); font-size: 12.5px; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
+  .rank-pill .rk { font-family: var(--mono); background: var(--band-ink); color: var(--band); border-radius: 999px; padding: 0 8px; font-weight: 600; font-size: 12px; }
+  .rank-pill b { font-weight: 700; }
+  .rank-pill .n { font-family: var(--mono); color: var(--sage); font-weight: 600; }
+  .rank-pill .chev { color: var(--band-sub); font-size: 11px; margin-left: -2px; }
+  .rank-pill.hot { border-color: var(--sage); }
+  .rank-pill.hot .rk { background: var(--sage); }
+  .rank-pill.win b { color: var(--sage); }
+  .rank-pill.off { color: var(--band-sub); }
+  .rank-pill.off .rk { background: var(--wait-bg); color: var(--sub); }
+  .rank-pill.off b { color: var(--band-ink); }
+  .rank-pill.sm { font-size: 12px; padding: 3px 9px 3px 4px; margin-bottom: 0; }
+  .qtags.has-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .qtags.has-pill > span { min-width: 0; }
+}
+.rank-sheet-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.38); display: flex; align-items: flex-end; }
+.rank-sheet { width: 100%; max-height: 85vh; overflow-y: auto; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom)); }
+.rank-sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 12px; }
+.rank-sheet .rank-sec { border-top: 0; margin: 0; padding: 0; }
+.rank-sheet .rank-note { font-size: 12.5px; }
+.rank-sheet .rank-row { font-size: 14px; padding: 7px 0; }
+.rank-sheet-close { width: 100%; min-height: 48px; margin-top: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 14px; font: inherit; font-weight: 700; cursor: pointer; }
+@media (min-width: 961px) { .rank-sheet-wrap { display: none; } }
 @media (min-width: 961px) {
   .pband-in { padding: 6px 32px 36px; }
   .qhead { margin-top: 28px; }
