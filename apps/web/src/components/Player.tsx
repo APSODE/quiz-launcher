@@ -1,7 +1,7 @@
 // 문제 풀이 화면 (기존 실행기 renderPlayer · renderResult 동작을 옮김).
 // 세트를 끝까지 풀었을 때만 세션을 보낸다(설계 5.1). session 이 null 이면 미리보기(기록 안 함).
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Exam, Item, ItemFlag, RawAnswer, ReportType, SessionKind, SessionResult, SetStat } from '@quiz/core';
+import type { Exam, Item, ItemFlag, RankInfo, RawAnswer, ReportType, SessionKind, SessionResult, SetStat } from '@quiz/core';
 import { invalidateSetStats } from '../lib/setStats.ts';
 import { FLAG_LIMITS } from '@quiz/core';
 import { gradeAnswer } from '@quiz/core';
@@ -55,12 +55,65 @@ function rawText(q: Item, raw: RawAnswer): string {
   return String(raw);
 }
 
+/** 오른쪽 카드 아래 칸: 다음 순위까지 몇 문제. 리더보드 = 서로 다른 문항을 몇 개 풀었는지(끝까지 푼 세트 · 복습만) */
+function RankPanel({ info, items, answered, kind }: { info: RankInfo; items: PlayItem[]; answered: number; kind: SessionKind }) {
+  const unseen = new Set(info.newItemIds);
+  const done = new Set<string>(), left = new Set<string>();
+  items.forEach((it, i) => { if (unseen.has(it.itemId)) (i < answered ? done : left).add(it.itemId); });
+  for (const id of done) left.delete(id);
+  const plus = done.size, more = left.size;
+  const when = kind === 'review' ? '복습을 끝내면 반영' : '세트를 끝내면 반영';
+  const head = <div class="rank-head">리더보드<a href="/leaderboard">전체 보기</a></div>;
+  if (kind === 'partial') return <div class="rank-sec">{head}<p class="rank-note">일부 문제만 푸는 중이라 이 풀이는 순위에 들어가지 않아요. 세트 전체를 풀거나 복습을 끝내야 반영돼요.</p></div>;
+  const { me, ahead, behind } = info;
+  const mine = (me?.solved ?? 0) + plus;
+  let big: preact.ComponentChildren, bar = 0, foot = '';
+  if (!me) {
+    big = <span class="rank-big">끝내면 리더보드에 올라요</span>;
+  } else if (!ahead) {
+    big = <><span class="rank-big">1위</span>{behind && <span class="rank-sub">2위와 <b class="m">{mine - behind.solved}</b>문제 차이</span>}</>;
+    bar = 1;
+  } else {
+    const need = ahead.solved - me.solved + 1, rest = Math.max(0, need - plus);
+    big = rest > 0
+      ? <><span class="rank-big">{ahead.rank}위까지</span><b class="rank-num m">{rest}</b><span class="rank-unit">문제</span></>
+      : <span class="rank-big">끝까지 풀면 {ahead.rank}위</span>;
+    bar = Math.min(1, plus / need);
+    foot = rest === 0 ? '' : more >= rest ? `아직 안 푼 문항이 ${more}개 남았어요. 끝까지 풀면 ${ahead.rank}위가 돼요.`
+      : more > 0 ? `남은 새 문항 ${more}개를 다 풀어도 ${rest - more}문제가 더 필요해요.` : '';
+  }
+  if (!plus && !more) foot = '이 풀이는 모두 이미 푼 문항이라 푼 문제 수는 그대로예요.';
+  const row = (r: { rank: number; nickname: string; solved: number }, isMe = false) => (
+    <div class={'rank-row' + (isMe ? ' me' : '')} key={r.rank}>
+      <span class="m">{pad2(r.rank)}</span>{isMe ? <b>나</b> : <span class="nick">{r.nickname}</span>}
+      <span class="m">{isMe ? <><b>{r.solved}</b>{plus > 0 && <span class="plus"> +{plus}</span>}</> : r.solved}</span>
+    </div>);
+  return (
+    <div class="rank-sec">
+      {head}
+      <div class="rank-line">{big}</div>
+      {me && <div class="rank-bar" aria-hidden="true"><span style={{ width: `${Math.round(bar * 100)}%` }} /></div>}
+      <p class="rank-note">{plus > 0 ? <>이번 풀이 새 문항 <b class="m plus">+{plus}</b> · {when}</> : me ? when : `${kind === 'review' ? '복습을' : '세트를'} 끝까지 풀면 푼 문제 수가 기록돼요.`}</p>
+      {me && <div class="rank-ladder">{ahead && row(ahead)}{row(me, true)}{behind && row(behind)}</div>}
+      {foot && <p class="rank-note">{foot}</p>}
+    </div>
+  );
+}
+
 export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart, flagging, history }: Props) {
   const [run, setRun] = useState<Run>(() => ({ items, session, label: title, startedAt: Date.now(), id: crypto.randomUUID(), hist: history }));
   const historyRef = useRef(history); historyRef.current = history;
   // 기록을 늦게 받았으면 풀기 시작 전 값으로 고정 (저장 뒤 새 기록과 비교하지 않게)
   useEffect(() => { if (history !== undefined && runRef.current.hist === undefined && !stRef.current.raws.length) setRun((r) => ({ ...r, hist: history })); }, [history]);
   const [st, setSt] = useState<St>(fresh);
+  const [rank, setRank] = useState<RankInfo | null>(null);
+  useEffect(() => {
+    setRank(null);
+    if (!run.session) return;
+    let live = true;
+    api.rank(run.items.map((it) => it.itemId)).then((r) => { if (live) setRank(r); }, () => { /* 순위 안내는 없어도 풀이에 지장 없음 */ });
+    return () => { live = false; };
+  }, [run.id]);
   const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'queued' | 'error'; result?: SessionResult; error?: string }>({ state: 'idle' });
   const [pinned, setPinned] = useState<Set<string>>(new Set());
   const stRef = useRef(st); stRef.current = st;
@@ -311,9 +364,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
 
   // 단답 · 객관식: 답을 내기 전 힌트. 힌트가 없는 문항도 자리는 보여 준다(메뉴가 사라진 것처럼 보이지 않게)
   const hintText = String(q.hint ?? '').trim();
+  const bulb = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z" /></svg>;
   const hintBox = <div class="hint-box">
     {hintText
-      ? <button class="linkbtn" style={{ fontWeight: 700 }} onClick={() => setSt({ ...st, showHint: !st.showHint })}>{st.showHint ? '힌트 닫기' : '힌트 보기'}</button>
+      ? <button class="linkbtn hint-btn" onClick={() => setSt({ ...st, showHint: !st.showHint })}>{bulb}<span>{st.showHint ? '힌트 닫기' : '힌트 보기'}</span></button>
       : <button class="linkbtn" disabled title="이 문항에는 힌트가 없어요">힌트 없음</button>}
     {hintText && st.showHint && <p class="hint-note">{hintText}</p>}
   </div>;
@@ -332,15 +386,15 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     // O/X 버튼에 포커스가 있어도 Enter 는 '정답 확인' (스페이스는 고르기)
     const oxEnter = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); confirm(); } };
     body = <>
-      <div class="panel"><div class="ox-grid">
-        <button class={cls(true)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === true} onClick={() => pick(true)} onKeyDown={oxEnter}><span class="big-ox">O</span>{sub(true)}</button>
-        <button class={cls(false)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === false} onClick={() => pick(false)} onKeyDown={oxEnter}><span class="big-ox">X</span>{sub(false)}</button>
+      <div class="panel pgrow"><div class="ox-grid">
+        <button class={cls(true)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === true} onClick={() => pick(true)} onKeyDown={oxEnter}><span class="big-ox">O</span><span class="ox-word">맞다</span>{sub(true)}</button>
+        <button class={cls(false)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === false} onClick={() => pick(false)} onKeyDown={oxEnter}><span class="big-ox">X</span><span class="ox-word">틀리다</span>{sub(false)}</button>
       </div></div>
       {st.revealed && explain}
     </>;
   } else if (q.type === 'choice') {
     body = <>
-      <div class="rows choices">
+      <div class="rows choices pgrow">
         {(q.choices || []).map((c, i) => {
           const isAns = i === q.answerIndex, mine = i === st.selected;
           let cls = 'choice';
@@ -358,9 +412,9 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     </>;
   } else if (!st.revealed) {
     body = <>
-      <div class="panel">
-        <label class="answer-label" for="short-answer">답</label>
-        <textarea id="short-answer" ref={shortRef} class="input" placeholder="답을 입력하세요" value={st.input}
+      <div class="panel pgrow short-panel">
+        <div class="answer-head"><label class="answer-label" for="short-answer">답</label><span class="answer-guide">띄어쓰기는 구분 · 대소문자는 상관없어요</span></div>
+        <textarea id="short-answer" ref={shortRef} class="input short-input" placeholder="답을 입력하세요" value={st.input}
           onInput={(e) => setSt({ ...stRef.current, input: (e.target as HTMLTextAreaElement).value })}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); confirm(); } }} />
         {hintBox}
@@ -396,7 +450,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       <div class="pwrap">
         <div class="pmain">
           {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
-          {body}
+          <div class="pbody">{body}</div>
           <div class="pfoot">
             <span class="kbd-note">{st.revealed ? 'Enter 다음'
               : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
@@ -412,11 +466,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           </div>
         </div>
         <aside class="paside">
-          <div class="sec" style={{ paddingTop: 14 }}>문항<span class="m">{total}</span></div>
-          <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
-          <p class="note" style={{ fontSize: 12 }}>검정 지금 · 초록 맞음 · 주황 틀림{flagging ? ' · 빨간 점 부적절 표시' : ''}</p>
-          <div class="sec">단축키</div>
-          <p class="note" style={{ fontSize: 12 }}>보기 번호 · <span class="m">O / X</span> 고르기 · <span class="m">Enter</span> 정답 확인 · 다음<br /><a href="/settings">설정에서 바꾸기</a></p>
+          <div class="side-card">
+            <div class="rank-head">문항<span class="m">{total}</span></div>
+            <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
+            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
+            {run.session && rank && <RankPanel info={rank} items={run.items} answered={st.oks.length} kind={run.session.kind} />}
+          </div>
         </aside>
       </div>
     </div>

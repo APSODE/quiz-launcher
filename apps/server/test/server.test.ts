@@ -112,6 +112,15 @@ describe('세션 · 리더보드 · SRS', () => {
     // 카드 생성
     const n = (t.ctx.db.prepare('SELECT COUNT(*) AS n FROM srs_cards WHERE user_id = (SELECT id FROM users WHERE username = ?)').get('carol') as any).n;
     expect(n).toBe(s.items.length);
+    // 순위 안내: 푼 문항은 새 문항이 아니고, 모르는 문항만 새 문항. 내 순위 · 앞뒤 사람은 리더보드 순서 그대로
+    const ids = s.items.map((it: any) => it.itemId);
+    const rk = (await c.post('/me/rank', { itemIds: [...ids, 'zz-not-solved', 'zz-not-solved'] })).json;
+    expect(rk.newItemIds).toEqual(['zz-not-solved']);
+    const lb2 = (await c.get('/leaderboard')).json;
+    const myIdx = lb2.findIndex((x: any) => x.nickname === '캐럴');
+    expect(rk.me).toMatchObject({ rank: myIdx + 1, nickname: '캐럴', solved: s.items.length });
+    expect(rk.ahead?.nickname ?? null).toBe(myIdx > 0 ? lb2[myIdx - 1].nickname : null);
+    expect(rk.total).toBe(lb2.length);
   });
   it('세트별 풀이 기록: 끝까지 푼 세트만 · 횟수 · 최근 · 최고', async () => {
     createUser(t.ctx, { username: 'setstat', nickname: '기록이', password: 'password1', role: 'member' });

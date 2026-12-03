@@ -1,7 +1,7 @@
 // API 클라이언트 (docs/설계_v2.md 14장). 타입 계약은 @quiz/core.
 import type {
   Me, Manifest, SetDetail, Term, SessionSubmit, SessionResult, Analysis, SubjectPref, ReviewSummary, HomeSummary, ReviewBatch,
-  LeaderboardRow, FileCheckResult, UploadView, ReportView, ReportType, CommentView, InviteView, AdminUserView,
+  LeaderboardRow, RankInfo, FileCheckResult, UploadView, ReportView, ReportType, CommentView, InviteView, AdminUserView,
   AliasCandidateView, ContentStatus, Exam, ScopePreviewRequest, ScopePreview, ScopeSaveRequest, ScopeSaveResult,
   RulesSaveRequest, RulesSaveResult, WritingRules,
   ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
@@ -70,6 +70,7 @@ export const api = {
   setStats: (subject?: string) => req<SetStat[]>('GET', '/me/set-stats' + (subject ? q({ subject }) : '')),
   reviewBatch: (subject: string, exam: Exam) => req<ReviewBatch>('POST', '/review/batches', { subject, exam }),
   leaderboard: () => req<LeaderboardRow[]>('GET', '/leaderboard'),
+  rank: (itemIds: string[]) => req<RankInfo>('POST', '/me/rank', { itemIds }),
   // 업로드
   checkUploads: (files: File[]) => { const f = new FormData(); files.forEach((x) => f.append('files', x, x.name)); return req<FileCheckResult[]>('POST', '/uploads/check', f); },
   submitUploads: (files: File[]) => { const f = new FormData(); files.forEach((x) => f.append('files', x, x.name)); return req<{ upload: UploadView; results: FileCheckResult[] }>('POST', '/uploads', f); },

@@ -2,7 +2,7 @@
 import { Hono } from 'hono';
 import {
   gradeAnswer, newCardState, reviewCard, EXAMS,
-  type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
+  type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -176,7 +176,8 @@ export function setStats(app: AppContext, userId: number, subject?: string): Set
   return [...by.values()];
 }
 
-export function leaderboard(app: AppContext): LeaderboardRow[] {
+/** 리더보드 순서(푼 문제 수 → 정답률 → 먼저 가입). solvedIds 는 순위 안내(rankInfo)용 */
+function leaderboardRows(app: AppContext) {
   const rows = all<{ user_id: number; item_id: string; correct: number }>(app.db,
     `SELECT a.user_id, a.item_id, a.correct FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
      JOIN users u ON u.id = a.user_id WHERE s.counted = 1 AND u.status = 'active'`);
@@ -188,10 +189,25 @@ export function leaderboard(app: AppContext): LeaderboardRow[] {
   }
   const users = new Map(all<{ id: number; nickname: string; created_at: number }>(app.db, 'SELECT id, nickname, created_at FROM users').map((u) => [u.id, u]));
   return [...by.entries()].map(([id, x]) => ({
-    nickname: users.get(id)!.nickname, solved: x.solved.size, attempts: x.attempts, correct: x.correct,
-    accuracy: x.attempts ? x.correct / x.attempts : 0, _c: users.get(id)!.created_at,
-  })).sort((a, b) => b.solved - a.solved || b.accuracy - a.accuracy || a._c - b._c)
-    .map(({ _c, ...r }) => r);
+    userId: id, solvedIds: x.solved,
+    row: { nickname: users.get(id)!.nickname, solved: x.solved.size, attempts: x.attempts, correct: x.correct, accuracy: x.attempts ? x.correct / x.attempts : 0 } as LeaderboardRow,
+    _c: users.get(id)!.created_at,
+  })).sort((a, b) => b.row.solved - a.row.solved || b.row.accuracy - a.row.accuracy || a._c - b._c);
+}
+
+export function leaderboard(app: AppContext): LeaderboardRow[] {
+  return leaderboardRows(app).map((x) => x.row);
+}
+
+/** 풀이 화면 순위 안내: 내 순위 · 바로 앞 · 뒤, 그리고 보낸 문항 중 아직 안 푼(세면 푼 문제 수가 느는) 문항 */
+export function rankInfo(app: AppContext, userId: number, itemIds: string[]): RankInfo {
+  const list = leaderboardRows(app);
+  const at = (i: number): RankNeighbor | null => i >= 0 && i < list.length ? { rank: i + 1, nickname: list[i].row.nickname, solved: list[i].row.solved } : null;
+  const i = list.findIndex((x) => x.userId === userId);
+  const solved = i >= 0 ? list[i].solvedIds : new Set<string>();
+  const seen = new Set<string>();
+  const newItemIds = itemIds.filter((id) => { const r = app.resolve(id); if (solved.has(r) || seen.has(r)) return false; seen.add(r); return true; });
+  return { total: list.length, me: i >= 0 ? at(i) : null, ahead: i >= 0 ? at(i - 1) : at(list.length - 1), behind: i >= 0 ? at(i + 1) : null, newItemIds };
 }
 
 export function recordRoutes(): Hono<Env> {
@@ -319,6 +335,12 @@ export function recordRoutes(): Hono<Env> {
 
   // ── 리더보드 ──
   r.get('/leaderboard', (c) => { requireUser(c); return c.json(leaderboard(c.get('app'))); });
+  r.post('/me/rank', async (c) => {
+    const u = requireUser(c);
+    const b = await body(c);
+    const ids = Array.isArray(b.itemIds) ? b.itemIds.filter((x): x is string => typeof x === 'string').slice(0, 2000) : [];
+    return c.json(rankInfo(c.get('app'), u.id, ids));
+  });
 
   return r;
 }

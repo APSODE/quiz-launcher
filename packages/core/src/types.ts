@@ -176,6 +176,9 @@ export interface ReviewBatch { batchId: number; subject: string; exam: Exam; ite
 
 // ── 리더보드 ──
 export interface LeaderboardRow { nickname: string; solved: number; accuracy: number; attempts: number; correct: number }
+/** 풀이 화면의 순위 안내: 내 순위와 바로 앞 · 뒤 사람(푼 문제 수 기준), 보낸 문항 중 내가 아직 안 푼 것 */
+export interface RankNeighbor { rank: number; nickname: string; solved: number }
+export interface RankInfo { total: number; me: RankNeighbor | null; ahead: RankNeighbor | null; behind: RankNeighbor | null; newItemIds: string[] }
 
 // ── 과목 표시 설정 ──
 export interface SubjectPref { subject: string; hidden: boolean }

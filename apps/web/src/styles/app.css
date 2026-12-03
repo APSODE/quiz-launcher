@@ -38,6 +38,30 @@
   .pwrap { padding: 12px 32px 0; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); }
   .paside { display: flex; flex-direction: column; gap: 6px; }
 }
+/* 오른쪽 카드: 문항 번호 + 리더보드 (G안) */
+.side-card { background: var(--card); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); }
+.rank-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 8px; }
+.rank-head .m { font-family: var(--mono); font-weight: 500; color: var(--faint); }
+.rank-head a { font-weight: 500; color: var(--sub); }
+.rank-sec { border-top: 1px solid var(--line2); margin: 14px -16px 0; padding: 14px 16px 0; }
+.rank-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.rank-big { font-size: 20px; font-weight: 700; letter-spacing: -.4px; }
+.rank-num { font-family: var(--mono); font-size: 30px; font-weight: 600; color: var(--ok-ink); letter-spacing: -1px; line-height: 1; }
+.rank-unit { font-size: 15px; font-weight: 700; }
+.rank-sub { font-size: 13px; color: var(--sub); }
+.rank-sub b { color: var(--ok-ink); }
+.rank-bar { height: 6px; border-radius: 3px; background: var(--wait-bg); margin: 10px 0 4px; overflow: hidden; }
+.rank-bar span { display: block; height: 100%; background: var(--ok); border-radius: 3px; transition: width .3s; }
+.rank-note { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 6px; }
+.rank-note .plus, .rank-row .plus { color: var(--ok-ink); }
+.rank-ladder { border-top: 1px solid var(--line2); margin-top: 10px; padding-top: 4px; }
+.rank-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; }
+.rank-row .m { font-family: var(--mono); }
+.rank-row > .m:first-child { color: var(--faint); }
+.rank-row .nick { color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-row.me { background: var(--sage-bg); border-radius: 8px; padding: 6px 8px; margin: 0 -8px; }
+.rank-row.me > .m:first-child { color: var(--ink); font-weight: 600; }
+
 .numgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .numgrid span { height: 32px; font-family: var(--mono); font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #CFCFCF; color: var(--sub); }
 .numgrid .d { background: var(--hl); border-color: #A9D3B8; color: var(--ok-ink); font-weight: 600; }
@@ -511,4 +535,41 @@ body:has(.deskhead) .topbar-in { max-width: 1360px; padding: 0 40px; }
   .upfiles tr.sub { border-top: 0; padding-top: 0; }
   .upfiles td, .upfiles td:first-child { padding: 2px 0; border: 0; }
   .upfiles td:nth-child(2) { margin: 4px 0; }
+}
+
+/* ── G안: 본문 칸을 오른쪽 카드 높이에 맞추고, 안쪽 글자를 키운다 ── */
+.key-hint { display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--sub); background: var(--bg); border: 1px solid var(--off-line); border-bottom-width: 2px; border-radius: 6px; padding: 0 7px; line-height: 1.5; }
+.ox-btn .ox-word { font-size: 14px; font-weight: 700; }
+.choice { align-items: center; }
+.choice .num { width: 30px; height: 30px; border-radius: 50%; background: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--wait-ink); }
+.choice { grid-template-columns: 38px 1fr auto; }
+.choice.correct .num { background: var(--hl); color: var(--ok-ink); }
+.choice.wrong .num { background: var(--bad-bg); color: var(--bad-tag); }
+.hint-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.hint-btn svg { color: var(--ok); flex: none; }
+.answer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.answer-head .answer-label { margin-bottom: 0; }
+.answer-guide { font-size: 12px; color: var(--sub); }
+.pbody { display: flex; flex-direction: column; }
+@media (min-width: 961px) {
+  .pwrap { align-items: stretch; }
+  .paside { align-self: start; }
+  .pbody { flex: 1; }
+  .pgrow { flex: 1; display: flex; flex-direction: column; }
+  .panel.pgrow > .ox-grid { flex: 1; }
+  .panel.pgrow > .ox-grid { gap: 12px; }
+  .panel.pgrow .ox-btn { height: auto; min-height: 220px; gap: 12px; }
+  .ox-btn .big-ox { font-size: 104px; line-height: .9; }
+  .ox-btn .ox-word { font-size: 18px; }
+  .ox-btn .sub { font-size: 13px; }
+  .rows.choices.pgrow { padding: 4px 16px; }
+  .rows.choices.pgrow .choice { flex: 1; min-height: 72px; font-size: 21px; font-weight: 500; gap: 14px; grid-template-columns: 44px 1fr auto; }
+  .choice .num { width: 40px; height: 40px; font-size: 17px; }
+  .key-hint { font-size: 13px; padding: 1px 8px; }
+  .short-panel { padding: 20px; }
+  .short-panel .answer-label { font-size: 17px; color: var(--ink); }
+  .short-panel .answer-guide { font-size: 14px; }
+  .short-panel .short-input { flex: 1; min-height: 140px; font-size: 26px; font-weight: 500; line-height: 1.4; padding: 20px 22px; border-radius: 14px; resize: none; }
+  .hint-btn { font-size: 15px; min-height: 40px; }
+  .kbd-note { font-size: 13px; }
 }
