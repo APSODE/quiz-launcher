@@ -77,6 +77,9 @@
 
 /* 단답 */
 .answer-label { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: block; }
+.hint-box { margin-top: 10px; }
+.panel > .hint-box:first-child { margin-top: 0; }
+.hint-box .linkbtn:disabled { color: var(--faint); text-decoration: none; cursor: default; font-weight: 400; }
 .hint-note { padding: 10px 0 10px 12px; border-left: 3px solid #5FA87C; font-size: 13px; line-height: 1.7; margin-top: 8px; white-space: pre-wrap; }
 .my-answer { font-size: 15px; line-height: 1.6; }
 .my-answer .k { font-size: 12px; font-weight: 700; color: var(--sub); margin-right: 8px; }

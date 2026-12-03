@@ -21,6 +21,7 @@ export function validateParsedSet(set: ParsedSet, opts: { requireExam?: boolean 
     if (typeof q.question !== 'string' || !q.question.trim()) err(w, 'question 이 비어 있습니다.');
     if (q.answer === 'true' || q.answer === 'false') err(w, 'OX 정답이 문자열입니다(따옴표 없이 true/false).');
     if (!q.explanation) warn(w, 'explanation 이 없습니다.');
+    if ((q.type === 'short' || q.type === 'choice') && !String(q.hint ?? '').trim()) warn(w, 'hint 가 없습니다(단답 · 객관식은 힌트 한 줄).');
     if (q.type === 'ox') { oxAll++; if (q.answer === true) oxTrue++; }
     if (q.type === 'choice') {
       const ch = q.choices || [];

@@ -309,6 +309,15 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     <div class="panel"><p class="explain">{q.explanation}{q.source && <span class="src">{q.explanation ? ' — ' : ''}출처 {q.source}</span>}</p></div>
   ) : null;
 
+  // 단답 · 객관식: 답을 내기 전 힌트. 힌트가 없는 문항도 자리는 보여 준다(메뉴가 사라진 것처럼 보이지 않게)
+  const hintText = String(q.hint ?? '').trim();
+  const hintBox = <div class="hint-box">
+    {hintText
+      ? <button class="linkbtn" style={{ fontWeight: 700 }} onClick={() => setSt({ ...st, showHint: !st.showHint })}>{st.showHint ? '힌트 닫기' : '힌트 보기'}</button>
+      : <button class="linkbtn" disabled title="이 문항에는 힌트가 없어요">힌트 없음</button>}
+    {hintText && st.showHint && <p class="hint-note">{hintText}</p>}
+  </div>;
+
   let body: preact.ComponentChildren;
   if (q.type === 'ox') {
     const cls = (v: boolean) => {
@@ -344,6 +353,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           </button>;
         })}
       </div>
+      {!st.revealed && <div class="panel">{hintBox}</div>}
       {st.revealed && explain}
     </>;
   } else if (!st.revealed) {
@@ -353,10 +363,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <textarea id="short-answer" ref={shortRef} class="input" placeholder="답을 입력하세요" value={st.input}
           onInput={(e) => setSt({ ...stRef.current, input: (e.target as HTMLTextAreaElement).value })}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); confirm(); } }} />
-        {q.hint && String(q.hint).trim() && <div style={{ marginTop: 10 }}>
-          <button class="linkbtn" style={{ fontWeight: 700 }} onClick={() => setSt({ ...st, showHint: !st.showHint })}>{st.showHint ? '힌트 닫기' : '힌트 보기'}</button>
-          {st.showHint && <p class="hint-note">{q.hint}</p>}
-        </div>}
+        {hintBox}
       </div>
     </>;
   } else {
