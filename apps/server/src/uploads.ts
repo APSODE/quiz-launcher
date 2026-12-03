@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import {
   checkUploadFile, parseJSX, uploadTargetPath, uploadToJsx, formatCatalog, itemIdOf, REPORT_TYPES, UPLOAD_VOTE_DAYS, FLAG_LIMITS,
   type FileCheckResult, type SetDetail, type UploadFileView, type UploadJson, type UploadView, type QuestionType,
-  type ReportType, type ReviewFileView, type UploadVoteTally, type VoteResult, type ItemFlag,
+  type ReportType, type ReviewFileView, type UploadVoteTally, type VoteResult, type ItemFlag, type ReplaceTarget,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { vmEvaluate } from './content.ts';
@@ -33,15 +33,22 @@ async function readFiles(c: { req: { parseBody: (o: { all: true }) => Promise<Re
   return out;
 }
 
-/** 파일들 검사 (스키마 · 형식 · 기존/같은 제출 내 비슷한 문제) */
-export function checkFiles(app: AppContext, files: { name: string; text: string }[]): Checked[] {
+/** 교체 업로드 대상: 지금 콘텐츠의 세트 */
+export function replaceTargetOf(app: AppContext, path: string): ReplaceTarget | null {
+  const s = app.content.data.sets.get(path.normalize('NFC'));
+  if (!s) return null;
+  return { path: s.summary.path, subject: s.summary.subject, kind: s.summary.kind, exam: s.summary.exam, uploader: s.summary.uploaderUsername, questions: s.items };
+}
+
+/** 파일들 검사 (스키마 · 형식 · 기존/같은 제출 내 비슷한 문제 · 교체 대상). user 를 주면 교체 권한도 본다 */
+export function checkFiles(app: AppContext, files: { name: string; text: string }[], user?: { username: string; admin: boolean }): Checked[] {
   const parsed = files.map((f) => {
     try { return { name: f.name, raw: JSON.parse(f.text.replace(/^﻿/, '')) as unknown, err: null as string | null }; }
     catch (e) { return { name: f.name, raw: null, err: (e as Error).message }; }
   });
   const ok = parsed.filter((p) => !p.err && p.raw && typeof p.raw === 'object' && (p.raw as UploadJson).meta && typeof (p.raw as UploadJson).meta.subject === 'string')
     .map((p) => ({ name: p.name, data: p.raw as UploadJson }));
-  const ctx = { catalog: app.content.data.catalog, rules: app.content.data.rules, existing: app.content.existingQuestions(), evaluate: vmEvaluate };
+  const ctx = { catalog: app.content.data.catalog, rules: app.content.data.rules, existing: app.content.existingQuestions(), evaluate: vmEvaluate, replaceTarget: (p: string) => replaceTargetOf(app, p), user };
   return parsed.map((p) => {
     if (p.err) return { name: p.name, ok: false, messages: [{ level: 'error' as const, where: '파일', message: 'JSON 문법 오류: ' + p.err }], data: null };
     const r = checkUploadFile(p.name, p.raw, ctx, ok);
@@ -139,9 +146,13 @@ export async function commitApproved(app: AppContext, approved: ApprovedFile[], 
       } else if ((a.data.meta.grade != null && a.data.meta.grade !== entry.grade) || (a.data.meta.semester != null && a.data.meta.semester !== entry.semester)) {
         return { error: `${a.row.original_name}: ${subject} 의 학년 · 학기가 과목목록(${entry.grade}학년 ${entry.semester}학기)과 다릅니다.` };
       }
-      const target = uploadTargetPath(a.data, (p) => chosen.has(p) || existsSync(join(dir, p)));
+      // 교체 업로드: 그 세트 파일을 덮어쓴다(다시 검사에서 대상이 있는지 확인함). 원본 문항 id 를 이어 간다
+      const rt = a.data.meta.replaces ? replaceTargetOf(app, a.data.meta.replaces) : null;
+      if (a.data.meta.replaces && !rt) return { error: `${a.row.original_name}: 바꿀 세트가 없습니다: ${a.data.meta.replaces}` };
+      const target = rt ? rt.path : uploadTargetPath(a.data, (p) => chosen.has(p) || existsSync(join(dir, p)));
+      if (chosen.has(target)) return { error: `${a.row.original_name}: 같은 세트(${target})를 두 파일이 바꿉니다.` };
       chosen.add(target);
-      writes.push({ path: target, content: uploadToJsx(a.data, { uploaderUsername: uploader.username, uploaderNickname: uploader.nickname, date, now: t }) });
+      writes.push({ path: target, content: uploadToJsx(a.data, { uploaderUsername: uploader.username, uploaderNickname: uploader.nickname, date, now: t, replaceTarget: rt }) });
       t += 1000;
       paths.set(a.row.id, target);
     }
@@ -253,9 +264,9 @@ export function uploadRoutes(): Hono<Env> {
   const r = new Hono<Env>();
 
   r.post('/uploads/check', async (c) => {
-    requireUser(c);
+    const u = requireUser(c);
     const app = c.get('app');
-    return c.json(checkFiles(app, await readFiles(c, app)).map(strip));
+    return c.json(checkFiles(app, await readFiles(c, app), { username: u.username, admin: u.role === 'admin' }).map(strip));
   });
 
   r.post('/uploads', async (c) => {
@@ -264,7 +275,7 @@ export function uploadRoutes(): Hono<Env> {
     const n = get<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM uploads WHERE user_id = ? AND created_at > ?', u.id, now() - 86400000)!.n;
     if (n >= app.config.uploadDailyLimit) fail(429, `하루 제출은 ${app.config.uploadDailyLimit}건까지입니다.`);
     const files = await readFiles(c, app);
-    const results = checkFiles(app, files);
+    const results = checkFiles(app, files, { username: u.username, admin: u.role === 'admin' });
     if (results.some((x) => !x.ok)) return c.json({ error: '오류가 있는 파일이 있어 제출하지 않았습니다.', results: results.map(strip) }, 400);
     const id = tx(app.db, () => {
       const t = now();

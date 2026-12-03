@@ -40,6 +40,21 @@ export function Messages({ list }: { list: CheckMessage[] }) {
   if (!list.length) return null;
   return <ul class="msg-list">{list.map((m, i) => <li key={i} class={m.level}><b>{m.level === 'error' ? '오류' : '경고'} · {m.where}</b> {m.message}</li>)}</ul>;
 }
+/** 교체 업로드: 원본 세트와 비교 (그대로 · 바뀜 · 새로 · 빠짐) */
+function ReplaceDiffView({ d }: { d: NonNullable<FileCheckResult['replace']> }) {
+  const label = { changed: '바뀜', added: '새로', removed: '빠짐' } as const;
+  return (
+    <details style={{ marginTop: 6 }}>
+      <summary class="m">기존 세트 교체: <span class="path">{d.path}</span> — 그대로 {d.kept} · 바뀜 {d.changed} · 새로 {d.added} · 빠짐 {d.removed}</summary>
+      {d.changes.length > 0 && <ul class="msg-list">{d.changes.map((c, i) => (
+        <li key={i} class={c.kind === 'removed' ? 'error' : c.kind === 'added' ? '' : 'warn'}>
+          <b>{label[c.kind]} · {c.kind === 'removed' ? `원본 ${c.no}번` : `${c.no}번`}</b>{' '}
+          {c.kind === 'changed' ? (c.before === c.after ? <>{c.after} <span class="muted">(질문 글은 같고 답 · 해설 등이 바뀜)</span></> : <><s class="muted">{c.before}</s> → {c.after}</>) : (c.after ?? c.before)}
+        </li>
+      ))}</ul>}
+    </details>
+  );
+}
 export function CheckResultView({ r, children }: { r: FileCheckResult; children?: preact.ComponentChildren }) {
   const errs = r.messages.filter((m) => m.level === 'error').length, warns = r.messages.length - errs;
   return (
@@ -49,8 +64,10 @@ export function CheckResultView({ r, children }: { r: FileCheckResult; children?
         {r.ok ? <Pill tone="ok">통과</Pill> : <Pill tone="err">오류 {errs}</Pill>}
         {warns > 0 && <Pill tone="warn">경고 {warns}</Pill>}
         {r.newSubject && <Pill tone="off">새 과목 ({r.newSubject.grade}학년 {r.newSubject.semester}학기)</Pill>}
+        {r.replace && <Pill tone="blue">교체</Pill>}
       </div>
       {r.subject && <div class="muted m" style={{ marginTop: 6 }}>{r.subject} · {r.exam} · {r.kind} · {r.title} · 문제 {r.questionCount ?? 0} · 용어 {r.termCount ?? 0}</div>}
+      {r.replace && <ReplaceDiffView d={r.replace} />}
       <Messages list={r.messages} />
       {children}
     </div>
@@ -158,7 +175,7 @@ function UploadBlock({ u, onCancel }: { u: UploadView; onCancel: (id: number) =>
           <tr key={f.id}>
             <td class="fname">{f.name}</td>
             <td>{statusPill(f.status)}</td>
-            <td>{f.title}<div class="path">{f.subject} · {f.exam}{f.kind ? ` · ${f.kind}` : ''}</div></td>
+            <td>{f.title}{f.replace && <> <Pill tone="blue">교체</Pill></>}<div class="path">{f.subject} · {f.exam}{f.kind ? ` · ${f.kind}` : ''}</div></td>
             <td>{f.status === 'pending' && f.vote ? <VoteProgress v={f.vote} />
               : f.vote?.decidedBy ? <span class="muted">결정: {f.vote.decidedBy}{f.vote.approve + f.vote.reject > 0 ? ` · 찬성 ${f.vote.approve} · 반대 ${f.vote.reject}` : ''}</span> : null}
               {f.targetPath && <div class="path">{f.targetPath}</div>}</td>

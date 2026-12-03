@@ -186,6 +186,19 @@ export interface UploadMeta {
   unit?: string; topic?: string; grade?: number; semester?: 1 | 2;
   scopeRev?: number;         // 출제 기준 범위 rev (현재 rev 와 다르면 경고)
   rulesRev?: number;         // 출제 기준 전역 출제 규칙 rev (출제규칙.json, 지금 rev 보다 낮으면 경고 · JSX 에는 안 남김)
+  replaces?: string;         // 교체 업로드: 바꿀 기존 세트 경로(예: 운영체제/일반문제/x.jsx). 승인되면 그 파일을 덮어쓴다
+}
+/** 교체 업로드 대상(기존 세트) — 서버가 콘텐츠에서 찾아 준다 */
+export interface ReplaceTarget {
+  path: string; subject: string; kind: Kind; exam?: string; uploader?: string;
+  questions: Question[];
+}
+/** 교체 업로드 비교 결과 (검수 화면 표시용) */
+export interface ReplaceDiff {
+  path: string;
+  kept: number; changed: number; added: number; removed: number;
+  /** 바뀐 · 새 · 빠진 문항. no = 업로드 파일 안 번호(빠진 문항은 원본 번호) */
+  changes: { kind: 'changed' | 'added' | 'removed'; no: number; before?: string; after?: string }[];
 }
 export interface UploadJson { meta: UploadMeta; questions?: Record<string, unknown>[]; terms?: Term[] }
 export interface CheckMessage { level: 'error' | 'warn'; where: string; message: string }
@@ -196,6 +209,7 @@ export interface FileCheckResult {
   subject?: string; exam?: Exam; kind?: Kind; title?: string;
   newSubject?: { grade: number; semester: 1 | 2 } | null;
   questionCount?: number; termCount?: number;
+  replace?: ReplaceDiff;     // 교체 업로드면 원본과 비교한 결과
 }
 export type UploadFileStatus = 'pending' | 'approved' | 'rejected';
 export interface UploadFileView extends FileCheckResult {

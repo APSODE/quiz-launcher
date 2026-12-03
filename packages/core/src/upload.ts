@@ -1,15 +1,15 @@
 // 업로드 JSON 검사 · JSX 변환 (설계 8장)
 import { parseJSX, type Evaluate } from './parse.ts';
 import { validateParsedSet } from './validate.ts';
-import { newFixedId } from './itemId.ts';
+import { newFixedId, questionHash } from './itemId.ts';
 import { similarity } from './similar.ts';
 import { scopeIssues } from './scope.ts';
 import { DEFAULT_DIFFICULTY_MIX, difficultyMixGap } from './difficulty.ts';
-import type { Catalog, CheckMessage, WritingRules, Difficulty, Exam, FileCheckResult, Kind, ParsedSet, UploadJson } from './types.ts';
+import type { Catalog, CheckMessage, WritingRules, Difficulty, Exam, FileCheckResult, Kind, ParsedSet, Question, ReplaceDiff, ReplaceTarget, UploadJson } from './types.ts';
 import { DIFFICULTIES, EXAMS, KINDS } from './types.ts';
 
-const META_KEYS = new Set(['subject', 'exam', 'kind', 'title', 'unit', 'topic', 'grade', 'semester', 'scopeRev', 'rulesRev']);
-const Q_KEYS = new Set(['category', 'question', 'answer', 'choices', 'answers', 'displayAnswer', 'hint', 'explanation', 'source', 'difficulty']);
+const META_KEYS = new Set(['subject', 'exam', 'kind', 'title', 'unit', 'topic', 'grade', 'semester', 'scopeRev', 'rulesRev', 'replaces']);
+const Q_KEYS = new Set(['id', 'category', 'question', 'answer', 'choices', 'answers', 'displayAnswer', 'hint', 'explanation', 'source', 'difficulty']);
 /** 난이도 비율 경고: 난이도를 적은 문항이 이만큼 이상일 때, 목표 비율과 이만큼(%p) 넘게 다르면 */
 export const MIX_WARN_MIN = 10, MIX_WARN_GAP = 15;
 const T_KEYS = new Set(['terms', 'group', 'desc']);
@@ -21,6 +21,55 @@ export interface CheckUploadContext {
   dupThreshold?: number;              // 기본 0.8
   evaluate?: Evaluate;
   rules?: WritingRules | null;         // 전역 출제 규칙 (rulesRev 가 낮으면 경고)
+  /** 교체 업로드 대상 찾기(경로 → 기존 세트). 없으면 교체 업로드는 오류 */
+  replaceTarget?: (path: string) => ReplaceTarget | null;
+  /** 올리는 사람. 주면 교체 권한(원래 올린 사람 · 관리자)을 본다. 승인 때 다시 검사에서는 생략 */
+  user?: { username: string; admin: boolean };
+}
+
+/**
+ * 교체 업로드 문항의 id 정하기. 결과: 문자열 = 그 id 유지 · null = id 없이(원본도 id 없음 → 질문 글 해시 ID 유지) · undefined = 새 고정 id.
+ * id 를 적은 문항은 그 id. 안 적은 문항은 질문 글이 똑같은 원본 문항이 있으면 그 문항의 ID 를 이어 간다(풀이 기록 유지).
+ */
+export function resolveReplaceIds(questions: { id?: unknown; question?: unknown }[], target: ReplaceTarget): (string | null | undefined)[] {
+  const used = new Set<string>();
+  const out: (string | null | undefined)[] = questions.map((q) => {
+    if (typeof q.id === 'string' && q.id) { used.add('id:' + q.id); return q.id; }
+    return undefined;
+  });
+  const byHash = new Map<string, Question[]>();
+  for (const o of target.questions) { const h = questionHash(o.question); byHash.set(h, [...(byHash.get(h) ?? []), o]); }
+  questions.forEach((q, i) => {
+    if (typeof q.id === 'string' && q.id) return;
+    for (const o of byHash.get(questionHash(q.question)) ?? []) {
+      const key = o.id ? 'id:' + o.id : 'h:' + questionHash(o.question);
+      if (used.has(key)) continue;
+      used.add(key);
+      out[i] = o.id ? o.id : null;
+      return;
+    }
+  });
+  return out;
+}
+
+const sigOf = (q: Question) => JSON.stringify([q.type, q.question, q.category, q.answer, q.answerIndex, q.choices, q.answers, q.displayAnswer, q.explanation, q.hint, q.source, q.difficulty]);
+
+/** 원본 세트와 업로드 문항 비교 (parsed = 업로드를 파싱한 문항, ids = resolveReplaceIds) */
+export function replaceDiff(target: ReplaceTarget, parsed: Question[], ids: (string | null | undefined)[]): ReplaceDiff {
+  const d: ReplaceDiff = { path: target.path, kept: 0, changed: 0, added: 0, removed: 0, changes: [] };
+  const matched = new Set<number>();
+  parsed.forEach((q, i) => {
+    const r = ids[i];
+    const oi = r === undefined ? -1
+      : target.questions.findIndex((o, j) => !matched.has(j) && (r === null ? !o.id && questionHash(o.question) === questionHash(q.question) : o.id === r));
+    if (oi < 0) { d.added++; d.changes.push({ kind: 'added', no: i + 1, after: q.question }); return; }
+    matched.add(oi);
+    const o = target.questions[oi];
+    if (sigOf(o) === sigOf(q)) d.kept++;
+    else { d.changed++; d.changes.push({ kind: 'changed', no: i + 1, before: o.question, after: q.question }); }
+  });
+  target.questions.forEach((o, j) => { if (!matched.has(j)) { d.removed++; d.changes.push({ kind: 'removed', no: j + 1, before: o.question }); } });
+  return d;
 }
 
 /** 스키마 검사. 통과하면 data 를 돌려준다 */
@@ -44,6 +93,8 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
   if (!KINDS.includes(m.kind as never)) err('meta', 'kind 는 일반문제 · 모의고사 · 기출 · 단어집 중 하나');
   if (m.scopeRev != null && (!Number.isInteger(m.scopeRev) || (m.scopeRev as number) < 1)) err('meta', 'scopeRev 는 1 이상의 정수(범위 rev)여야 합니다.');
   if (m.rulesRev != null && (!Number.isInteger(m.rulesRev) || (m.rulesRev as number) < 1)) err('meta', 'rulesRev 는 1 이상의 정수(출제 규칙 rev)여야 합니다.');
+  if (m.replaces != null && (typeof m.replaces !== 'string' || !/^[^/\\]+\/[^/\\]+\/[^/\\]+\.jsx$/.test(m.replaces) || m.replaces.includes('..') || m.replaces.startsWith('.')))
+    err('meta', 'replaces 는 바꿀 세트 경로(<과목>/<종류>/<파일>.jsx)여야 합니다.');
   if (typeof m.subject === 'string' && /[\/\\]|^\.|\.\./.test(m.subject)) err('meta', 'subject 에 / \\ . 로 시작하는 이름은 쓸 수 없습니다.');
   if (typeof m.subject === 'string') {
     const subj = m.subject.normalize('NFC').trim();
@@ -69,6 +120,10 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
     const x = q as Record<string, unknown>;
     if (x.difficulty != null && !DIFFICULTIES.includes(x.difficulty as Difficulty)) err(`${i + 1}번`, `difficulty 는 "기초" · "표준" · "심화" 중 하나여야 합니다: ${JSON.stringify(x.difficulty)}`);
     if (x.source != null && (typeof x.source !== 'string' || !x.source.trim())) err(`${i + 1}번`, 'source 는 비어 있지 않은 문자열이어야 합니다.');
+    if (x.id != null) {
+      if (m.replaces == null) err(`${i + 1}번`, 'id 는 교체 업로드(meta.replaces)에서만 쓸 수 있습니다.');
+      else if (typeof x.id !== 'string' || !x.id.trim()) err(`${i + 1}번`, 'id 는 비어 있지 않은 문자열이어야 합니다.');
+    }
   });
   ta.forEach((t, i) => {
     if (!t || typeof t !== 'object') { err(`용어 ${i + 1}번`, '객체여야 합니다.'); return; }
@@ -78,9 +133,13 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
   return { data: messages.some((x) => x.level === 'error') ? null : (raw as UploadJson), messages, newSubject };
 }
 
-export interface JsxOptions { uploaderUsername: string; uploaderNickname: string; date: string; assignIds?: boolean; now?: number }
+export interface JsxOptions {
+  uploaderUsername: string; uploaderNickname: string; date: string; assignIds?: boolean; now?: number;
+  /** 교체 업로드: 원본 세트(문항 id 를 이어 가고, META.uploader 는 원래 올린 사람으로) */
+  replaceTarget?: ReplaceTarget | null;
+}
 
-/** JSON → JSX 원문. 문항마다 고정 id 를 붙인다 */
+/** JSON → JSX 원문. 문항마다 고정 id 를 붙인다(교체 업로드면 원본 id 를 이어 간다) */
 export function uploadToJsx(data: UploadJson, o: JsxOptions): string {
   const m = data.meta;
   const meta: Record<string, unknown> = { group: m.subject.normalize('NFC').trim(), exam: m.exam };
@@ -88,12 +147,22 @@ export function uploadToJsx(data: UploadJson, o: JsxOptions): string {
   meta.title = m.title;
   if (m.topic) meta.topic = m.topic;
   if (m.scopeRev != null) meta.scopeRev = m.scopeRev;
-  meta.uploader = o.uploaderUsername;
+  const rt = o.replaceTarget ?? null;
+  meta.uploader = rt?.uploader || o.uploaderUsername;
   let t = o.now ?? Date.now();
-  const lines = [`// 업로드: ${o.uploaderNickname.replace(/[\r\n]/g, ' ')}(${o.uploaderUsername}) · ${o.date}`, `const META = ${JSON.stringify(meta)};`, ''];
+  const who = `${o.uploaderNickname.replace(/[\r\n]/g, ' ')}(${o.uploaderUsername}) · ${o.date}`;
+  const lines = [rt ? `// 교체 업로드: ${who}` : `// 업로드: ${who}`, `const META = ${JSON.stringify(meta)};`, ''];
   if (data.questions?.length) {
+    const ids = rt ? resolveReplaceIds(data.questions, rt) : null;
     lines.push('const QUESTIONS = [');
-    for (const q of data.questions) lines.push('  ' + JSON.stringify(o.assignIds === false ? q : { id: newFixedId(t++), ...q }) + ',');
+    data.questions.forEach((q, i) => {
+      const { id: _id, ...rest } = q;
+      let out: Record<string, unknown>;
+      if (o.assignIds === false) out = q;
+      else if (ids && ids[i] !== undefined) out = ids[i] === null ? rest : { id: ids[i], ...rest };
+      else out = { id: newFixedId(t++), ...rest };
+      lines.push('  ' + JSON.stringify(out) + ',');
+    });
     lines.push('];', '');
   }
   if (data.terms?.length) {
@@ -131,8 +200,31 @@ export function checkUploadFile(name: string, raw: unknown, ctx: CheckUploadCont
   res.parsed = parsed;
   res.questionCount = parsed.questions.length; res.termCount = parsed.terms.length;
   messages.push(...validateParsedSet(parsed));
+  const rp = data.meta.replaces?.normalize('NFC');
+  if (rp) {
+    const err = (where: string, message: string) => messages.push({ level: 'error', where, message });
+    const target = ctx.replaceTarget?.(rp) ?? null;
+    if (!ctx.replaceTarget) err('meta', '이 검사에서는 교체 업로드(replaces)를 확인할 수 없습니다.');
+    else if (!target) err('meta', `바꿀 세트가 없습니다: ${rp}`);
+    else {
+      if (target.subject !== res.subject) err('meta', `과목이 원본(${target.subject})과 다릅니다.`);
+      if (target.kind !== data.meta.kind) err('meta', `kind 가 원본(${target.kind})과 다릅니다. 다른 종류로 옮기려면 새 세트로 올리세요.`);
+      if (target.exam && target.exam !== data.meta.exam) err('meta', `exam 이 원본(${target.exam})과 다릅니다.`);
+      if (ctx.user && !ctx.user.admin && target.uploader !== ctx.user.username) err('meta', '원래 올린 사람이나 관리자만 이 세트를 교체할 수 있습니다.');
+      const have = new Set(target.questions.map((x) => x.id).filter(Boolean));
+      const seen = new Set<string>();
+      parsed.questions.forEach((q, i) => {
+        if (!q.id) return;
+        if (!have.has(q.id)) err(`${i + 1}번`, `원본 세트에 없는 id: ${q.id}`);
+        else if (seen.has(q.id)) err(`${i + 1}번`, `id 가 겹칩니다: ${q.id}`);
+        seen.add(q.id);
+      });
+      if (!messages.some((x) => x.level === 'error')) res.replace = replaceDiff(target, parsed.questions, resolveReplaceIds(parsed.questions, target));
+    }
+    if (batchOthers.some((o) => o.name !== name && o.data.meta.replaces?.normalize('NFC') === rp)) err('meta', `같이 올린 다른 파일도 ${rp} 를 교체합니다.`);
+  }
   const th = ctx.dupThreshold ?? 0.8;
-  const same = ctx.existing.filter((e) => e.subject === res.subject);
+  const same = ctx.existing.filter((e) => e.subject === res.subject && e.path !== rp);
   parsed.questions.forEach((q, i) => {
     for (const e of same) {
       const s = similarity(q.question, e.question);

@@ -273,6 +273,33 @@ describe('업로드 → 승인 → 커밋 · push', () => {
     expect(mine[0].files[0]).toMatchObject({ status: 'approved', targetPath: target });
   }, 60000);
 
+  it('교체 업로드: 다른 사람은 막힘 → 올린 사람 제출 → 승인 시 같은 파일을 덮어쓰고 id 를 이어 감', async () => {
+    const target = '데이터베이스/일반문제/데이터베이스_정규화_OX_테스트.jsx';
+    const dir = t.sandbox.content;
+    const c = await login(t.app, 'judy', 'password1');
+    const oldItems = (await c.get('/content/set?path=' + encodeURIComponent(target))).json.items;
+    const oldIds = oldItems.map((x: any) => x.itemId);
+    const data = { ...newSubjectUpload, meta: { ...newSubjectUpload.meta, replaces: target }, terms: undefined,
+      questions: [newSubjectUpload.questions[0], { ...newSubjectUpload.questions[1], question: newSubjectUpload.questions[1].question + ' (고침)' }] };
+    const other = await login(t.app, 'ivan', 'password1');   // 앞 테스트에서 가입한 다른 사람(가입 횟수 제한 때문에 새로 가입하지 않음)
+    const bad = await other.raw('POST', '/uploads/check', uploadForm([{ name: 'r.json', data }]));
+    expect(bad.json[0].messages.some((m: any) => m.message.includes('원래 올린 사람이나 관리자'))).toBe(true);
+    const up = await c.raw('POST', '/uploads', uploadForm([{ name: 'r.json', data }]));
+    expect(up.status).toBe(200);
+    expect(up.json.upload.files[0].replace).toMatchObject({ path: target, kept: 1, changed: 0, added: 1, removed: 2 });
+    const admin = await login(t.app);
+    const d = await admin.post(`/admin/uploads/${up.json.upload.id}/decide`, { files: [{ id: up.json.upload.files[0].id, approve: true }] });
+    expect(d.json.ok).toBe(true);
+    const code = readFileSync(join(dir, target), 'utf8');
+    expect(code).toContain('교체 업로드');
+    expect(code).toContain('uploader":"judy"');
+    const items = (await c.get('/content/set?path=' + encodeURIComponent(target))).json.items;
+    expect(items).toHaveLength(2);
+    expect(items[0].itemId).toBe(oldIds[0]);                 // 그대로인 문항은 풀이 기록이 이어진다
+    expect(oldIds).not.toContain(items[1].itemId);           // 글이 바뀐 문항은 새 id
+    expect((await c.get('/uploads/mine')).json[0].files[0]).toMatchObject({ status: 'approved', targetPath: target });
+  }, 60000);
+
   it('반영이 오래 걸리면 queued 로 바로 응답 → decide-status 로 결과 확인 (프록시 100초 제한 대비)', async () => {
     const c = await memberClient(t, 'leo', '레오');
     const data = { ...newSubjectUpload, meta: { ...newSubjectUpload.meta, subject: '운영체제', grade: undefined, semester: undefined, exam: '중간고사', title: '백그라운드 반영 테스트' },

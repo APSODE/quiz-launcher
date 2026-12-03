@@ -88,3 +88,48 @@ describe('업로드 · rulesRev', () => {
     expect(jsx).not.toContain('rulesRev');
   });
 });
+
+describe('업로드 · 교체 (meta.replaces)', () => {
+  const P = '운영체제/일반문제/운영체제_t.jsx';
+  const orig = [
+    { type: 'ox' as const, category: '페이지 교체', question: '그대로인 문제입니다 원본', answer: true, explanation: '해설', source: '8장 p.3', difficulty: '표준' as const, id: 'u1' },
+    { type: 'ox' as const, category: '페이지 교체', question: '고칠 문제입니다 원본 글', answer: true, explanation: '해설', source: '8장 p.3', difficulty: '표준' as const, id: 'u2' },
+    { type: 'ox' as const, category: '페이지 교체', question: 'id 없는 옛 문제입니다', answer: false, explanation: '해설', source: '8장 p.3', difficulty: '표준' as const },
+    { type: 'ox' as const, category: '페이지 교체', question: '빠질 문제입니다 원본', answer: false, explanation: '해설', source: '8장 p.3', difficulty: '표준' as const, id: 'u4' },
+  ];
+  const target = { path: P, subject: '운영체제', kind: '일반문제' as const, exam: '기말고사', uploader: 'apsode', questions: orig };
+  const rctx = { ...ctx, existing: orig.map((o) => ({ subject: '운영체제', path: P, question: o.question })), replaceTarget: (p: string) => (p === P ? target : null) };
+  const base = (o: (typeof orig)[number]) => { const { type, id, ...r } = o; return r; };
+  const up = () => file([
+    base(orig[0]),                                                     // id 없이 같은 글 → u1 이어 감
+    { ...base(orig[1]), id: 'u2', question: '고친 문제입니다 새 글로' },   // id 로 이어 감, 바뀜
+    base(orig[2]),                                                     // id 없는 원본 → id 없이(해시 유지)
+    q(9),                                                              // 새 문항
+  ], { replaces: P });
+
+  it('비교: 그대로 · 바뀜 · 새로 · 빠짐, 대상 세트와의 중복 경고는 없음', () => {
+    const r = checkUploadFile('a.json', up(), { ...rctx, user: { username: 'apsode', admin: false } });
+    expect(r.ok).toBe(true);
+    expect(msgs(r).filter((x) => x.includes('비슷합니다'))).toEqual([]);
+    expect(r.replace).toMatchObject({ path: P, kept: 2, changed: 1, added: 1, removed: 1 });
+  });
+  it('JSX: 원본 id 를 이어 가고, id 없던 문항은 id 없이, 새 문항만 새 id', () => {
+    const code = uploadToJsx(up() as unknown as UploadJson, { uploaderUsername: 'admin', uploaderNickname: '관리자', date: '2026-12-03', replaceTarget: target });
+    const p = parseJSX(P, code, { group: '운영체제' });
+    expect(p.uploader).toBe('apsode');
+    expect(p.questions.slice(0, 3).map((x) => x.id)).toEqual(['u1', 'u2', undefined]);
+    expect(p.questions[3].id).toMatch(/^u[0-9a-z]+$/);
+    expect(p.questions[3].id).not.toBe('u4');
+    expect(code).not.toContain('replaces');
+  });
+  it('오류: 없는 세트 · 다른 사람 · 원본에 없는 id · kind 다름 · 교체가 아닌데 id', () => {
+    expect(msgs(checkUploadFile('a.json', file([q(1)], { replaces: '운영체제/일반문제/없음.jsx' }), rctx)).some((x) => x.includes('바꿀 세트가 없습니다'))).toBe(true);
+    expect(msgs(checkUploadFile('a.json', up(), { ...rctx, user: { username: 'other', admin: false } })).some((x) => x.includes('원래 올린 사람이나 관리자'))).toBe(true);
+    expect(checkUploadFile('a.json', up(), { ...rctx, user: { username: 'other', admin: true } }).ok).toBe(true);
+    expect(msgs(checkUploadFile('a.json', file([q(1, { id: 'zz' })], { replaces: P }), rctx)).some((x) => x.includes('원본 세트에 없는 id'))).toBe(true);
+    expect(msgs(checkUploadFile('a.json', file([q(1)], { replaces: P, kind: '모의고사' }), rctx)).some((x) => x.includes('kind 가 원본'))).toBe(true);
+    expect(msgs(checkUploadFile('a.json', file([q(1, { id: 'u1' })]), rctx)).some((x) => x.includes('교체 업로드(meta.replaces)에서만'))).toBe(true);
+    expect(msgs(checkUploadFile('a.json', file([q(1)], { replaces: '../x.jsx' }), rctx)).some((x) => x.startsWith('error meta replaces'))).toBe(true);
+    expect(msgs(checkUploadFile('a.json', up(), ctx)).some((x) => x.includes('확인할 수 없습니다'))).toBe(true);
+  });
+});
