@@ -10,7 +10,7 @@ import { Hono } from 'hono';
 import { timingSafeEqual } from 'node:crypto';
 import {
   essayMax, type EssayAdminView, type EssayElementResult, type EssayJobStatus, type EssayJobView, type EssaySetStat, type EssayStatus,
-  type EssayVerdict, type Item, ESSAY_SUBJECTS,
+  type EssayVerdict, type GpuModel, type GpuSample, type GpuView, type Item, ESSAY_SUBJECTS,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { all, get, run } from './db.ts';
@@ -118,9 +118,52 @@ export function checkEssayResult(q: Item, answer: string, raw: unknown): { eleme
 }
 
 // ── 상태 ──
-interface Grader { seen: number; host: string | null; model: string | null; loaded: boolean | null }
+interface GpuState { name: string | null; driver: string | null; memTotal: number | null; powerLimit: number | null; models: GpuModel[]; hist: GpuSample[] }
+interface Grader { seen: number; host: string | null; model: string | null; loaded: boolean | null; gpu: GpuState | null }
 const graders = new WeakMap<AppContext, Grader>();
-const graderOf = (app: AppContext): Grader => { let g = graders.get(app); if (!g) { g = { seen: 0, host: null, model: null, loaded: null }; graders.set(app, g); } return g; };
+const graderOf = (app: AppContext): Grader => { let g = graders.get(app); if (!g) { g = { seen: 0, host: null, model: null, loaded: null, gpu: null }; graders.set(app, g); } return g; };
+
+// ── 그래픽카드 (메모리에만, 2시간) ──
+const GPU_KEEP_MS = 2 * 3600_000;
+const GPU_RANGES = [1, 5, 10, 30, 120];       // 분
+const GPU_POINTS = 150;
+const gnum = (x: unknown, max = 1e6): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max ? Math.round(x * 10) / 10 : null);
+const gstr = (x: unknown): string | null => (typeof x === 'string' && x ? x.slice(0, 80) : null);
+function takeGpu(g: Grader, b: Record<string, unknown>, t = now()): number {
+  const st: GpuState = g.gpu ?? { name: null, driver: null, memTotal: null, powerLimit: null, models: [], hist: [] };
+  st.name = gstr(b.name) ?? st.name; st.driver = gstr(b.driver) ?? st.driver;
+  st.memTotal = gnum(b.memTotal) ?? st.memTotal; st.powerLimit = gnum(b.powerLimit, 1e4) ?? st.powerLimit;
+  if (Array.isArray(b.models)) st.models = b.models.slice(0, 8).filter((m): m is Record<string, unknown> => !!m && typeof m === 'object').map((m) => {
+    const exp = gnum(m.expiresIn, 1e7);
+    return { name: gstr(m.name) ?? '?', size: gnum(m.size, 1e13), vram: gnum(m.vram, 1e13), expiresAt: exp == null ? null : t + exp * 1000 };
+  });
+  const last = st.hist.length ? st.hist[st.hist.length - 1].t : 0;
+  const add = (Array.isArray(b.samples) ? b.samples.slice(-2000) : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').map((x) => ({
+    t: t - (gnum(x.ago, GPU_KEEP_MS) ?? 0), util: gnum(x.util, 100), mem: gnum(x.mem), temp: gnum(x.temp, 200),
+    power: gnum(x.power, 1e4), fan: gnum(x.fan, 100), clock: gnum(x.clock, 1e5),
+  })).filter((x) => x.t > last).sort((a, z) => a.t - z.t);
+  st.hist.push(...add);
+  const cut = t - GPU_KEEP_MS;
+  let i = 0; while (i < st.hist.length && st.hist[i].t < cut) i++;
+  if (i) st.hist.splice(0, i);
+  g.gpu = st;
+  return add.length;
+}
+/** range 분 동안의 기록을 최대 GPU_POINTS 개 구간으로 — 구간마다 최댓값(채점할 때 튄 값이 묻히지 않게) */
+export function gpuHist(hist: GpuSample[], range: number, t = now()): GpuSample[] {
+  const from = t - range * 60_000, xs = hist.filter((x) => x.t >= from);
+  if (xs.length <= GPU_POINTS) return xs;
+  const w = (range * 60_000) / GPU_POINTS, out: GpuSample[] = [];
+  const mx = (a: number | null, z: number | null) => (a == null ? z : z == null ? a : Math.max(a, z));
+  for (const x of xs) {
+    const k = Math.floor((x.t - from) / w), o = out[out.length - 1];
+    if (o && Math.floor((o.t - from) / w) === k) {
+      o.util = mx(o.util, x.util); o.mem = mx(o.mem, x.mem); o.temp = mx(o.temp, x.temp);
+      o.power = mx(o.power, x.power); o.fan = mx(o.fan, x.fan); o.clock = mx(o.clock, x.clock);
+    } else out.push({ ...x });
+  }
+  return out;
+}
 
 function setting(app: AppContext, key: string): { value: string; updated_at: number; updated_by: string | null } | undefined {
   return get(app.db, 'SELECT value, updated_at, updated_by FROM app_settings WHERE key = ?', key);
@@ -314,7 +357,25 @@ export function essayRoutes(): Hono<Env> {
     return c.json({ ok: true, total: res.total, warnings: res.warnings });
   });
 
+  r.post('/grader/gpu', async (c) => {
+    const app = graderAuth(c);
+    return c.json({ ok: true, added: takeGpu(graderOf(app), await body(c)) });
+  });
+
   // ── 최고 관리자 ──
+  r.get('/admin/essay/gpu', (c) => {
+    requireSuperAdmin(c);
+    const app = c.get('app');
+    const want = Number(c.req.query('range')), range = GPU_RANGES.includes(want) ? want : 30;
+    const g = graderOf(app), st = g.gpu, cur = st?.hist.length ? st.hist[st.hist.length - 1] : null;
+    const out: GpuView = {
+      online: essayStatus(app).online,
+      grading: get<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM essay_jobs WHERE status = 'grading'")!.n,
+      name: st?.name ?? null, driver: st?.driver ?? null, memTotal: st?.memTotal ?? null, powerLimit: st?.powerLimit ?? null,
+      at: cur?.t ?? null, cur, models: st?.models ?? [], range, hist: st ? gpuHist(st.hist, range) : [],
+    };
+    return c.json(out);
+  });
   r.get('/admin/essay', (c) => {
     requireSuperAdmin(c);
     const app = c.get('app');

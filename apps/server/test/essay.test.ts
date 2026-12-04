@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeTestApp, login, memberClient } from './helpers.ts';
-import { checkEssayResult } from '../src/essay.ts';
+import { checkEssayResult, gpuHist } from '../src/essay.ts';
 
 let t: Awaited<ReturnType<typeof makeTestApp>>;
 const PATH = 'C++프로그래밍/일반문제/C++프로그래밍_테스트_서술형.jsx';
@@ -91,6 +91,32 @@ describe('서술형 AI 채점', () => {
     expect(fixed.total).toBe(8);
     expect(fixed.appealStatus).toBe('resolved');
     expect((await c.get('/me/essay-stats')).json.find((x: any) => x.setPath === PATH)).toMatchObject({ graded: 1, max: 10 });
+  });
+
+  it('채점기가 보낸 그래픽카드 상태를 최고 관리자만 본다 (구간별 기록)', async () => {
+    const c = await memberClient(t, 'es_g', '서술지');
+    expect((await c.post('/grader/gpu', { name: 'x' })).status).toBe(401);
+    const samples = [6000, 4000, 2000, 0].map((ago, i) => ({ ago, util: [10, 90, 97, 40][i], mem: 21000, temp: 60 + i, power: 300, fan: 50, clock: 2600 }));
+    const sent = { name: 'NVIDIA GeForce RTX 5090', driver: '595.99', memTotal: 32607, powerLimit: 520, samples, models: [{ name: 'gemma4:31b', size: 21e9, vram: 21e9, expiresIn: 480 }] };
+    expect((await grader(c, '/grader/gpu', sent)).json).toEqual({ ok: true, added: 4 });
+    expect((await grader(c, '/grader/gpu', { ...sent, samples: [{ ago: 1000, util: 'bad', temp: 999 }] })).json.added).toBe(0); // 이미 받은 시각보다 앞 → 버림
+    expect((await c.get('/admin/essay/gpu')).status).toBe(403);
+    const admin = await login(t.app);
+    const v = (await admin.get('/admin/essay/gpu?range=1')).json;
+    expect(v).toMatchObject({ name: 'NVIDIA GeForce RTX 5090', memTotal: 32607, powerLimit: 520, range: 1 });
+    expect(v.hist.map((x: any) => x.util)).toEqual([10, 90, 97, 40]);
+    expect(v.cur.temp).toBe(63);
+    expect(v.models[0].name).toBe('gemma4:31b');
+    expect(v.models[0].expiresAt).toBeGreaterThan(Date.now() + 470_000);
+    expect((await admin.get('/admin/essay/gpu?range=7')).json.range).toBe(30); // 없는 구간 → 30분
+  });
+
+  it('그래픽카드 기록은 구간마다 최댓값으로 줄인다', () => {
+    const t0 = 1_000_000_000, hist = Array.from({ length: 1800 }, (_, i) => ({ t: t0 + i * 2000, util: i % 30 === 7 ? 99 : 5, mem: 1, temp: 40, power: 30, fan: 0, clock: 1000 }));
+    const h = gpuHist(hist, 60, t0 + 3600_000);
+    expect(h.length).toBeLessThanOrEqual(150);
+    expect(h.filter((x) => x.util === 99).length).toBe(60); // 튄 값이 하나도 묻히지 않음
+    expect(hist[0].util).toBe(5); // 원본은 그대로
   });
 
   it('최고 관리자가 끄면 새 채점을 받지 않고, 일반 회원은 스위치를 못 건드린다', async () => {

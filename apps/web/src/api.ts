@@ -6,7 +6,7 @@ import type {
   RulesSaveRequest, RulesSaveResult, WritingRules,
   ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
-  EssayStatus, EssayJobView, EssaySetStat, EssayAdminView,
+  EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -144,6 +144,7 @@ export const api = {
     saveRules: (b: RulesSaveRequest) => req<RulesSaveResult>('PUT', '/admin/rules', b),
     /** 서술형 AI 채점 (최고 관리자만) */
     essay: () => req<EssayAdminView>('GET', '/admin/essay'),
+    essayGpu: (range: number) => req<GpuView>('GET', `/admin/essay/gpu?range=${range}`),
     setEssay: (enabled: boolean) => req<EssayStatus>('PUT', '/admin/essay', { enabled }),
     regradeEssay: (id: number) => req<EssayJobView>('POST', `/admin/essay/jobs/${id}/regrade`),
     updateEssay: (id: number, b: { scores?: Record<string, number>; note?: string; resolve?: boolean }) => req<EssayJobView>('PUT', `/admin/essay/jobs/${id}`, b),

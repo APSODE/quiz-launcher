@@ -1,6 +1,6 @@
 // 관리자 → AI 채점 (최고 관리자만): 서술형 채점 켜기/끄기 · 채점기 상태 · 최근 채점과 이의 (시안 F)
 import { useEffect, useState } from 'preact/hooks';
-import type { EssayAdminView, EssayJobView } from '@quiz/core';
+import type { EssayAdminView, EssayJobView, GpuSample, GpuView } from '@quiz/core';
 import { api, ApiError } from '../../api.ts';
 import { ErrorBox, Pill, Spinner, useAsync } from '../../components/common.tsx';
 import { toast } from '../../state.ts';
@@ -47,6 +47,7 @@ export function EssayAdmin() {
           {!v.online && <p class="note" style={{ marginTop: 8 }}>집 PC에서 <span class="m">essay-grader</span> 컨테이너와 ollama가 돌고 있는지 확인하세요 (tools/essay-grader/README.md).</p>}
         </div>
       </div>
+      <GpuPanel />
       <div class="panel" style={{ marginTop: 12 }}>
         <h3>최근 채점 · 이의</h3>
         {v.recent.length === 0 ? <p class="muted">아직 채점 기록이 없어요.</p> : (
@@ -98,6 +99,90 @@ function JobDetail({ job, onChange }: { job: EssayJobView & { question: string }
         {job.appealStatus === 'open' && <button class="btn ghost" disabled={busy} onClick={() => act(() => api.admin.updateEssay(job.id, { note, resolve: true }), '이의를 처리했어요.')}>그대로 두고 이의 닫기</button>}
         <button class="btn ghost" disabled={busy} onClick={() => act(() => api.admin.regradeEssay(job.id), '다시 채점 대기열에 넣었어요.')}>다시 채점</button>
       </div>
+    </div>
+  );
+}
+
+// ── 그래픽카드 (시안 gpu-monitor 안 2) ──
+const RANGES: [number, string][] = [[1, '1분'], [5, '5분'], [10, '10분'], [30, '30분'], [120, '2시간']];
+const HOT_C = 83;
+const gb = (mib: number) => (mib / 1024).toFixed(1);
+const bgb = (b: number) => (b / 1024 ** 3).toFixed(1);
+const fmt = (x: number | null | undefined, d = 0) => (x == null ? '—' : x.toLocaleString('ko-KR', { maximumFractionDigits: d }));
+const left = (t: number) => { const s = Math.max(0, Math.round((t - Date.now()) / 1000)); return s < 60 ? `${s}초` : `${Math.round(s / 60)}분`; };
+
+function Spark({ hist, k, color, min = 0, max, range }: { hist: GpuSample[]; k: keyof GpuSample; color: string; min?: number; max: number; range: number }) {
+  const W = 240, H = 38, end = Date.now(), from = end - range * 60_000;
+  const pts = hist.filter((x) => x[k] != null).map((x) => [((x.t - from) / (end - from)) * W, H - 2 - Math.max(0, Math.min(1, ((x[k] as number) - min) / (max - min || 1))) * (H - 4)]);
+  if (pts.length < 2) return <svg class="gpu-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" />;
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return (
+    <svg class="gpu-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={`${line} L${pts[pts.length - 1][0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H}Z`} fill={color} opacity=".12" />
+      <path d={line} fill="none" stroke={color} stroke-width="1.6" vector-effect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function GpuPanel() {
+  const [range, setRange] = useState(30);
+  const r = useAsync(() => api.admin.essayGpu(range), [range]);
+  useEffect(() => { const t = setInterval(r.reload, 5_000); return () => clearInterval(t); }, [range]); // eslint-disable-line react-hooks/exhaustive-deps
+  const v: GpuView | null = r.data ?? null;
+  if (!v) return r.error ? <div class="panel" style={{ marginTop: 12 }}><ErrorBox error={r.error} onRetry={r.reload} /></div> : null;
+  if (v.at == null) return (
+    <div class="panel" style={{ marginTop: 12 }}>
+      <h3 class="essay-st" style={{ marginTop: 0 }}><span class="dot gray" />그래픽카드</h3>
+      <p class="note" style={{ marginTop: 8 }}>그래픽카드 상태를 아직 받지 못했어요. 집 PC의 <span class="m">essay-grader</span> 컨테이너를 <span class="m">--gpus all</span>로 띄웠는지 확인하세요 (tools/essay-grader/README.md). 서버를 다시 시작한 직후라면 몇 초 뒤에 나타나요.</p>
+    </div>
+  );
+  const stale = !v.online || Date.now() - v.at > 60_000;
+  const c = v.cur!, H = v.hist;
+  const peak = (k: keyof GpuSample) => { const xs = H.map((x) => x[k]).filter((x): x is number => x != null); return xs.length ? Math.max(...xs) : null; };
+  const modelVram = v.models.reduce((a, m) => a + (m.vram ?? 0), 0) / 1024 ** 2; // MiB
+  const used = c.mem ?? 0, total = v.memTotal ?? 0, other = Math.max(0, used - modelVram);
+  const pct = (x: number) => (total ? Math.min(100, (x / total) * 100) : 0);
+  const offload = v.models.filter((m) => m.size && m.vram != null && m.vram < m.size * 0.99);
+  const state = stale ? <Pill tone="err">신호 없음</Pill> : v.grading ? <Pill tone="warn">채점 중</Pill> : <Pill>쉬는 중</Pill>;
+  const tiles: { label: string; k: keyof GpuSample; unit: string; color: string; max: number; min?: number; side: string }[] = [
+    { label: 'GPU 사용률', k: 'util', unit: '%', color: '#3E8A60', max: 100, side: `최고 ${fmt(peak('util'))}%` },
+    { label: '온도', k: 'temp', unit: '℃', color: '#D99A1E', min: 30, max: 90, side: `최고 ${fmt(peak('temp'))}℃` },
+    { label: '전력', k: 'power', unit: 'W', color: '#4B3F78', max: v.powerLimit || 600, side: v.powerLimit ? `한도 ${fmt(v.powerLimit)}W` : '' },
+    { label: '팬', k: 'fan', unit: '%', color: '#71706C', max: 100, side: c.clock != null ? `클럭 ${fmt(c.clock)} MHz` : '' },
+  ];
+  return (
+    <div class={'panel gpu-panel' + (stale ? ' stale' : '')} style={{ marginTop: 12 }}>
+      <div class="gpu-head">
+        <span class={'dot ' + (stale ? 'red' : 'green')} /><span class="name">그래픽카드</span><span class="sub m">{v.name ?? ''}</span>{state}
+        <div class="gpu-range" role="group" aria-label="그래프 구간">
+          {RANGES.map(([m, l]) => <button key={m} class={m === range ? 'on' : ''} aria-pressed={m === range} onClick={() => setRange(m)}>{l}</button>)}
+        </div>
+      </div>
+      {stale && <div class="gpu-banner">채점기 신호가 끊겨 <b class="m">{hm(v.at)}</b>({ago(v.at)}) 마지막 값을 보여 주고 있어요.</div>}
+      {!stale && (c.temp ?? 0) >= HOT_C && <div class="gpu-alert">⚠ 온도가 {fmt(c.temp)}℃예요. 채점이 느려질 수 있어요. 집 PC 통풍을 확인하세요.</div>}
+      {!stale && offload.map((m) => <div class="gpu-alert" key={m.name}>⚠ VRAM이 모자라 {m.name} 의 {Math.round((1 - m.vram! / m.size!) * 100)}%가 CPU 메모리에서 돌고 있어요(채점이 몇 배 느림). 다른 프로그램({gb(other)}GB)을 닫아 주세요.</div>)}
+      <div class="gpu-dim">
+        <div class="gpu-tiles">
+          {tiles.map((t) => (
+            <div class="gpu-tile" key={t.k}>
+              <div class="k">{t.label}<span class="m">{t.side}</span></div>
+              <div class="n">{fmt(c[t.k] as number | null)}<small>{t.unit}</small></div>
+              <Spark hist={H} k={t.k} color={stale ? '#8E8C87' : t.color} min={t.min} max={t.max} range={v.range} />
+            </div>
+          ))}
+        </div>
+        <div class="gpu-vram">
+          <div class="lbl"><span>VRAM</span><span class="m">{gb(used)} / {gb(total)} GB</span></div>
+          <div class="stack"><i style={{ width: pct(modelVram) + '%', background: '#4B3F78' }} /><i style={{ width: pct(other) + '%', background: '#9C8FD0' }} /></div>
+          <div class="legend">
+            {v.models.length ? v.models.map((m) => <span key={m.name}><b style={{ background: '#4B3F78' }} />{m.name} {bgb(m.vram ?? 0)}GB{m.expiresAt ? <> · <span class="m">{left(m.expiresAt)} 후 내려감</span></> : null}</span>)
+              : <span><b style={{ background: '#4B3F78' }} />채점 모델 내려가 있음 · 첫 채점 느림</span>}
+            <span><b style={{ background: '#9C8FD0' }} />다른 프로그램 {gb(other)}GB</span>
+            <span><b class="free" />빈 공간 {gb(Math.max(0, total - used))}GB</span>
+          </div>
+        </div>
+      </div>
+      <div class="gpu-foot">{v.driver && <span>드라이버 <span class="m">{v.driver}</span></span>}<span class="r">2초마다 측정 · 5초마다 새로고침</span></div>
     </div>
   );
 }

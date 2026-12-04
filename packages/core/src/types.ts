@@ -325,6 +325,17 @@ export interface EssayAdminView extends EssayStatus {
   recent: (EssayJobView & { nickname: string; question: string })[];
 }
 
+/** 관리자 → AI 채점 → 그래픽카드 (GET /api/admin/essay/gpu?range=분). 채점기가 2초마다 재어 6초마다 보낸 값, 서버 메모리에 2시간 */
+export interface GpuSample { t: number; util: number | null; mem: number | null; temp: number | null; power: number | null; fan: number | null; clock: number | null }
+export interface GpuModel { name: string; size: number | null; vram: number | null; expiresAt: number | null }
+export interface GpuView {
+  online: boolean; grading: number;           // 채점기 연결 · 지금 채점 중인 작업 수
+  name: string | null; driver: string | null; memTotal: number | null; powerLimit: number | null; // memTotal · mem 은 MiB
+  at: number | null;                          // 마지막 측정 시각 (없으면 한 번도 못 받음)
+  cur: GpuSample | null; models: GpuModel[];  // models: ollama 에 올라간 모델 (size · vram 은 바이트)
+  range: number; hist: GpuSample[];           // range 분 동안 (구간마다 최댓값, 최대 150개)
+}
+
 // ── 관리자 ──
 export interface InviteView { id: number; url: string | null; expiresAt: number; maxUses: number; usedCount: number; revoked: boolean; createdAt: number }
 /** 출제 양식 (GET /api/rules?subject=&exam=&format=json) — 출제 도구가 과목 × 시험마다 캐시하는 단위. ETag 로 대조 */
