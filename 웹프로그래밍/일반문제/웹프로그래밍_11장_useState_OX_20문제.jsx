@@ -1,12 +1,12 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"11장","title":"11장 useState OX 20문제","topic":"useState","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"11장","title":"11장 useState OX 20문제","topic":"useState","scopeRev":2,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42qu9khmzp","category":"이벤트 전파","question":"DOM 이벤트는 캡처링 단계 → 타깃 단계 → 버블링 단계 순서의 전파 모델을 가진다.","answer":true,"explanation":"DOM 이벤트 전파 모델은 캡처링 → 타깃 → 버블링의 세 단계로 이루어진다 [p.6]","difficulty":"기초","source":"11장 [p.6]"},
   {"id":"umx42qu9lb2sj","category":"이벤트 전파","question":"리액트 이벤트 처리의 기본 전파 방식은 캡처링이다.","answer":false,"explanation":"리액트 이벤트 처리의 기본은 버블링이며, 캡처링은 별도의 이벤트 이름을 써야 한다 [p.7]","difficulty":"표준","source":"11장 [p.7]"},
   {"id":"umx42qu9mtwtg","category":"target · currentTarget","question":"이벤트 객체의 `target`은 현재 이벤트 처리가 적용되고 있는 요소를 가리킨다.","answer":false,"explanation":"`target`은 최초에 이벤트를 감지한 요소이고, 현재 이벤트 처리가 적용되고 있는 요소는 `currentTarget`이다 [p.3, p.5]","difficulty":"표준","source":"11장 [p.5]"},
   {"id":"umx42qu9nizi1","category":"캡처링 순서","question":"중첩 요소 `one` > `two` > `three`에서 `three`를 클릭하면, 캡처링으로 등록한 핸들러 중 `one`의 핸들러가 가장 마지막에 실행된다.","answer":false,"explanation":"캡처링은 `one → two → three` 순으로 실행되므로 `one`의 핸들러가 가장 먼저 실행된다 [p.4~5]","difficulty":"표준","source":"11장 [p.4~5]"},
-  {"id":"umx42qu9omqku","category":"리액트 캡처링","question":"부모에는 캡처링 단계의 클릭 핸들러를, 자식에는 `onClick`을 등록하고 자식을 클릭하면 부모의 핸들러가 자식의 `onClick`보다 먼저 실행된다.","answer":true,"explanation":"캡처링 단계는 부모 → 자식 방향이므로 부모의 캡처링 핸들러가 먼저 실행되고 자식 `onClick`이 이어서 실행된다 [p.7]","difficulty":"표준","source":"11장 [p.7]"},
+  {"id":"umx8pf5g5c04b","category":"리액트 캡처링","question":"리액트 이벤트 처리에서 캡처링 단계의 이벤트를 등록하려면 이벤트 이름 뒤에 Capture를 붙인다.","answer":true,"explanation":"리액트 이벤트 처리의 기본은 버블링이며, 캡처링 단계에서 처리하려면 이벤트 이름 뒤에 Capture(예: onClickCapture)를 붙인다. [p.7]","difficulty":"기초","source":"11장 [p.7]"},
   {"id":"umx42qu9p8qft","category":"이벤트 전파","question":"문서 내 하위 요소(예: `button`)를 클릭하면 상위 요소(`div`, `body`, `html`)도 함께 클릭된 것으로 볼 수 있다.","answer":true,"explanation":"하위 요소를 클릭하면 그 요소를 감싸는 상위 요소들도 함께 클릭된 것으로 볼 수 있다 [p.2]","difficulty":"기초","source":"11장 [p.2]"},
   {"id":"umx42qu9qf54w","category":"키 이벤트","question":"`onkeypress` 이벤트는 방향 키를 눌렀을 때도 발생한다.","answer":false,"explanation":"`onkeypress`는 SHIFT·ALT·CTRL·방향 키 등 기능 키와 한글 입력을 제외한다 [p.9]","difficulty":"기초","source":"11장 [p.9]"},
   {"id":"umx42qu9r1m5z","category":"State vs 일반 변수","question":"컴포넌트의 일반 변수 값을 클릭 이벤트로 증가시키면 화면에 바인딩된 값도 자동으로 갱신된다.","answer":false,"explanation":"일반 변수는 값이 바뀌어도 렌더링이 발생하지 않으며, State 값이 바뀔 때만 해당 HTML이 재렌더링된다 [p.11, p.14]","difficulty":"표준","source":"11장 [p.11, p.14]"},

@@ -1,4 +1,4 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-04
 const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"9장","title":"9장 모듈 시스템과 JSX OX 20문제","topic":"모듈 시스템과 JSX","scopeRev":2,"uploader":"apsode"};
 
 const QUESTIONS = [
@@ -19,7 +19,7 @@ const QUESTIONS = [
   {"id":"umx42g7nin8cq","category":"Fragment","question":"단축 문법 `<>...</>`는 리액트에서만 동작하는 구문이다.","answer":true,"explanation":"`<>...</>`는 리액트 전용 단축 문법이며, 정식 태그 형태를 쓰려면 react에서 import가 필요하다. [p.15]","difficulty":"기초","source":"9장 [p.15]"},
   {"id":"umx42g7njoigh","category":"단일 부모 요소","question":"여러 JSX 요소를 `<div>`로 감싸면 다른 스타일에 의도치 않은 영향을 줄 수 있다.","answer":true,"explanation":"`<div>`는 DOM에 실제로 추가되므로 다른 스타일에 영향을 줄 수 있어 대체재를 쓴다. [p.15]","difficulty":"기초","source":"9장 [p.15]"},
   {"id":"umx42g7nkamvp","category":"조건부 렌더링","question":"`return` 문 바깥의 컴포넌트 함수 본문에서는 일반 JavaScript `if`문으로 조건에 따라 다른 JSX를 반환할 수 있다.","answer":true,"explanation":"`if`문 사용이 불가능한 곳은 `return`을 포함하는 `()` 안의 JSX 내부뿐이며, 함수 본문에서는 사용할 수 있다. [p.16]","difficulty":"표준","source":"9장 [p.16]"},
-  {"id":"umx42g7nltv58","category":"조건부 렌더링","question":"`{isAdmin ? <Admin /> : <User />}`를 `{isAdmin && <Admin />}`로 바꿔도 `isAdmin`이 `false`일 때 같은 결과가 렌더링된다.","answer":false,"explanation":"삼항 연산자는 거짓일 때 `<User />`를 렌더링하지만, `&&` 단축 평가는 거짓이면 `false`를 반환해 아무것도 렌더링하지 않는다. [p.17~19]","difficulty":"심화","source":"9장 [p.17~19]"},
+  {"id":"umx8pf8j93lc1","category":"조건부 렌더링","question":"JSX 내부에서 조건이 참일 때와 거짓일 때 각각 서로 다른 요소를 렌더링하려면 && 단축 평가를 사용해야 한다.","answer":false,"explanation":"참·거짓 각각의 요소를 렌더링하려면 삼항 연산자를 사용해야 하며, && 단축 평가는 조건이 참일 때만 요소를 렌더링하고 거짓이면 아무것도 렌더링하지 않는다. [p.17~19]","difficulty":"표준","source":"9장 [p.17~19]"},
   {"id":"umx42g7nma64n","category":"단일 부모 요소","question":"`return` 문이 한 줄이면 `()`를 생략할 수 있으므로 `return <h1>A</h1><p>B</p>;`처럼 부모 요소 없이 두 태그를 반환해도 된다.","answer":false,"explanation":"`()` 생략과 무관하게 두 개 이상의 JSX 태그는 반드시 하나의 부모 요소로 감싸야 하며, 그렇지 않으면 오류가 발생한다. [p.13, p.15]","difficulty":"심화","source":"9장 [p.13, p.15]"},
   {"id":"umx42g7nnm58w","category":"조건부 렌더링","question":"분기가 많을 때 객체에 조건별 반환값을 정의하고 `객체[키]`로 꺼내 쓰는 패턴은 삼항 연산자를 중첩하는 것보다 가독성이 좋다.","answer":true,"explanation":"`if - else if - else`처럼 분기가 많으면 삼항 중첩은 가독성이 떨어지므로 객체 매핑 패턴을 사용한다. [p.20]","difficulty":"표준","source":"9장 [p.20]"},
 ];

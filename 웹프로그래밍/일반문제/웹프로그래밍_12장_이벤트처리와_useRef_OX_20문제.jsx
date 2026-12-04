@@ -1,11 +1,11 @@
-// 업로드: 건보(apsode) · 2026-12-01
+// 교체 업로드: 이건보(apsode) · 2026-12-04
 const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"12장","title":"12장 이벤트처리와 useRef OX 20문제","topic":"이벤트처리와 useRef","scopeRev":2,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42jfb5qcra","category":"이벤트 처리","question":"입력값을 일반 변수가 아닌 state로 관리해야 빈 문자열(\"\") 할당 시 화면에 반영된다.","answer":true,"explanation":"일반 변수는 값이 바뀌어도 렌더링이 일어나지 않으므로 state로 관리해야 화면에 반영된다. [p.4]","source":"12장 p.4","difficulty":"기초"},
   {"id":"umx42jfb6y3hw","category":"이벤트 처리","question":"클릭 핸들러에서 state를 빈 문자열(\"\")로 초기화하면 input의 value 속성을 state와 연결하지 않아도 화면 입력창이 비워진다.","answer":false,"explanation":"state를 빈 문자열로 초기화하더라도 input의 value 속성을 state와 연결해야 화면 입력창의 값이 지워진다. [p.6]","source":"12장 p.6","difficulty":"표준"},
   {"id":"umx42jfb7yz26","category":"객체 상태 관리","question":"여러 개의 input을 하나의 이벤트 핸들러로 관리하려면 독립된 state 변수를 하나의 객체 state로 묶어야 한다.","answer":true,"explanation":"여러 input을 단일 핸들러로 처리하기 위해서는 각 입력값을 하나의 객체 state로 묶어 관리해야 한다. [p.9]","source":"12장 p.9","difficulty":"표준"},
-  {"id":"umx42jfb8r8y0","category":"객체 상태 관리","question":"const key = \"age\"; const obj = { key: 25 };를 실행하면 속성 이름이 \"age\"인 객체 { age: 25 }가 생성된다.","answer":false,"explanation":"{ key: 25 }의 속성 이름은 문자열 \"key\"가 되며, 변수 key의 값을 속성 이름으로 쓰려면 { [key]: 25 }처럼 대괄호를 사용해야 한다. [p.11]","source":"12장 p.11","difficulty":"심화"},
+  {"id":"umx8pf6zp49as","category":"객체 상태 관리","question":"객체 리터럴에서 대괄호([]) 없이 속성 이름을 적으면 변수에 담긴 값이 아니라 적은 이름 그대로 속성 키가 된다.","answer":true,"explanation":"객체 리터럴에서 대괄호([]) 없이 작성한 속성 이름은 문자열 그대로 키가 되며, 변수나 표현식의 값을 속성 키로 동적 지정할 때만 대괄호([])를 사용한다. [p.11]","difficulty":"표준","source":"12장 p.11 [p.11]"},
   {"id":"umx42jfb9yh6h","category":"객체 상태 관리","question":"객체 state를 단일 핸들러로 갱신할 때 전개 연산자 없이 [e.target.name]: e.target.value만 전달해도 기존 속성이 그대로 유지된다.","answer":false,"explanation":"기존 속성을 유지하려면 전개 연산자(...form)로 기존 내용을 복사한 뒤 변경된 속성만 덮어씌워야 한다. [p.12]","source":"12장 p.12","difficulty":"심화"},
   {"id":"umx42jfbash2w","category":"객체 상태 관리","question":"로그인 폼이나 설문조사처럼 여러 input이 있을 때 모든 입력을 state로 관리하면 잦은 렌더링으로 입력이 느려질 수 있다.","answer":true,"explanation":"모든 입력을 state로 관리하면 입력할 때마다 잦은 렌더링이 발생해 입력이 느려지고 사용자 만족도가 감소한다. [p.15]","source":"12장 p.15","difficulty":"표준"},
   {"id":"umx42jfbbmafb","category":"useRef","question":"버튼 클릭 시 다른 input에 마우스 포커스를 주는 것처럼 이벤트 대상과 무관한 DOM 요소를 직접 조작할 때 useRef를 사용한다.","answer":true,"explanation":"특정 DOM 대상을 지칭해 직접 조작해야 할 때 useRef를 사용한다. [p.16]","source":"12장 p.16","difficulty":"기초"},
