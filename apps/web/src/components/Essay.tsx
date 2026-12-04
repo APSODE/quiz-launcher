@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EssayJobView, Item } from '@quiz/core';
 import { api, ApiError } from '../api.ts';
 import { essayOffText, essayStatus, refreshEssayStatus } from '../lib/essay.ts';
+import { RichText } from './RichText.tsx';
 
 /** 문항 하나의 서술형 진행. job = 서버 채점 작업(대기 · 채점 중 · 끝 · 오류) */
 export type EssayRun = { kind: 'skipped' } | { kind: 'job'; job: EssayJobView } | { kind: 'preview'; answer: string };
@@ -118,7 +119,7 @@ export function EssayResult({ item, run, onJob }: { item: Item; run: EssayRun | 
   if (run.kind === 'preview') return (
     <div class="panel explain-card pgrow">
       <div class="explain-head"><span>모범답안 (미리보기 — AI 채점 안 함)</span>{item.source && <span class="src">출처 {item.source}</span>}</div>
-      <p class="explain">{item.modelAnswer || '(모범답안 없음)'}</p>
+      <div class="explain">{item.modelAnswer ? <RichText text={item.modelAnswer} /> : '(모범답안 없음)'}</div>
       <div class="essay-els">{(item.rubric || []).map((r) => (
         <div class="el" key={r.id}><span class="vd off">{r.id}</span><div><div class="c">{r.criterion}</div>
           {r.accept?.length ? <div class="r">인정: {r.accept.join(' · ')}</div> : null}
@@ -146,7 +147,7 @@ export function EssayResult({ item, run, onJob }: { item: Item; run: EssayRun | 
       </div>
       <div class="panel explain-card pgrow">
         <div class="explain-head"><span>모범답안</span>{j.source && <span class="src">출처 {j.source}</span>}</div>
-        <p class="explain">{j.modelAnswer}</p>
+        <div class="explain"><RichText text={j.modelAnswer} /></div>
         <Appeal job={j} onJob={onJob} />
       </div>
     </>

@@ -4,6 +4,7 @@ import type { EssayAdminView, EssayJobView } from '@quiz/core';
 import { api, ApiError } from '../../api.ts';
 import { ErrorBox, Pill, Spinner, useAsync } from '../../components/common.tsx';
 import { toast } from '../../state.ts';
+import { RichText, plainLead } from '../../components/RichText.tsx';
 
 const ago = (t: number | null) => {
   if (!t) return '없음';
@@ -53,7 +54,7 @@ export function EssayAdmin() {
             <thead><tr><th>시각</th><th>사용자</th><th>문항</th><th>점수</th><th>시간</th><th>상태</th><th /></tr></thead>
             <tbody>{v.recent.map((j) => <>
               <tr key={j.id}>
-                <td class="m">{hm(j.createdAt)}</td><td>{j.nickname}</td><td title={j.question}>{j.question.slice(0, 40)}</td>
+                <td class="m">{hm(j.createdAt)}</td><td>{j.nickname}</td><td title={j.question}>{plainLead(j.question).slice(0, 40)}</td>
                 <td class="m">{j.total != null ? `${j.total}/${j.max}` : '—'}</td><td class="m">{j.sec ? `${j.sec}s` : '—'}</td>
                 <td>{j.appealStatus === 'open' ? <Pill tone="err">이의</Pill> : j.status === 'done' ? <Pill tone="ok">{j.model === '모르겠음' ? '모르겠음' : '완료'}</Pill>
                   : j.status === 'error' ? <Pill tone="warn">오류</Pill> : <Pill tone="off">{j.status === 'grading' ? '채점 중' : '채점 대기'}</Pill>}</td>
@@ -80,7 +81,7 @@ function JobDetail({ job, onChange }: { job: EssayJobView & { question: string }
   };
   return (
     <div class="essay-admin-detail">
-      <p><b>문항</b> {job.question}</p>
+      <div class="explain"><b>문항</b> <RichText text={job.question} /></div>
       <p><b>답</b> <span class="pre">{job.answer || '(모르겠음)'}</span></p>
       {job.appeal && <p class="warn"><b>이의</b> {job.appeal}</p>}
       {job.error && <p class="muted">채점기 메모: {job.error}</p>}

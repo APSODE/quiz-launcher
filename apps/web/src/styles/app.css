@@ -721,3 +721,18 @@ body:has(.deskhead) .topbar-in { max-width: 1360px; padding: 0 40px; }
 .essay-admin-detail { padding: 8px 4px 4px; font-size: 14px; line-height: 1.7; }
 .essay-admin-detail p { margin: 0 0 6px; }
 .essay-admin-detail .pre { white-space: pre-wrap; }
+
+/* 문항 · 해설의 코드 블록(```cpp) · 인라인 코드 — RichText */
+pre.code { margin: 12px 0 4px; padding: 14px 16px; border-radius: 12px; background: #f4f3ef; border: 1px solid var(--line); color: #1d1d1b;
+  font-family: var(--mono); font-size: 14px; line-height: 1.6; font-weight: 400; letter-spacing: 0; white-space: pre; overflow-x: auto; tab-size: 4; word-break: normal; overflow-wrap: normal; }
+pre.code code { font: inherit; color: inherit; background: none; border-radius: 0; padding: 0; }
+code.ic { font-family: var(--mono); font-size: .88em; font-weight: 500; padding: 1px 5px; border-radius: 6px; background: rgba(0,0,0,.06); }
+.pband .q pre.code { margin: 16px 0 2px; background: rgba(255,255,255,.06); border-color: var(--band-line); color: var(--band-ink); font-size: 15px; max-width: 100%; }
+.pband .q code.ic { background: rgba(255,255,255,.12); }
+@media (min-width: 900px) { .pband .q pre.code { font-size: 16px; padding: 16px 20px; } }
+.ritem pre.code, .weak-q pre.code { font-size: 13px; padding: 10px 12px; margin: 8px 0 2px; }
+/* C++ 문법 강조: 밝은 바탕 기본 · 어두운 문항 띠에서는 밝은 색 */
+pre.code { --c-kw: #8a3fb0; --c-ty: #1f6fb2; --c-st: #3f7a2a; --c-nu: #b5531b; --c-cm: #8b8a83; --c-pp: #a05a00; --c-fn: #7a5c00; }
+.pband .q pre.code { --c-kw: #d4a6f0; --c-ty: #8cc4ff; --c-st: #b9df8f; --c-nu: #f6ad7b; --c-cm: #8f8d86; --c-pp: #f2c46d; --c-fn: #f0e2a2; }
+pre.code .hl-kw { color: var(--c-kw); } pre.code .hl-ty { color: var(--c-ty); } pre.code .hl-st { color: var(--c-st); }
+pre.code .hl-nu { color: var(--c-nu); } pre.code .hl-cm { color: var(--c-cm); font-style: italic; } pre.code .hl-pp { color: var(--c-pp); } pre.code .hl-fn { color: var(--c-fn); }

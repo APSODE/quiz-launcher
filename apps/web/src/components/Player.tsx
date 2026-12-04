@@ -13,6 +13,7 @@ import { DifficultyBadge, ScopeBadge } from './DifficultyBadge.tsx';
 import { toast } from '../state.ts';
 import { FlagControl, FlagList, loadFlags, saveFlags } from './Flags.tsx';
 import { EssayInput, EssayResult, essayScore, type EssayRun } from './Essay.tsx';
+import { RichText, hasCode, plainLead } from './RichText.tsx';
 import { essayOffText, essayStatus, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 import type { EssayJobView } from '@quiz/core';
 
@@ -340,7 +341,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <span class="ans ok"><span class="k">정답</span><b>{answerText(it)}</b></span>
           {!st.oks[i] && <span class="ans ng"><span class="k">내 답</span><b>{rawText(it, st.raws[i]) || '(안 씀)'}</b></span>}
         </div>
-        {it.explanation && <span class="ex">{it.explanation}</span>}
+        {it.explanation && <span class="ex"><RichText text={it.explanation} /></span>}
         {it.source && <span class="source-line">출처 {it.source}</span>}
         {flagCtl(it)}
         <ItemExtras itemId={it.itemId} setPath={it.setPath} disabled={!run.session}
@@ -416,7 +417,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="rows">
               {wrongs.map(({ it, i }) => (
                 <div key={it.itemId + i} id={'r-' + i} class="ritem">
-                  <div class="qline"><span class="n ng">{i + 1}</span><span class="tx">{it.question}</span></div>
+                  <div class="qline"><span class="n ng">{i + 1}</span><span class="tx"><RichText text={it.question} /></span></div>
                   {detail(it, i)}
                 </div>
               ))}
@@ -439,7 +440,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="rows">
               {rights.map(({ it, i }) => (
                 <details key={it.itemId + i} id={'r-' + i} class="ritem">
-                  <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{it.question}</span><span class="open">펼치기</span></div></summary>
+                  <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{hasCode(it.question) ? <>{plainLead(it.question)} <span class="muted">[코드]</span></> : it.question}</span><span class="open">펼치기</span></div></summary>
                   {detail(it, i)}
                 </details>
               ))}
@@ -468,7 +469,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const explain = (
     <div class="panel explain-card pgrow">
       <div class="explain-head"><span>해설</span>{q.source && <span class="src">출처 {q.source}</span>}</div>
-      <p class="explain">{q.explanation || '해설이 없는 문항이에요.'}</p>
+      <div class="explain">{q.explanation ? <RichText text={q.explanation} /> : '해설이 없는 문항이에요.'}</div>
       {alts.length > 1 && <div class="alt-answers"><span class="k">인정하는 답</span><div class="chips">{alts.map((a) => <span key={a}>{a}</span>)}</div></div>}
       <div class="first-stat">{firstN >= DIFFICULTY_MIN_SOLVERS
         ? <><span>처음 푼 사람 정답률</span><span class="bar" aria-hidden="true"><span style={{ width: firstRate + '%' }} /></span><b class="m">{firstRate}%</b><span class="m">· {firstN}명</span></>
@@ -571,7 +572,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <div class={'qtags' + (pill && st.revealed ? ' has-pill' : '')}>{pill && st.revealed
           ? <><span><Meta it={q} /></span>{pill(true)}</>
           : <>{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></>}</div>
-        <h1 class="q">{q.question}</h1>
+        <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
       </div></section>
       <div class="pwrap">
         <div class="pmain">
