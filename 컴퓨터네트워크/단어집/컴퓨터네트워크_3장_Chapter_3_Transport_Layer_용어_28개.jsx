@@ -1,0 +1,33 @@
+// 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"3장","title":"3장 Chapter 3 Transport Layer 용어 28개","topic":"Chapter 3 Transport Layer","scopeRev":7,"uploader":"apsode"};
+
+const TERMS = [
+  {"terms":["TCP","Transmission Control Protocol","전송 제어 프로토콜"],"group":"3장","desc":"점대점(1:1), 신뢰적·순서 보장 바이트 스트림, 파이프라인, 전이중, 연결 지향, 흐름 제어·혼잡 제어를 제공하는 전송 프로토콜"},
+  {"terms":["MSS","Maximum Segment Size","최대 세그먼트 크기"],"group":"3장","desc":"세그먼트에 담을 수 있는 최대 응용 데이터 크기"},
+  {"terms":["순서 번호","순서번호","Sequence Number","시퀀스 번호"],"group":"3장","desc":"세그먼트 데이터의 첫 바이트가 바이트 스트림에서 갖는 번호"},
+  {"terms":["확인응답 번호","확인응답번호","Acknowledgement Number","ACK 번호"],"group":"3장","desc":"상대측으로부터 다음에 수신하기를 기대하는 바이트의 순서 번호"},
+  {"terms":["누적 ACK","누적ACK","Cumulative ACK","누적 확인응답"],"group":"3장","desc":"기대하는 바이트 번호 이전의 모든 바이트가 정상 수신되었음을 한 번에 확인하는 방식"},
+  {"terms":["SampleRTT","Sample RTT","샘플 RTT"],"group":"3장","desc":"세그먼트 전송 시점부터 해당 ACK 수신 시점까지 측정한 왕복 시간(재전송 세그먼트는 제외)"},
+  {"terms":["EstimatedRTT","Estimated RTT","추정 RTT"],"group":"3장","desc":"측정한 왕복 시간 샘플들의 지수가중이동평균으로 계산한 평활화된 RTT 추정값"},
+  {"terms":["DevRTT","Dev RTT"],"group":"3장","desc":"측정한 왕복 시간 샘플과 평활화된 RTT 추정값 간 편차(변동성)의 지수가중이동평균 추정값"},
+  {"terms":["RTO","TimeoutInterval","Timeout Interval","재전송 타임아웃"],"group":"3장","desc":"평활화된 RTT 추정값에 편차 추정값의 4배를 더해 구하는, ACK를 기다리다 재전송을 결정하는 대기 시간 간격"},
+  {"terms":["Karn's Algorithm","Karn 알고리즘","카른 알고리즘","Karns Algorithm"],"group":"3장","desc":"재전송된 세그먼트의 ACK는 원본과 재전송을 구분하기 모호하므로 RTT 측정·갱신에서 제외하는 규칙"},
+  {"terms":["Delayed ACK","지연 ACK","지연ACK"],"group":"3장","desc":"순서대로 도착한 세그먼트를 즉시 확인하지 않고 다음 세그먼트를 기다리며 최대 500ms(Windows는 200ms) 지연했다가 보내는 방식"},
+  {"terms":["Fast Retransmit","빠른 재전송","빠른재전송"],"group":"3장","desc":"타임아웃을 기다리지 않고 동일 데이터에 대한 중복 ACK 3개를 받으면 가장 작은 순서 번호의 미확인 세그먼트를 즉시 재전송하는 기법"},
+  {"terms":["흐름 제어","흐름제어","Flow Control"],"group":"3장","desc":"수신자가 버퍼 오버플로를 막기 위해 자신의 빈 버퍼 공간을 알려 송신자의 전송량을 제어하는 메커니즘"},
+  {"terms":["rwnd","Receive Window","수신 윈도우","수신 윈도우 크기"],"group":"3장","desc":"수신자가 추가로 받아들일 수 있는 빈 수신 버퍼의 바이트 수"},
+  {"terms":["3-way Handshake","3-way handshake","3way Handshake","3-way 핸드셰이크","3-way 핸드쉐이크","3 way handshake","쓰리웨이 핸드셰이크"],"group":"3장","desc":"데이터 교환 전 SYN, SYN+ACK, ACK의 3단계 제어 메시지를 주고받아 연결 의사와 초기 순서 번호·버퍼 파라미터를 합의하는 절차"},
+  {"terms":["Half Close","Half-Close","반닫힘","반 닫힘"],"group":"3장","desc":"한쪽이 FIN을 보내 송신은 종료했으나 반대쪽으로부터 데이터 수신은 계속 가능한 상태"},
+  {"terms":["혼잡","Congestion","네트워크 혼잡"],"group":"3장","desc":"너무 많은 출발지가 너무 많은 데이터를 너무 빨리 보내 네트워크(라우터 버퍼)가 감당하지 못하는 상태"},
+  {"terms":["cwnd","Congestion Window","혼잡 윈도우","혼잡윈도우"],"group":"3장","desc":"송신자가 인식한 네트워크 혼잡도에 따라 동적으로 조절하는 미확인(in-flight) 데이터의 상한"},
+  {"terms":["AIMD","Additive Increase Multiplicative Decrease","가산 증가 승산 감소"],"group":"3장","desc":"손실이 발생할 때까지 매 RTT마다 윈도우를 1 MSS씩 선형 증가시키고, 손실이 발생하면 윈도우를 절반으로 줄이는 혼잡 제어 방식"},
+  {"terms":["Slow Start","느린 시작","느린시작","슬로 스타트","슬로우 스타트"],"group":"3장","desc":"연결 시작 또는 타임아웃 후 1 MSS에서 출발해 ACK 수신마다 1 MSS씩 증가시켜 매 RTT마다 윈도우를 2배로 지수 증가시키는 단계"},
+  {"terms":["ssthresh","Threshold","임계값","Slow Start Threshold"],"group":"3장","desc":"지수 증가를 멈추고 선형 증가 단계로 전환하는 윈도우 기준 크기(손실 직전 윈도우의 1/2로 설정)"},
+  {"terms":["Congestion Avoidance","혼잡 회피","혼잡회피"],"group":"3장","desc":"윈도우가 임계값 이상일 때 ACK마다 MSS×(MSS/윈도우)씩 증가시켜 매 RTT마다 1 MSS씩 선형 증가시키는 단계"},
+  {"terms":["Fast Recovery","빠른 회복","빠른회복"],"group":"3장","desc":"중복 ACK 3개 감지 시 윈도우를 1 MSS로 줄이지 않고 임계값(윈도우의 절반)으로 낮춘 뒤 선형 증가 단계로 전환하는 TCP Reno의 동작"},
+  {"terms":["ECN","Explicit Congestion Notification","명시적 혼잡 통보"],"group":"3장","desc":"라우터가 IP 헤더 ToS의 2비트에 혼잡을 표시하고 수신자가 TCP ACK의 ECE=1 비트로 송신자에게 알리는 네트워크 지원 혼잡 제어"},
+  {"terms":["재전송 타이머","Retransmission Timer"],"group":"3장","desc":"세그먼트 전송 시 동작하며 RTO 내에 ACK를 받지 못하면 해당 세그먼트를 재전송하도록 하는 타이머"},
+  {"terms":["영속 타이머","Persistence Timer","지속 타이머"],"group":"3장","desc":"수신 윈도우가 0이어서 추가 전송이 불가능할 때 주기적으로 1바이트 데이터를 보내 윈도우 크기를 확인하는 타이머"},
+  {"terms":["시간대기 타이머","Time-Waited Timer","Time-Wait Timer","TIME_WAIT 타이머","시간 대기 타이머"],"group":"3장","desc":"FIN 교환 후 이전 연결의 지연·중복 패킷을 폐기하기 위해 2*MSL(MSL은 보통 2분) 동안 연결을 유지하는 타이머"},
+  {"terms":["연결유지 타이머","연결 유지 타이머","Keep-alive Timer","Keepalive Timer","Keep alive Timer"],"group":"3장","desc":"7200초(2시간) 동안 통신이 없으면 75초 간격으로 Probe 패킷을 최대 9번 보내 연결 상태를 확인하는 타이머"},
+];

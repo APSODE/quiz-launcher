@@ -1,0 +1,17 @@
+// 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"무선 MAC 프로토콜","title":"무선 MAC 프로토콜 무선 MAC 프로토콜 OX 12문제","topic":"무선 MAC 프로토콜","scopeRev":7,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx8perhtjnqe","category":"데이터 링크 부계층","question":"데이터 링크 계층은 상위 MAC 부계층과 하위 LLC 부계층으로 구성된다.","answer":false,"explanation":"데이터 링크 계층은 상위 LLC 부계층과 하위 MAC 부계층으로 구성된다. [p.3]","source":"무선 MAC 프로토콜 [p.3]","difficulty":"표준"},
+  {"id":"umx8perhupqly","category":"LLC와 MAC","question":"장치의 물리적 주소 지정과 공유 매체에서의 전송 방법 제어는 MAC 부계층이 담당한다.","answer":true,"explanation":"MAC 부계층은 물리적 주소(MAC 주소) 지정과 ALOHA·CSMA 계열 같은 매체 전송 방법을 제어한다. [p.3~4]","source":"무선 MAC 프로토콜 [p.3~4]","difficulty":"기초"},
+  {"id":"umx8perhvtx7o","category":"무선랜 매체 접근","question":"무선랜은 송신 단말 사이의 충돌 감지가 쉬워 유선랜과 같은 CSMA/CD를 사용한다.","answer":false,"explanation":"무선랜은 거리로 인한 신호 세기 감소와 장애물 때문에 송신 단말 간 충돌 감지가 어려워 CSMA/CD를 쓸 수 없고 CSMA/CA를 사용한다. [p.9~10]","source":"무선 MAC 프로토콜 [p.9~10]","difficulty":"표준"},
+  {"id":"umx8perhw17oy","category":"신호 세기 감소","question":"무선 통신에서 신호 세기 감소 문제의 원인은 산·건물 같은 장애물이다.","answer":false,"explanation":"신호 세기 감소 문제의 원인은 거리(전파 감쇠)이고, 장애물이 원인인 것은 이와 구별되는 다른 문제이다. [p.9~10]","source":"무선 MAC 프로토콜 [p.9~10]","difficulty":"표준"},
+  {"id":"umx8perhxb08y","category":"충돌 감지","question":"장애물 때문에 양 끝의 A와 C가 서로의 신호를 받지 못하는 A—B—C 배치에서, 가운데 B는 A와 C의 신호를 모두 수신해 충돌을 감지할 수 있다.","answer":true,"explanation":"가운데 B는 양쪽 신호를 모두 받아 충돌 감지가 가능하지만, A와 C는 서로의 신호를 거의 받지 못해 충돌 감지가 불가능하다. [p.9~10]","source":"무선 MAC 프로토콜 [p.9~10]","difficulty":"표준"},
+  {"id":"umx8perhyib8v","category":"CSMA/CA 충돌 회피","question":"CSMA/CA는 채널이 Idle로 감지되면 한 번 감지한 뒤 바로 데이터를 전송한다.","answer":false,"explanation":"CSMA/CA는 1단계에서 일정 시간 동안 여러 번 채널을 감지한 뒤, Idle이어도 백오프 타이머 동안 더 기다렸다가 전송한다(1번 감지 후 즉시 전송은 CSMA/CD). [p.13]","source":"무선 MAC 프로토콜 [p.13]","difficulty":"표준"},
+  {"id":"umx8perhzv5ts","category":"백오프 타이머 동작","question":"백오프 타이머 동작 중에는 매 타임 슬롯마다 채널을 감지해 Idle이면 타이머를 1 감소시킨다.","answer":true,"explanation":"매 타임 슬롯마다 채널을 감지해 Idle이면 타이머를 1 줄이고, 0이 되면 데이터를 전송한다. [p.15]","source":"무선 MAC 프로토콜 [p.15]","difficulty":"기초"},
+  {"id":"umx8peri0eqoq","category":"백오프 타이머 동작","question":"CSMA/CA에서 백오프 타이머가 줄어드는 도중 채널이 Busy가 되면, 채널이 다시 비었을 때 타이머 값을 새로 뽑아 다시 센다.","answer":false,"explanation":"Busy가 되면 타이머를 즉시 멈추고, 채널이 다시 비면 충돌 회피 1·2단계를 반복하되 새로 뽑지 않고 남은 타이머 값을 그대로 이어서 쓴다. [p.15, 20]","source":"무선 MAC 프로토콜 [p.15, 20]","difficulty":"심화"},
+  {"id":"umx8peri1pd5l","category":"백오프 범위","question":"CSMA/CA에서 충돌로 재전송이 계속되면 백오프 범위를 정하는 m 값은 상한 없이 계속 커진다.","answer":false,"explanation":"m은 재전송마다 커지지만 상한(CW_max에 해당하는 값)에 이르면 그 값을 유지한다. [p.14]","source":"무선 MAC 프로토콜 [p.14]","difficulty":"심화"},
+  {"id":"umx8peri20seh","category":"CSMA/CA 충돌 가능성","question":"CSMA/CA는 충돌 회피 1·2단계를 거치므로 단말 사이의 충돌이 절대 일어나지 않는다.","answer":false,"explanation":"두 단말이 동시에 1단계 채널 감지를 시작하고 2단계에서 같은 백오프 타이머를 고르면 충돌이 생길 수 있어, 재전송으로 신뢰성을 제공한다. [p.16]","source":"무선 MAC 프로토콜 [p.16]","difficulty":"심화"},
+  {"id":"umx8peri3b7wx","category":"AP","question":"AP(공유기)는 링크 계층에서 무선 802.11 프로토콜과 유선 802.3 프로토콜을 중계한다.","answer":true,"explanation":"AP는 응용·전송·인터넷 계층 없이, 공통 LLC 아래의 802.11 MAC/물리와 802.3 MAC/물리 사이를 링크 계층에서 중계한다. [p.21]","source":"무선 MAC 프로토콜 [p.21]","difficulty":"기초"},
+  {"id":"umx8peri4dfl7","category":"802.11 주소 필드","question":"무선 단말이 AP를 거쳐 라우터로 프레임을 보낼 때, 무선 802.11 프레임의 Address 1에는 AP의 MAC 주소가 들어간다.","answer":true,"explanation":"Address 1은 무선 프레임을 수신하는 쪽(AP)의 MAC 주소이고, 최종 목적지인 라우터의 MAC 주소는 Address 3에 들어간다. [p.23]","source":"무선 MAC 프로토콜 [p.23]","difficulty":"표준"},
+];

@@ -1,0 +1,20 @@
+// 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"3장","title":"3장 Chapter 3 Transport Layer OX 15문제","topic":"Chapter 3 Transport Layer","scopeRev":7,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umx8pemv52uzq","category":"TCP 특징","question":"TCP는 메시지 경계가 없는 바이트 스트림을 제공한다.","answer":true,"explanation":"TCP는 신뢰적·순서 보장 바이트 스트림을 제공하며 메시지 경계가 없다 [p.55]","source":"3장 [p.55]","difficulty":"기초"},
+  {"id":"umx8pemv6umfs","category":"순서 번호","question":"TCP 세그먼트의 순서 번호는 지금까지 보낸 세그먼트의 개수를 센 값이다.","answer":false,"explanation":"순서 번호는 세그먼트 개수가 아니라 세그먼트 데이터 첫 바이트의 바이트 스트림 번호, 즉 바이트 단위로 매겨진다 [p.56, 58]","source":"3장 [p.56, 58]","difficulty":"표준"},
+  {"id":"umx8pemv7lxbi","category":"RTT와 타임아웃","question":"TCP의 재전송 타임아웃 간격(RTO)은 EstimatedRTT에 DevRTT의 4배를 더한 값으로 정한다.","answer":true,"explanation":"TimeoutInterval(RTO) = EstimatedRTT + 4·DevRTT 이다 [p.67~68]","source":"3장 [p.67~68]","difficulty":"기초"},
+  {"id":"umx8pemv8p29i","category":"재전송","question":"TCP 송신자에서 타임아웃이 발생하면 아직 확인응답되지 않은 세그먼트를 모두 재전송한다.","answer":false,"explanation":"타임아웃이 나면 미확인 세그먼트 중 순서 번호가 가장 작은 세그먼트 하나만 재전송하고 타이머를 재시작한다 [p.72~74]","source":"3장 [p.72~74]","difficulty":"표준"},
+  {"id":"umx8pemv91u8z","category":"ACK 생성 규칙","question":"TCP 수신자는 기대보다 큰 순서 번호의 세그먼트가 도착해 순서 간격(gap)이 생기면 즉시 중복 ACK를 보낸다.","answer":true,"explanation":"기대보다 큰 순서 번호(gap)가 도착하면 수신자는 즉시 중복 ACK를 전송한다 [p.77]","source":"3장 [p.77]","difficulty":"기초"},
+  {"id":"umx8pemvaljkv","category":"ACK 생성 규칙","question":"TCP 수신자는 순서 간격(gap)의 아래쪽을 채우는 세그먼트가 도착하면 ACK를 곧바로 보내지 않고 잠시 기다렸다가 보낸다.","answer":false,"explanation":"gap 하단을 채우는 세그먼트가 도착하면 즉시 ACK를 보낸다; 기다렸다 보내는 것은 기대한 순서의 세그먼트가 오고 이전 데이터가 모두 ACK된 경우다 [p.77]","source":"3장 [p.77]","difficulty":"표준"},
+  {"id":"umx8pemvbca6i","category":"흐름 제어","question":"TCP 흐름 제어는 네트워크 라우터의 버퍼 오버플로를 막기 위한 기능이다.","answer":false,"explanation":"흐름 제어는 수신자 버퍼 오버플로를 막는 기능(rwnd 기반)이고, 네트워크(라우터) 과부하 방지는 혼잡 제어(cwnd 기반)이다 [p.83~84]","source":"3장 [p.83~84]","difficulty":"표준"},
+  {"id":"umx8pemvc8aak","category":"흐름 제어","question":"TCP 송신자의 실제 전송 윈도우는 rwnd와 cwnd 중 더 작은 값으로 제한된다.","answer":true,"explanation":"송신자의 실제 전송 윈도우는 min(RWND, CWND)로 제한된다 [p.84, 87]","source":"3장 [p.84, 87]","difficulty":"기초"},
+  {"id":"umx8pemvde385","category":"연결 관리","question":"3-way handshake의 3단계 ACK 세그먼트에는 데이터를 실을 수 없다.","answer":false,"explanation":"데이터를 실을 수 없는 것은 1단계 SYN과 2단계 SYN+ACK이고, 3단계 ACK는 데이터를 포함할 수 있다 [p.92~93, 98]","source":"3장 [p.92~93, 98]","difficulty":"심화"},
+  {"id":"umx8pemveb1uq","category":"연결 관리","question":"데이터를 싣지 않은 FIN 세그먼트도 순서 번호 1을 소비한다.","answer":true,"explanation":"FIN 및 FIN+ACK 세그먼트는 데이터를 싣지 않은 경우에도 순서 번호 1을 소비한다 [p.98]","source":"3장 [p.98]","difficulty":"표준"},
+  {"id":"umx8pemvf7t1q","category":"연결 종료","question":"TCP 연결 종료에서 먼저 FIN을 보낸 클라이언트는 FIN_WAIT_2 상태 다음에 곧바로 CLOSED 상태가 된다.","answer":false,"explanation":"클라이언트는 FIN_WAIT_2 다음 TIMED_WAIT 상태에서 2*MSL 동안 기다린 뒤 CLOSED가 된다 [p.97, 102~103]","source":"3장 [p.97, 102~103]","difficulty":"표준"},
+  {"id":"umx8pemvg6u5e","category":"혼잡 제어 원리","question":"다중 홉 혼잡 시나리오에서 패킷이 폐기되면, 그 패킷이 폐기되기 전까지 사용한 상위(upstream) 링크의 전송 용량은 낭비된다.","answer":true,"explanation":"혼잡 시나리오 3에서 폐기된 패킷이 사용한 상위 링크 전송 용량은 낭비된다 [p.115~116]","source":"3장 [p.115~116]","difficulty":"표준"},
+  {"id":"umx8pemvhy17t","category":"Slow Start","question":"Slow Start 단계에서는 매 RTT마다 cwnd가 1 MSS씩 늘어난다.","answer":false,"explanation":"Slow Start는 ACK마다 1 MSS씩 늘려 매 RTT마다 cwnd가 2배가 되며, RTT당 1 MSS 증가는 혼잡 회피 단계다 [p.121~122, 125]","source":"3장 [p.121~122, 125]","difficulty":"표준"},
+  {"id":"umx8pemvihejc","category":"혼잡 회피","question":"혼잡 회피 단계는 cwnd가 ssthresh보다 작을 때 적용된다.","answer":false,"explanation":"혼잡 회피는 cwnd >= ssthresh일 때 적용되고, cwnd < ssthresh이면 Slow Start 단계다 [p.124~125]","source":"3장 [p.124~125]","difficulty":"심화"},
+  {"id":"umx8pemvjd6hk","category":"TCP 공정성","question":"한 애플리케이션이 병렬 TCP 연결을 여러 개 열면 병목 링크에서 더 큰 대역폭 몫을 차지한다.","answer":true,"explanation":"병렬 TCP 연결을 여러 개 연 애플리케이션은 더 큰 대역폭 몫을 차지해 공정성을 해친다 [p.136]","source":"3장 [p.136]","difficulty":"표준"},
+];
