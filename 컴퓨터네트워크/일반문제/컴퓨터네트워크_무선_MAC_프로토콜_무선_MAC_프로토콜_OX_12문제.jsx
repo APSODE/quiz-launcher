@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"무선 MAC 프로토콜","title":"무선 MAC 프로토콜 무선 MAC 프로토콜 OX 12문제","topic":"무선 MAC 프로토콜","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 무선 MAC 프로토콜 OX 12문제","topic":"무선 MAC 프로토콜","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx8perhtjnqe","category":"데이터 링크 부계층","question":"데이터 링크 계층은 상위 MAC 부계층과 하위 LLC 부계층으로 구성된다.","answer":false,"explanation":"데이터 링크 계층은 상위 LLC 부계층과 하위 MAC 부계층으로 구성된다. [p.3]","source":"무선 MAC 프로토콜 [p.3]","difficulty":"표준"},

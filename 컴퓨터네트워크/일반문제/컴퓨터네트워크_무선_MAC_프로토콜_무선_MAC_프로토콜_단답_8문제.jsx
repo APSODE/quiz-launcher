@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"무선 MAC 프로토콜","title":"무선 MAC 프로토콜 무선 MAC 프로토콜 단답 8문제","topic":"무선 MAC 프로토콜","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 무선 MAC 프로토콜 단답 8문제","topic":"무선 MAC 프로토콜","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx8pes9llz4q","category":"무선 통신 문제","question":"산·건물 같은 장애물 때문에 두 단말이 서로의 신호를 수신하지 못해 충돌 감지가 불가능해지는 무선 환경의 문제는?","answers":["숨은 단말 문제","숨은단말문제","숨은 단말","숨은단말","Hidden Terminal Problem","Hidden Terminal","히든 터미널 문제","히든 터미널","히든터미널","히든터미널문제","히든 터미널 문제","숨겨진 단말 문제","숨겨진 단말","숨겨진단말문제"],"displayAnswer":"숨은 단말 문제","hint":"거리 때문에 생기는 신호 세기 감소 문제와 원인이 다른, 무선랜이 CSMA/CD를 못 쓰는 또 하나의 이유이다.","explanation":"장애물로 인해 두 단말(A, C)이 서로의 신호를 받지 못하는 것이 숨은 단말 문제이다. [p.10]","source":"무선 MAC 프로토콜 [p.10]","difficulty":"기초"},

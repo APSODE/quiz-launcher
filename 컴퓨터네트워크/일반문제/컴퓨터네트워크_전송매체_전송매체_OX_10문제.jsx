@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"전송매체","title":"전송매체 전송매체 OX 10문제","topic":"전송매체","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 전송매체 OX 10문제","topic":"전송매체","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx8pep6h6q55","category":"유선 매체","question":"꼬임선과 동축 케이블은 구리와 같은 전도체로 만들어져 전기적 신호를 전달한다.","answer":true,"explanation":"꼬임선과 동축 케이블은 구리 전도체로 전기적 신호를 전달하고, 광섬유만 빛으로 데이터를 전달한다 [p.6]","source":"전송매체 [p.6]","difficulty":"기초"},

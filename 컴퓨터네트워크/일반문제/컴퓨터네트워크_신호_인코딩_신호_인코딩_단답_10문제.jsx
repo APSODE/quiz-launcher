@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"신호 인코딩","title":"신호 인코딩 신호 인코딩 단답 10문제","topic":"신호 인코딩","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 신호 인코딩 단답 10문제","topic":"신호 인코딩","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx8peukxqdyg","category":"변조와 복조","question":"수신 측에서 수신한 신호로부터 원래의 비트 데이터를 추출하는 과정을 무엇이라 하는가?","answers":["복조","Demodulation","디모듈레이션"],"displayAnswer":"복조","hint":"송신 측에서 비트를 신호로 바꾸는 과정과 짝을 이루는, 수신 측의 반대 과정이다.","explanation":"수신 신호에서 원래 비트 데이터를 추출하는 과정은 복조이며, 송신 측의 변환은 변조다 [p.4].","source":"신호 인코딩 [p.4]","difficulty":"기초"},

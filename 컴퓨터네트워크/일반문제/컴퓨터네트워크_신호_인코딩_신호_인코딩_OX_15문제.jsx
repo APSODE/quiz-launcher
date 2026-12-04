@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"신호 인코딩","title":"신호 인코딩 신호 인코딩 OX 15문제","topic":"신호 인코딩","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 신호 인코딩 OX 15문제","topic":"신호 인코딩","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx8pett5dnzu","category":"신호 인코딩 개요","question":"신호 인코딩은 TCP/IP 계층 중 물리 계층에서 전송 매체를 통한 장치 간 비트 단위 전송을 담당한다.","answer":true,"explanation":"신호 인코딩은 TCP/IP 최하위 계층인 물리 계층에서 비트 데이터를 신호로 바꿔 장치 간 비트 단위 전송을 담당한다 [p.2~4].","source":"신호 인코딩 [p.2~4]","difficulty":"기초"},

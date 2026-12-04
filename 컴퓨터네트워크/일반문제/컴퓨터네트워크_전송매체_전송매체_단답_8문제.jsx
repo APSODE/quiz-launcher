@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"전송매체","title":"전송매체 전송매체 단답 8문제","topic":"전송매체","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-04
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 전송매체 단답 8문제","topic":"전송매체","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx8pepy9z6zg","category":"매체 분류","question":"케이블 같은 물리적 경로 없이 공간을 매개로 신호를 전달하는 매체를 무엇이라 하는가?","answers":["무선 매체","무선매체","무선","무선 전송매체","무선 전송 매체","Wireless Medium","Wireless"],"displayAnswer":"무선 매체","hint":"매체는 신호가 지나가는 통로의 종류에 따라 두 가지로 나뉜다.","explanation":"무선 매체는 물리적 경로가 아닌 공간을 매개로 무선 주파수 신호를 전달하며, 라디오파·마이크로파가 예이다 [p.4]","source":"전송매체 [p.4]","difficulty":"기초"},
