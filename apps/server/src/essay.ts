@@ -118,7 +118,7 @@ export function checkEssayResult(q: Item, answer: string, raw: unknown): { eleme
 }
 
 // ── 상태 ──
-interface GpuState { name: string | null; driver: string | null; memTotal: number | null; powerLimit: number | null; models: GpuModel[]; hist: GpuSample[] }
+interface GpuState { name: string | null; driver: string | null; memTotal: number | null; powerLimit: number | null; models: GpuModel[]; ollamaMem: number | null; hist: GpuSample[] }
 interface Grader { seen: number; host: string | null; model: string | null; loaded: boolean | null; gpu: GpuState | null }
 const graders = new WeakMap<AppContext, Grader>();
 const graderOf = (app: AppContext): Grader => { let g = graders.get(app); if (!g) { g = { seen: 0, host: null, model: null, loaded: null, gpu: null }; graders.set(app, g); } return g; };
@@ -130,13 +130,14 @@ const GPU_POINTS = 150;
 const gnum = (x: unknown, max = 1e6): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max ? Math.round(x * 10) / 10 : null);
 const gstr = (x: unknown): string | null => (typeof x === 'string' && x ? x.slice(0, 80) : null);
 function takeGpu(g: Grader, b: Record<string, unknown>, t = now()): number {
-  const st: GpuState = g.gpu ?? { name: null, driver: null, memTotal: null, powerLimit: null, models: [], hist: [] };
+  const st: GpuState = g.gpu ?? { name: null, driver: null, memTotal: null, powerLimit: null, models: [], ollamaMem: null, hist: [] };
   st.name = gstr(b.name) ?? st.name; st.driver = gstr(b.driver) ?? st.driver;
   st.memTotal = gnum(b.memTotal) ?? st.memTotal; st.powerLimit = gnum(b.powerLimit, 1e4) ?? st.powerLimit;
   if (Array.isArray(b.models)) st.models = b.models.slice(0, 8).filter((m): m is Record<string, unknown> => !!m && typeof m === 'object').map((m) => {
     const exp = gnum(m.expiresIn, 1e7);
     return { name: gstr(m.name) ?? '?', size: gnum(m.size, 1e13), vram: gnum(m.vram, 1e13), expiresAt: exp == null ? null : t + exp * 1000 };
   });
+  st.ollamaMem = gnum(b.ollamaMem);
   const last = st.hist.length ? st.hist[st.hist.length - 1].t : 0;
   const add = (Array.isArray(b.samples) ? b.samples.slice(-2000) : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').map((x) => ({
     t: t - (gnum(x.ago, GPU_KEEP_MS) ?? 0), util: gnum(x.util, 100), mem: gnum(x.mem), temp: gnum(x.temp, 200),
@@ -372,7 +373,7 @@ export function essayRoutes(): Hono<Env> {
       online: essayStatus(app).online,
       grading: get<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM essay_jobs WHERE status = 'grading'")!.n,
       name: st?.name ?? null, driver: st?.driver ?? null, memTotal: st?.memTotal ?? null, powerLimit: st?.powerLimit ?? null,
-      at: cur?.t ?? null, cur, models: st?.models ?? [], range, hist: st ? gpuHist(st.hist, range) : [],
+      at: cur?.t ?? null, cur, models: st?.models ?? [], ollamaMem: st?.ollamaMem ?? null, range, hist: st ? gpuHist(st.hist, range) : [],
     };
     return c.json(out);
   });

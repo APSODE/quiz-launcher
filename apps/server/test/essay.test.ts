@@ -97,7 +97,7 @@ describe('서술형 AI 채점', () => {
     const c = await memberClient(t, 'es_g', '서술지');
     expect((await c.post('/grader/gpu', { name: 'x' })).status).toBe(401);
     const samples = [6000, 4000, 2000, 0].map((ago, i) => ({ ago, util: [10, 90, 97, 40][i], mem: 21000, temp: 60 + i, power: 300, fan: 50, clock: 2600 }));
-    const sent = { name: 'NVIDIA GeForce RTX 5090', driver: '595.99', memTotal: 32607, powerLimit: 520, samples, models: [{ name: 'gemma4:31b', size: 21e9, vram: 21e9, expiresIn: 480 }] };
+    const sent = { name: 'NVIDIA GeForce RTX 5090', driver: '595.99', memTotal: 32607, powerLimit: 520, samples, models: [{ name: 'gemma4:31b', size: 21e9, vram: 21e9, expiresIn: 480 }], ollamaMem: 22956 };
     expect((await grader(c, '/grader/gpu', sent)).json).toEqual({ ok: true, added: 4 });
     expect((await grader(c, '/grader/gpu', { ...sent, samples: [{ ago: 1000, util: 'bad', temp: 999 }] })).json.added).toBe(0); // 이미 받은 시각보다 앞 → 버림
     expect((await c.get('/admin/essay/gpu')).status).toBe(403);
@@ -106,6 +106,7 @@ describe('서술형 AI 채점', () => {
     expect(v).toMatchObject({ name: 'NVIDIA GeForce RTX 5090', memTotal: 32607, powerLimit: 520, range: 1 });
     expect(v.hist.map((x: any) => x.util)).toEqual([10, 90, 97, 40]);
     expect(v.cur.temp).toBe(63);
+    expect(v.ollamaMem).toBe(22956);
     expect(v.models[0].name).toBe('gemma4:31b');
     expect(v.models[0].expiresAt).toBeGreaterThan(Date.now() + 470_000);
     expect((await admin.get('/admin/essay/gpu?range=7')).json.range).toBe(30); // 없는 구간 → 30분

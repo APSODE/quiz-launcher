@@ -5,7 +5,8 @@
   POST {SERVER}/api/grader/claim   (긴 대기 20초, 신호 겸용) → 작업이 있으면 지시문 · 출력 형식
   로컬 ollama(127.0.0.1:11434)로 채점 → POST {SERVER}/api/grader/result
 그래픽카드 상태: 2초마다 nvidia-smi 로 재고 6초마다 POST {SERVER}/api/grader/gpu 로 보낸다(관리자 → AI 채점 탭).
-  컨테이너에서는 --gpus all 이 있어야 nvidia-smi 가 보인다. 없으면 그래픽카드 정보 없이 채점만 한다.
+  ollama 가 실제로 쓰는 VRAM 은 nvidia-smi 프로세스 목록에서 잰다(ollama /api/ps 의 size_vram 은 모델에 따라 틀리게 나옴).
+  컨테이너에서는 --gpus all 이 있어야 nvidia-smi 가 보이고, --pid=host 가 있어야 ollama 컨테이너의 프로세스가 보인다. 없으면 그래픽카드 정보 없이 채점만 한다.
 환경 변수: SERVER (기본 https://quiz.apsode.co.kr) · TOKEN_FILE (기본 ~/.config/essay-grader/token)
            OLLAMA (기본 http://127.0.0.1:11434) · MODEL (기본 gemma4:31b)
 """
@@ -66,6 +67,17 @@ def num(x):
         return None  # [N/A] 등
 
 
+def ollama_mem(exe):
+    """ollama 프로세스(llama-server 등)가 쓰는 VRAM 합(MiB). 프로세스가 안 보이면 None"""
+    try:
+        out = subprocess.run([exe, "--query-compute-apps=process_name,used_memory", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=5).stdout
+        xs = [num(l.rsplit(",", 1)[1]) for l in out.splitlines() if "," in l and "ollama" in l.rsplit(",", 1)[0].lower()]
+        return round(sum(x for x in xs if x is not None), 1) if xs else None
+    except Exception:
+        return None
+
+
 def gpu_loop():
     exe = shutil.which("nvidia-smi")
     if not exe:
@@ -89,7 +101,8 @@ def gpu_loop():
             # 시각은 '몇 ms 전'으로 보내 서버 시계와 어긋나지 않게
             samples = [{k: v for k, v in s.items() if k != "t"} | {"ago": round((last_send - s["t"]) * 1000)} for s in buf]
             try:
-                post("/api/grader/gpu", {**info, "samples": samples, "models": [model_view(m) for m in ollama_ps() or []]}, timeout=10)
+                post("/api/grader/gpu", {**info, "samples": samples, "models": [model_view(m) for m in ollama_ps() or []],
+                                         "ollamaMem": ollama_mem(exe)}, timeout=10)
                 buf.clear(); fails = 0
             except Exception as e:
                 fails += 1

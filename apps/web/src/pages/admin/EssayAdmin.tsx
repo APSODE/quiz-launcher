@@ -139,7 +139,8 @@ function GpuPanel() {
   const stale = !v.online || Date.now() - v.at > 60_000;
   const c = v.cur!, H = v.hist;
   const peak = (k: keyof GpuSample) => { const xs = H.map((x) => x[k]).filter((x): x is number => x != null); return xs.length ? Math.max(...xs) : null; };
-  const modelVram = v.models.reduce((a, m) => a + (m.vram ?? 0), 0) / 1024 ** 2; // MiB
+  // ollama /api/ps 의 size_vram 은 틀릴 때가 있어(gemma4:31b 가 2.5GB 로 나옴) nvidia-smi 로 잰 프로세스 값을 먼저 쓴다
+  const modelVram = v.models.length ? v.ollamaMem ?? v.models.reduce((a, m) => a + (m.vram ?? 0), 0) / 1024 ** 2 : 0; // MiB
   const used = c.mem ?? 0, total = v.memTotal ?? 0, other = Math.max(0, used - modelVram);
   const pct = (x: number) => (total ? Math.min(100, (x / total) * 100) : 0);
   const offload = v.models.filter((m) => m.size && m.vram != null && m.vram < m.size * 0.99);
@@ -175,7 +176,7 @@ function GpuPanel() {
           <div class="lbl"><span>VRAM</span><span class="m">{gb(used)} / {gb(total)} GB</span></div>
           <div class="stack"><i style={{ width: pct(modelVram) + '%', background: '#4B3F78' }} /><i style={{ width: pct(other) + '%', background: '#9C8FD0' }} /></div>
           <div class="legend">
-            {v.models.length ? v.models.map((m) => <span key={m.name}><b style={{ background: '#4B3F78' }} />{m.name} {bgb(m.vram ?? 0)}GB{m.expiresAt ? <> · <span class="m">{left(m.expiresAt)} 후 내려감</span></> : null}</span>)
+            {v.models.length ? v.models.map((m, i) => <span key={m.name}><b style={{ background: '#4B3F78' }} />{m.name}{v.models.length === 1 ? ` ${gb(modelVram)}GB` : v.ollamaMem == null ? ` ${bgb(m.vram ?? 0)}GB` : i === 0 ? ` 외 합계 ${gb(modelVram)}GB` : ''}{m.expiresAt ? <> · <span class="m">{left(m.expiresAt)} 후 내려감</span></> : null}</span>)
               : <span><b style={{ background: '#4B3F78' }} />채점 모델 내려가 있음 · 첫 채점 느림</span>}
             <span><b style={{ background: '#9C8FD0' }} />다른 프로그램 {gb(other)}GB</span>
             <span><b class="free" />빈 공간 {gb(Math.max(0, total - used))}GB</span>

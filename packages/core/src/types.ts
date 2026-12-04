@@ -332,7 +332,8 @@ export interface GpuView {
   online: boolean; grading: number;           // 채점기 연결 · 지금 채점 중인 작업 수
   name: string | null; driver: string | null; memTotal: number | null; powerLimit: number | null; // memTotal · mem 은 MiB
   at: number | null;                          // 마지막 측정 시각 (없으면 한 번도 못 받음)
-  cur: GpuSample | null; models: GpuModel[];  // models: ollama 에 올라간 모델 (size · vram 은 바이트)
+  cur: GpuSample | null; models: GpuModel[];  // models: ollama 에 올라간 모델 (size · vram 은 바이트, ollama 가 알려 준 값이라 틀릴 수 있음)
+  ollamaMem: number | null;                   // nvidia-smi 로 잰 ollama 프로세스 실제 VRAM (MiB). 채점기에 --pid=host 가 없으면 null
   range: number; hist: GpuSample[];           // range 분 동안 (구간마다 최댓값, 최대 150개)
 }
 
