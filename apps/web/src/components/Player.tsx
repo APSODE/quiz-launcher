@@ -12,7 +12,7 @@ import { ItemActionBar, ItemExtras } from './ItemExtras.tsx';
 import { DifficultyBadge, ScopeBadge } from './DifficultyBadge.tsx';
 import { toast } from '../state.ts';
 import { FlagControl, FlagList, loadFlags, saveFlags } from './Flags.tsx';
-import { EssayInput, EssayResult, essayScore, type EssayRun } from './Essay.tsx';
+import { EssayInput, EssayPrimary, EssayResult, essayScore, useEssayActions, type EssayRun } from './Essay.tsx';
 import { RichText, hasCode, plainLead } from './RichText.tsx';
 import { essayOffText, essayStatus, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 import type { EssayJobView } from '@quiz/core';
@@ -303,6 +303,9 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     return () => clearInterval(t);
   }, [st.finished, essayPending.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 훅이라 조기 반환(문항 없음 · 결과 화면) 앞에서 부른다
+  const essayAct = useEssayActions({ item: q, preview: !run.session, run: essays[st.idx], input: st.input, onJob: setEssayJob(st.idx), onReveal: essayReveal });
+
   if (!total) return (
     <div class="page narrow" style={{ paddingTop: 40 }}>
       <div class="panel"><p style={{ marginBottom: 12 }}>문항이 없습니다.</p><button class="primary-btn" onClick={onBack}>돌아가기</button></div>
@@ -491,7 +494,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   if (isEssay) {
     body = !st.revealed
       ? <EssayInput item={q} preview={!run.session} run={er} revealed={st.revealed} input={st.input}
-          onInput={(v) => setSt({ ...stRef.current, input: v })} onJob={setEssayJob(st.idx)} onReveal={essayReveal} onSkip={skipEssay}
+          onInput={(v) => setSt({ ...stRef.current, input: v })} onJob={setEssayJob(st.idx)} onReveal={essayReveal} onSkip={skipEssay} act={essayAct}
           onReset={() => setEssays((m) => { const n = { ...m }; delete n[st.idx]; return n; })} />
       : <EssayResult item={q} run={er} onJob={setEssayJob(st.idx)} />;
   } else if (q.type === 'ox') {
@@ -588,7 +591,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               flag={flagging ? { flag: flagOf(q.itemId), onSave: (t, n) => setFlag(q, t, n), onClear: () => clearFlag(q.itemId) } : undefined}
               primary={st.revealed
                 ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
-                : isEssay ? null
+                : isEssay ? <EssayPrimary act={essayAct} preview={!run.session} onSkip={skipEssay} />
                 : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
                 : q.type === 'ox' ? <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">Enter</span></button>
                 : <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">오답 처리</span></button>} />

@@ -28,19 +28,19 @@ interface Props {
   onReset: () => void;
 }
 
-/** 답 쓰기 · 채점 중 · 꺼짐 (정답 확인 전) */
-export function EssayInput({ item, preview, run, input, onInput, onJob, onReveal, onSkip, onReset }: Props) {
+export type EssayActions = ReturnType<typeof useEssayActions>;
+
+/** 채점 받기 · 모르겠음 동작 — 버튼은 Player 하단 버튼 줄(주 버튼 자리)에, 입력 칸은 EssayInput 에 있어 둘이 함께 쓴다 */
+export function useEssayActions({ item, preview, run, input, onJob, onReveal }: Pick<Props, 'preview' | 'run' | 'input' | 'onJob' | 'onReveal'> & { item: Item | undefined }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { setBusy(false); setErr(''); }, [item?.itemId]);
   const st = essayStatus.value;
   const job = run?.kind === 'job' ? run.job : null;
   const off = !preview && !job && st != null && !st.available;
-  useEffect(() => { if (!off && !job) ref.current?.focus(); }, [item.itemId, off, !!job]);
-
   const submit = async () => {
     const a = input.trim();
-    if (!a || busy) return;
+    if (!a || busy || !item) return;
     if (preview) { onReveal({ kind: 'preview', answer: a }, a); return; }
     setBusy(true); setErr('');
     try { onJob(await api.essayGrade(item.itemId, a)); }
@@ -48,12 +48,34 @@ export function EssayInput({ item, preview, run, input, onInput, onJob, onReveal
     finally { setBusy(false); }
   };
   const giveup = async () => {
+    if (!item) return;
     if (preview) { onReveal({ kind: 'preview', answer: '' }, ''); return; }
     setBusy(true); setErr('');
     try { const j = await api.essayGiveup(item.itemId); onReveal({ kind: 'job', job: j }, ''); }
     catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
     finally { setBusy(false); }
   };
+  return { busy, err, off, job, submit, giveup, canSubmit: !!input.trim() && !busy };
+}
+
+/** 주 버튼 자리: 쓰는 중이면 [채점 받기 2/3 | 모르겠음 1/3], 채점기가 꺼졌으면 [건너뛰고 다음], 채점 중이면 없음 */
+export function EssayPrimary({ act, preview, onSkip }: { act: EssayActions; preview: boolean; onSkip: () => void }) {
+  if (act.job) return null;
+  if (act.off) return <button class="primary-btn" onClick={onSkip}>건너뛰고 다음 <span class="m">→</span></button>;
+  return (
+    <div class="essay-actions">
+      <button class="primary-btn" disabled={!act.canSubmit} onClick={act.submit}>{preview ? '모범답안 보기' : act.busy ? '보내는 중…' : '채점 받기'} <span class="m">Ctrl+Enter</span></button>
+      <button class="primary-btn ghost" disabled={act.busy} onClick={act.giveup}>모르겠음</button>
+    </div>
+  );
+}
+
+/** 답 쓰기 · 채점 중 · 꺼짐 (정답 확인 전). 버튼은 EssayPrimary */
+export function EssayInput({ item, input, onInput, onJob, onReveal, onSkip, onReset, act }: Props & { act: EssayActions }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const { off, job, err, submit } = act;
+  const st = essayStatus.value;
+  useEffect(() => { if (!off && !job) ref.current?.focus(); }, [item.itemId, off, !!job]);
 
   if (job) return <EssayGrading job={job} onJob={onJob} onReveal={onReveal} onRetry={() => { onReset(); void submit(); }} onSkip={onSkip} />;
   if (off) return (
@@ -62,7 +84,6 @@ export function EssayInput({ item, preview, run, input, onInput, onJob, onReveal
         <b>지금은 서술형을 채점할 수 없어요</b>
         <span>{essayOffText(st)}<br />이 문항은 건너뛰고 점수에서 빠져요. 켜지면 이 화면이 저절로 풀 수 있게 바뀌어요.</span>
       </div>
-      <div class="essay-btns"><button class="primary-btn" onClick={onSkip}>건너뛰고 다음 <span class="m">→</span></button></div>
     </>
   );
   return (
@@ -74,10 +95,6 @@ export function EssayInput({ item, preview, run, input, onInput, onJob, onReveal
           onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); if ((e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); void submit(); } } }} />
         {item.hint && <details class="essay-hint"><summary>힌트 보기</summary><p>{item.hint}</p></details>}
         {err && <p class="note warn" style={{ marginTop: 8 }}>{err}</p>}
-      </div>
-      <div class="essay-btns">
-        <button class="primary-btn" disabled={!input.trim() || busy} onClick={submit}>{preview ? '모범답안 보기' : busy ? '보내는 중…' : '채점 받기'} <span class="m">Ctrl+Enter</span></button>
-        <button class="primary-btn ghost" disabled={busy} onClick={giveup}>모르겠음</button>
       </div>
     </>
   );
