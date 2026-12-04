@@ -19,6 +19,13 @@ if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그�
     exit 1
   fi
 fi
+# 컴퓨터네트워크 계산 엔진(RTT · 혼잡 제어)을 고친 커밋이면 참조 구현과 비교
+if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그인/컴퓨터네트워크/6_' || git -c core.quotepath=false diff --cached --name-only | grep -q '^tools/cn-calc.js'; then
+  if ! node tools/cn-calc.js --self-test 500; then
+    echo "[pre-commit] 컴퓨터네트워크 계산 엔진이 참조 구현과 다르게 계산합니다. 커밋을 멈췄습니다." >&2
+    exit 1
+  fi
+fi
 # 새로 추가한 문제 파일은 비슷한 문제를 보여 준다(경고만, 커밋은 진행)
 NEW=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=A -- '*.jsx' | grep -v '/연습/' | grep -v '^플러그인/')
 if [ -n "$NEW" ]; then
