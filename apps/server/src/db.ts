@@ -106,6 +106,18 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
   CREATE INDEX IF NOT EXISTS plugin_uploads_user ON plugin_uploads (user_id, created_at);
   CREATE INDEX IF NOT EXISTS plugin_uploads_status ON plugin_uploads (status);
   `,
+  // 7: 서술형 AI 채점 (essay.ts). settings = 키-값(최고 관리자 스위치), essay_jobs = 채점 작업 · 결과 · 이의
+  `
+  CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT);
+  CREATE TABLE IF NOT EXISTS essay_jobs (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, item_id TEXT NOT NULL, set_path TEXT,
+    answer TEXT NOT NULL, answer_hash TEXT NOT NULL, status TEXT NOT NULL, prompt_ver INTEGER NOT NULL,
+    result TEXT, total INTEGER, max INTEGER NOT NULL, model TEXT, sec REAL, error TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+    claimed_at INTEGER, created_at INTEGER NOT NULL, done_at INTEGER,
+    appeal TEXT, appeal_at INTEGER, appeal_status TEXT, admin_note TEXT);
+  CREATE INDEX IF NOT EXISTS essay_jobs_user ON essay_jobs (user_id, item_id, created_at);
+  CREATE INDEX IF NOT EXISTS essay_jobs_status ON essay_jobs (status, created_at);
+  CREATE INDEX IF NOT EXISTS essay_jobs_cache ON essay_jobs (item_id, answer_hash, prompt_ver, status);
+  `,
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

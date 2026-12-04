@@ -6,6 +6,7 @@ import type {
   RulesSaveRequest, RulesSaveResult, WritingRules,
   ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
+  EssayStatus, EssayJobView, EssaySetStat, EssayAdminView,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -71,6 +72,13 @@ export const api = {
   reviewBatch: (subject: string, exam: Exam) => req<ReviewBatch>('POST', '/review/batches', { subject, exam }),
   leaderboard: () => req<LeaderboardRow[]>('GET', '/leaderboard'),
   rank: (itemIds: string[]) => req<RankInfo>('POST', '/me/rank', { itemIds }),
+  // 서술형 AI 채점
+  essayStatus: () => req<EssayStatus>('GET', '/essay/status'),
+  essayGrade: (itemId: string, answer: string) => req<EssayJobView>('POST', '/essay/grade', { itemId, answer }),
+  essayGiveup: (itemId: string) => req<EssayJobView>('POST', '/essay/giveup', { itemId }),
+  essayJob: (id: number) => req<EssayJobView>('GET', `/essay/jobs/${id}`),
+  essayAppeal: (id: number, body: string) => req<EssayJobView>('POST', `/essay/jobs/${id}/appeal`, { body }),
+  essayStats: () => req<EssaySetStat[]>('GET', '/me/essay-stats'),
   // 업로드
   checkUploads: (files: File[]) => { const f = new FormData(); files.forEach((x) => f.append('files', x, x.name)); return req<FileCheckResult[]>('POST', '/uploads/check', f); },
   submitUploads: (files: File[]) => { const f = new FormData(); files.forEach((x) => f.append('files', x, x.name)); return req<{ upload: UploadView; results: FileCheckResult[] }>('POST', '/uploads', f); },
@@ -134,6 +142,11 @@ export const api = {
     rules: () => req<WritingRules>('GET', '/admin/rules'),
     /** 전역 출제 규칙 저장 (커밋 · push). baseRev 가 현재 rev 와 다르면 409 */
     saveRules: (b: RulesSaveRequest) => req<RulesSaveResult>('PUT', '/admin/rules', b),
+    /** 서술형 AI 채점 (최고 관리자만) */
+    essay: () => req<EssayAdminView>('GET', '/admin/essay'),
+    setEssay: (enabled: boolean) => req<EssayStatus>('PUT', '/admin/essay', { enabled }),
+    regradeEssay: (id: number) => req<EssayJobView>('POST', `/admin/essay/jobs/${id}/regrade`),
+    updateEssay: (id: number, b: { scores?: Record<string, number>; note?: string; resolve?: boolean }) => req<EssayJobView>('PUT', `/admin/essay/jobs/${id}`, b),
   },
 };
 

@@ -1,6 +1,6 @@
 // 출제 규칙: 전역 "내지 말 것"(콘텐츠 루트 출제규칙.json) + 시험 범위 + 난이도 기준 + 양식 → AI 출제 에이전트용 md 한 장.
 // 웹 "🤖 출제 규칙 받기"(GET /api/rules)와 CLI 도구가 같은 buildWritingRules 를 쓴다.
-import { DIFFICULTIES, type Catalog, type Exam, type WritingRules } from './types.ts';
+import { DIFFICULTIES, ESSAY_SUBJECTS, type Catalog, type Exam, type WritingRules } from './types.ts';
 import { DEFAULT_DIFFICULTY_MIX } from './difficulty.ts';
 
 const RULES_KEYS = new Set(['rev', 'updatedAt', 'avoid', 'pitfalls', 'note']);
@@ -95,9 +95,10 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 
 - **OX**: \`answer\` 가 따옴표 없는 \`true\` / \`false\`. 한 문장에 판단할 사실은 하나. 참 · 거짓 비율 40~60%.
 - **객관식**: \`choices\` 배열(보기 4개) + \`answer\` 는 **0부터 세는 번호**. 보기 앞에 \`①\` · \`1.\` 같은 번호 금지, 같은 보기 두 번 금지. 정답 위치(0~3)를 고르게. 오답은 같은 범주의 그럴듯한 것, 사실 맞는 오답 금지, "모두 옳다" · "정답 없음" 금지.
-- **단답**: \`answers\` 에 인정할 표기를 전부(띄어쓰기 유무 · 약어 · 풀네임 · 한영, 숫자면 단위 유무 · 분수 · 소수). 채점은 대소문자 · 앞뒤 공백만 무시하고 띄어쓰기는 구분. 답이 용어 하나나 숫자 하나로 딱 정해지는 질문만(서술형 금지), 숫자 답이면 질문에 \`(숫자만)\` 같은 입력 형식. \`displayAnswer\` 는 대표 정답(선택).
+- **단답**: \`answers\` 에 인정할 표기를 전부(띄어쓰기 유무 · 약어 · 풀네임 · 한영, 숫자면 단위 유무 · 분수 · 소수). 채점은 대소문자 · 앞뒤 공백만 무시하고 띄어쓰기는 구분. 답이 용어 하나나 숫자 하나로 딱 정해지는 질문만(문장으로 설명해야 하는 답은 단답으로 내지 않는다), 숫자 답이면 질문에 \`(숫자만)\` 같은 입력 형식. \`displayAnswer\` 는 대표 정답(선택).
 - **용어**(\`terms\`): \`terms\` 첫 번째가 대표 표기(한 글자 표기 금지), \`desc\` 는 그 용어 하나로 답이 정해지는 한 줄 정의(정답 용어를 그대로 쓰지 않기), \`group\` 은 \`meta.unit\` 과 같은 표기.
-- 모든 문항에 쓸 수 있는 필드: \`category\` · \`question\`(필수) · \`explanation\` · \`hint\` · \`source\` · \`difficulty\` (+ 유형별 \`answer\` · \`choices\` · \`answers\` · \`displayAnswer\`). 용어는 \`terms\` · \`group\` · \`desc\` 만.
+- **서술형**(\`rubric\` 이 있는 문항): 서술형을 낼 수 있는 과목에서만 쓴다. 이 과목이 해당하면 아래 '서술형 (AI 채점)' 절이 있다. 그 절이 없으면 서술형을 내지 않는다(업로드 검사 오류).
+- 모든 문항에 쓸 수 있는 필드: \`category\` · \`question\`(필수) · \`explanation\` · \`hint\` · \`source\` · \`difficulty\` (+ 유형별 \`answer\` · \`choices\` · \`answers\` · \`displayAnswer\`, 서술형 \`modelAnswer\` · \`rubric\` · \`gradingNotes\`). 용어는 \`terms\` · \`group\` · \`desc\` 만.
 
 ### 세트 종류(\`meta.kind\`)별 출제 방향
 
@@ -124,6 +125,45 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 - 질문이 정답을 알려 주지 않게, 한 파일 안에서 한 문항이 다른 문항의 답을 알려 주지 않게(같은 개념을 객관식 · 단답으로 동시에 내지 않기).
 - 이미 있는 문제와 80% 넘게 비슷하면 경고 — 같은 사실을 참 · 거짓만 뒤집은 것도 비슷한 문제다.
 - 결과는 설명 없이 JSON 만, 코드 블록 하나에 담아 출력한다. 문항이 많으면 세트를 여러 파일로 나눈다.
+`;
+
+/** 서술형 (ESSAY_SUBJECTS 과목의 출제 규칙 md 에만 붙는다). 실험 기록: ~/.local/share/quiz-tools/cpp-essay-test/ */
+export const ESSAY_GUIDE_MD = `### 서술형 (AI 채점)
+
+이 과목은 **서술형**을 낼 수 있다. 학생이 2~5문장으로 답하면 로컬 AI 모델이 아래 \`rubric\`(채점 기준표)대로 요소마다 맞음 · 부분 · 틀림을 판정한다. 서술형 점수는 리더보드 · 정답률에 들어가지 않는다.
+
+- **판별**: \`rubric\` 배열이 있으면 서술형이다. \`answer\` · \`choices\` · \`answers\` 는 쓰지 않는다.
+- **세트 종류**: 일반문제 · 모의고사 둘 다 넣을 수 있다. 서술형만 모은 세트(\`title\` 예 \`"12장 예외처리 서술형 5문제"\`)로 내거나, 모의고사에 OX · 단답과 섞어도 된다.
+  - 일반문제의 서술형도 **개념 확인용**이다: "~의 차이를 설명하시오", "~가 필요한 이유", "이 코드의 출력과 그 이유" 처럼 그 장의 개념 하나를 문장으로 설명하게 한다.
+  - 모의고사의 서술형은 코드 · 상황을 주고 결과와 이유를 설명하게 하는 응용도 된다.
+- **필드**
+  - \`question\`: 문제. 코드는 \`\`\`cpp 코드 블록으로(\`\\n\` 줄바꿈). 묻는 것을 (1) · (2) 로 나눠 분명히.
+  - \`modelAnswer\`: 모범답안 2~5문장. 채점이 끝난 뒤에만 학생에게 보인다. 기준표의 요소를 모두 담는다.
+  - \`rubric\`: 기준 요소 2~4개(최대 8). 점수 합은 **10점**.
+    - \`id\`: \`"R1"\` · \`"R2"\` … (문항 안에서 겹치지 않게)
+    - \`criterion\`: 답에 무엇이 들어 있어야 맞음인지 판정할 수 있게 구체적으로("~라고 설명한다", "출력을 ~로 쓴다"). 두 가지를 다 요구하면 둘 다 적는다.
+    - \`points\`: 1 이상의 정수
+    - \`accept\`(권장): 같은 뜻의 다른 표현으로 인정할 예 2~3개
+    - \`reject\`(권장): 틀림으로 볼 흔한 오답 · 오개념 1~3개
+  - \`gradingNotes\`(권장): 부분 점수 기준(예: "R3은 두 가지 모두 있어야 4점, 하나만 있으면 2점")과 채점할 때 헷갈릴 지점. 표기 차이(공백 · 줄바꿈)는 무시한다고 적어 둔다.
+  - \`category\` · \`source\` · \`difficulty\` · \`hint\`(선택) 는 다른 유형과 같다. \`explanation\` 은 쓰지 않아도 된다(\`modelAnswer\` 가 대신).
+- **좋은 서술형 기준**
+  - 답할 요소가 분명해야 한다. 기준표의 요소가 모범답안에 모두 있고, 기준표에 없는 내용으로 점수가 갈리지 않게 한다.
+  - 코드가 나오는 문제는 출력 · 컴파일 오류 여부를 **실제로 컴파일해 확인**한다(예: \`docker run --rm -v <폴더>:/w -w /w gcc:latest sh -c 'g++ -std=c++17 a.cpp && ./a.out'\`). 표준에서 정의되지 않은 동작(UB)에 기대는 문제는 내지 않는다.
+  - 흔한 오개념을 \`reject\` 에 넣어 채점기가 너그럽게 넘기지 않게 한다.
+- **예**
+
+\`\`\`json
+{ "category": "예외처리", "question": "다음 코드의 출력 결과를 쓰고, (1) \`2 \`가 출력되지 않는 이유와 (2) 3번 catch 블록이 실행되는 이유를 설명하시오.\\n\`\`\`cpp\\ntry { cout << \\"1 \\"; throw DivideByZero(); cout << \\"2 \\"; }\\ncatch (ArithmeticError) { cout << \\"3 \\"; }\\ncatch (DivideByZero) { cout << \\"4 \\"; }\\ncout << \\"6\\";\\n\`\`\`",
+  "modelAnswer": "출력은 1 3 6이다. throw가 실행되면 try의 나머지 문장은 건너뛰고 catch로 넘어가므로 2는 출력되지 않는다. catch는 위에서부터 처음 일치하는 하나만 실행하는데, DivideByZero는 ArithmeticError의 파생 클래스라 기반 클래스 catch가 먼저 잡는다. 처리 뒤 다음 문장이 실행되어 6이 출력된다.",
+  "rubric": [
+    { "id": "R1", "criterion": "출력을 1 3 6 으로 정확히 쓴다.", "points": 3, "accept": ["1, 3, 6이 출력된다"], "reject": ["1 4 6", "1 3 4 6"] },
+    { "id": "R2", "criterion": "throw 즉시 try 블록이 끝나 뒤 문장은 실행되지 않고 catch 로 이동한다고 설명한다.", "points": 3 },
+    { "id": "R3", "criterion": "catch 는 위에서부터 처음 일치하는 하나만 실행되며, 기반 클래스 catch 가 파생 예외도 잡는다는 두 가지를 설명한다.", "points": 4, "reject": ["가장 정확히 일치하는 catch(4번)를 찾아 실행한다"] }
+  ],
+  "gradingNotes": "R3은 두 가지 모두 있어야 4점, 하나만 있으면 2점. 출력 사이 공백 · 줄바꿈 표기 차이는 무시한다.",
+  "source": "12장 p.9", "difficulty": "표준" }
+\`\`\`
 `;
 
 export interface BuildWritingRulesInput { catalog: Catalog; rules: WritingRules | null | undefined; subject: string; exam: Exam; date: string }
@@ -180,5 +220,6 @@ export function buildWritingRules({ catalog, rules, subject, exam, date }: Build
 
   L.push('## 좋은 문제 기준 · 업로드 양식', '');
   L.push(QUESTION_GUIDE_MD.trimEnd(), '');
+  if (ESSAY_SUBJECTS.includes(subj)) L.push(ESSAY_GUIDE_MD.trimEnd(), '');
   return L.join('\n');
 }

@@ -639,3 +639,85 @@ body:has(.deskhead) .topbar-in { max-width: 1360px; padding: 0 40px; }
 .rows.choices .choice.correct { background: var(--hl); color: var(--ok-ink); border-radius: 10px; margin: 0 -8px; padding-left: 8px; padding-right: 8px; width: calc(100% + 16px); }
 .rows.choices .choice.correct .num { background: var(--ok); color: var(--card); }
 .rows.choices .choice.correct .hl { background: none; }
+
+/* 서술형 (AI 채점) — 시안 essay-grading-2026-12-04 */
+.ty-4 { background: #E6E1F2; color: #4B3F78; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.red { background: var(--bad-band); } .dot.green { background: var(--ok); } .dot.gray { background: var(--off); }
+/* A-3: 서술형만 있는 세트 · 채점기 꺼짐 — 카드 내용은 흐리고, 기록 줄 자리의 안내는 흐리지 않는다 */
+.setcard-off { position: relative; display: flex; }
+.setcard-off .setcard { flex: 1; cursor: not-allowed; }
+.setcard-off .setcard:hover { border-color: transparent; }
+.setcard-off .setcard:hover .t { text-decoration: none; }
+.setcard-off .fade { opacity: .42; display: flex; flex-direction: column; gap: 4px; }
+.setcard-off .off-msg { justify-content: flex-start; gap: 6px; color: var(--wait-ink); line-height: 1.5; }
+.setcard-off .off-tag { position: absolute; top: -9px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 5px; background: var(--band); color: var(--band-ink); font-size: 11px; font-weight: 700; padding: 3px 8px 2px; border-radius: 7px; }
+.setcard-off .off-tag .dot.gray { background: #CFCDC7; }
+.row-off { cursor: not-allowed; }
+.row-off .fade { opacity: .42; }
+.row-off .off-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--band); color: var(--band-ink); font-size: 11px; font-weight: 700; padding: 2px 7px 1px; border-radius: 6px; margin-right: 4px; }
+/* 서술형 풀이 · 결과 */
+.seg .p { background: #B9AEDB; }
+.seg .o { background: rgba(255,255,255,.1); }
+.numgrid .p { background: #E6E1F2; border-color: #C9BFE6; color: #4B3F78; font-weight: 600; }
+.numgrid .o { background: repeating-linear-gradient(135deg, #F1F0EC 0 4px, #E5E3DE 4px 8px); border: 1px dashed var(--off-line); color: var(--faint); }
+.verdict.es { color: #FFC86B; }
+.rgrid button.es { background: #E6E1F2; color: #4B3F78; }
+.rgrid button.es.off { background: repeating-linear-gradient(135deg, #F1F0EC 0 4px, #E5E3DE 4px 8px); color: var(--faint); }
+.qline .n.es { background: #E6E1F2; color: #4B3F78; }
+.qline .essay-pts { margin-left: auto; font-size: 13px; color: #4B3F78; font-weight: 600; white-space: nowrap; }
+.essay-input { min-height: 220px; font-size: 17px; line-height: 1.75; resize: vertical; }
+.essay-hint { margin-top: 8px; font-size: 13px; color: var(--sub); }
+.essay-hint summary { cursor: pointer; }
+.essay-hint p { margin: 6px 0 0; color: var(--ink); }
+.essay-btns { display: flex; gap: 8px; margin-top: 10px; }
+.essay-btns .primary-btn { flex: 1.6; }
+.essay-btns .primary-btn.ghost { flex: .7; }
+.essay-off { background: repeating-linear-gradient(135deg, #F7F6F2 0 10px, #F1F0EC 10px 20px); border: 1px dashed var(--off-line); box-shadow: none; min-height: 200px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; }
+.essay-off b { font-size: 18px; color: var(--wait-ink); }
+.essay-off span { font-size: 14px; color: var(--sub); line-height: 1.7; }
+.essay-mine p { margin: 8px 0 0; font-size: 16px; line-height: 1.75; color: var(--sub); background: #F7F6F2; border-radius: 12px; padding: 12px 14px; white-space: pre-wrap; }
+.essay-mine .k { font-size: 12px; font-weight: 700; color: var(--sub); }
+.essay-wait { margin-top: 10px; display: flex; align-items: center; gap: 16px; min-height: 100px; flex-wrap: wrap; }
+.essay-wait b { display: block; font-size: 17px; }
+.essay-wait span { font-size: 13px; color: var(--sub); }
+.essay-wait .linkbtn { margin-left: auto; }
+.essay-wait.err { justify-content: space-between; }
+.spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--ink); animation: essay-spin 1s linear infinite; flex: none; }
+@keyframes essay-spin { to { transform: rotate(360deg); } }
+.essay-result .essay-score { display: flex; align-items: flex-end; gap: 18px; }
+.essay-score .sc { display: flex; align-items: baseline; gap: 6px; flex: none; }
+.essay-score .sc b { font-size: 44px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
+.essay-score .sc span { font-size: 18px; color: var(--sub); }
+.essay-score p { margin: 0; font-size: 15px; line-height: 1.7; padding-bottom: 3px; }
+.essay-els { margin-top: 12px; }
+.essay-els .el { display: grid; grid-template-columns: 58px 1fr 50px; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line2); align-items: start; }
+.essay-els .vd { display: inline-flex; justify-content: center; align-items: center; height: 24px; border-radius: 7px; font-size: 12px; font-weight: 700; padding-top: 1px; }
+.essay-els .vd.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.essay-els .vd.part { background: #FFF1D6; color: #8A5A00; }
+.essay-els .vd.no { background: var(--bad-bg); color: var(--bad-tag); }
+.essay-els .vd.off { background: var(--wait-bg); color: var(--wait-ink); }
+.essay-els .c { font-size: 14px; font-weight: 700; line-height: 1.5; }
+.essay-els .r { font-size: 14px; color: #3D3C39; line-height: 1.7; margin-top: 4px; }
+.essay-els q { display: block; quotes: none; margin-top: 6px; font-size: 13px; color: var(--sub); border-left: 3px solid var(--sage); padding: 1px 0 1px 10px; line-height: 1.6; white-space: pre-wrap; }
+.essay-els q.none { border-left-color: var(--off-line); color: var(--faint); }
+.essay-els .pt { font-family: var(--mono); font-size: 15px; text-align: right; font-weight: 600; }
+.essay-els .pt small { color: var(--faint); font-weight: 500; }
+.essay-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line2); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--faint); }
+.essay-meta .appeal { color: var(--bad-tag); font-size: 13px; }
+.essay-meta .appeal-form { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
+.essay-st { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+@media (max-width: 700px) {
+  .essay-els .el { grid-template-columns: 50px 1fr 40px; gap: 10px; }
+  .essay-result .essay-score { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+/* 관리자 → AI 채점 */
+.essay-admin-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
+.essay-admin-sw { display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+.essay-admin-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line2); font-size: 13px; line-height: 1.8; }
+.essay-kv { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; font-size: 14px; margin: 10px 0 0; }
+.essay-kv dt { color: var(--sub); } .essay-kv dd { margin: 0; }
+.essay-admin-detail { padding: 8px 4px 4px; font-size: 14px; line-height: 1.7; }
+.essay-admin-detail p { margin: 0 0 6px; }
+.essay-admin-detail .pre { white-space: pre-wrap; }

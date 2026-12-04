@@ -13,6 +13,7 @@ import { FlagList, clearFlags, flagKey, loadFlags, saveFlags } from '../../compo
 import { CheckResultView, statusPill } from '../Social.tsx';
 import { VoteProgress } from '../Review.tsx';
 import { PluginUploads } from './PluginUploads.tsx';
+import { EssayAdmin } from './EssayAdmin.tsx';
 
 const TABS = [
   ['uploads', '업로드 승인'], ['plugins', '플러그인 승인'], ['reports', '신고'], ['aliases', '별칭 후보'], ['scope', '시험 범위'], ['invites', '초대 링크'], ['users', '계정'], ['content', '콘텐츠'],
@@ -23,13 +24,15 @@ const adminPlayer = signal<preact.VNode | null>(null);
 
 export function AdminPage({ tab }: { tab: string }) {
   if (me.value?.role !== 'admin') return <Page><div class="banner err">관리자만 볼 수 있습니다.</div></Page>;
-  const t = TABS.some(([k]) => k === tab) ? tab : 'uploads';
+  // AI 채점 탭은 최고 관리자에게만
+  const tabs: (readonly [string, string])[] = [...TABS, ...(me.value?.superAdmin ? [['essay', 'AI 채점'] as const] : [])];
+  const t = tabs.some(([k]) => k === tab) ? tab : 'uploads';
   // 미리 풀어보기는 일반 풀이처럼 관리자 머리 · 틀 밖에 그린다(틀은 숨기기만 해서 승인 결정 상태는 유지)
   const player = adminPlayer.value;
   return (<>
     {player}
     <div style={player ? { display: 'none' } : undefined}>
-    <Page title="관리자" extra={<nav class="tabs">{TABS.map(([k, l]) => <a key={k} href={'/admin/' + k} class={t === k ? 'on' : ''}>{l}</a>)}</nav>}>
+    <Page title="관리자" extra={<nav class="tabs">{tabs.map(([k, l]) => <a key={k} href={'/admin/' + k} class={t === k ? 'on' : ''}>{l}</a>)}</nav>}>
       <div style={{ height: 8 }} />
       {t === 'uploads' && <Uploads />}
       {t === 'plugins' && <PluginUploads />}
@@ -39,6 +42,7 @@ export function AdminPage({ tab }: { tab: string }) {
       {t === 'invites' && <Invites />}
       {t === 'users' && <Users />}
       {t === 'content' && <Content />}
+      {t === 'essay' && <EssayAdmin />}
     </Page>
     </div>
   </>);

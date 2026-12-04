@@ -1,7 +1,7 @@
 // 콘텐츠 조회 · 풀이 세션 · 오답 분석 · 복습 · 리더보드 · 과목 표시 설정 (설계 3 · 5 · 6 · 7 · 10.4장)
 import { Hono } from 'hono';
 import {
-  gradeAnswer, newCardState, reviewCard, EXAMS,
+  gradeAnswer, publicItem, newCardState, reviewCard, EXAMS,
   type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
@@ -51,6 +51,7 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     if (a.itemId.startsWith('upload:')) continue;   // 검수 중 세트(미리보기) 문항: 기록 · 첫 풀이 통계 · 리더보드에 넣지 않는다
     const q = app.content.item(a.itemId);
     if (!q) continue;
+    if (q.type === 'essay') continue;   // 서술형: AI 채점 기록(essay_jobs)에만 — 풀이 기록 · 첫 풀이 통계 · 리더보드 · 복습에 넣지 않는다
     seen.add(a.itemId);
     graded.push({ itemId: a.itemId, raw: a.raw ?? null, correct: gradeAnswer(q, a.raw ?? null), elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
   }
@@ -60,7 +61,8 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     const set = s.setPath ? app.content.data.sets.get(s.setPath.normalize('NFC')) : undefined;
     if (!set) fail(400, '세트를 찾을 수 없습니다(setPath).');
     if (set.summary.subject !== subject || set.summary.exam !== s.exam) fail(400, '세트의 과목 · 시험이 맞지 않습니다.');
-    counted = set.items.length > 0 && set.items.every((i) => seen.has(i.itemId));
+    const scored = set.items.filter((i) => i.type !== 'essay');
+    counted = scored.length > 0 && scored.every((i) => seen.has(i.itemId));
   } else if (s.kind === 'review') {
     batch = s.reviewBatchId != null ? get(app.db, 'SELECT * FROM review_batches WHERE id = ?', s.reviewBatchId) : undefined;
     if (!batch || batch.user_id !== userId) fail(400, '복습 목록을 찾을 수 없습니다(reviewBatchId).');
@@ -225,7 +227,7 @@ export function recordRoutes(): Hono<Env> {
     const app = c.get('app');
     const d = app.content.setDetail(c.req.query('path') || '', app.nicknames());
     if (!d) fail(404, '세트를 찾을 수 없습니다.');
-    return c.json({ ...d, items: d.items.map((q) => app.withStats(q)) });
+    return c.json({ ...d, items: d.items.map((q) => app.withStats(publicItem(q))) });
   });
   r.get('/content/terms', (c) => { requireUser(c); return c.json(c.get('app').content.terms(c.req.query('subject') || undefined, c.req.query('exam') || undefined)); });
   r.get('/content/raw', (c) => {
@@ -328,7 +330,7 @@ export function recordRoutes(): Hono<Env> {
     const id = run(app.db, 'INSERT INTO review_batches (user_id, subject, exam, item_ids, created_at) VALUES (?, ?, ?, ?, ?)', u.id, subject, exam, JSON.stringify(ids), now()).id;
     const out: ReviewBatch = {
       batchId: id, subject, exam,
-      items: ids.map((iid) => ({ ...app.withStats(app.content.item(iid)!), setPath: app.content.data.items.get(iid)!.setPath })),
+      items: ids.map((iid) => ({ ...app.withStats(publicItem(app.content.item(iid)!)), setPath: app.content.data.items.get(iid)!.setPath })),
     };
     return c.json(out);
   });

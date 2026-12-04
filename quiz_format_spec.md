@@ -79,7 +79,41 @@ const META = {
 |---|---|---|
 | OX | `answer`가 boolean (`true`/`false`) | question, answer, explanation |
 | 객관식 | `choices`가 비어 있지 않은 배열 | question, choices, answer, explanation |
-| 단답형 | 위 둘이 아닌 나머지 | question, answers(또는 answer), explanation |
+| 서술형 | `rubric`이 비어 있지 않은 배열 | question, modelAnswer, rubric |
+| 단답형 | 위 셋이 아닌 나머지 | question, answers(또는 answer), explanation |
+
+### 서술형 (AI 채점, 2026-12-04 도입)
+
+- **C++프로그래밍에만** 낼 수 있다(다른 과목은 업로드 검사에서 오류). 일반 문제 · 모의고사 둘 다 넣을 수 있다.
+- 집 PC의 로컬 모델(gemma4:31b)이 기준표대로 요소마다 맞음 · 부분 · 틀림을 판정한다. 채점기가 꺼져 있으면 학생 화면에서 문제가 흐려지고, 모의고사에서는 건너뛴 문항이 점수에서 빠진다.
+- 서술형 점수는 리더보드 · 정답률 · 복습에 들어가지 않는다.
+- 필드
+  - `question`: 문제. 코드가 있으면 ```cpp 코드 블록으로 넣는다. "~의 차이를 설명하시오", "출력 결과와 그 이유" 같은 2~5문장 답 분량.
+  - `modelAnswer`: 모범답안 2~5문장. 채점이 끝난 뒤에만 학생에게 보인다.
+  - `rubric`: 기준 요소 2~4개(최대 8). 점수 합은 보통 10점.
+    - `id`: "R1", "R2" …(문항 안에서 겹치지 않게)
+    - `criterion`: 무엇이 들어 있어야 맞음인지 판정할 수 있게 구체적으로
+    - `points`: 1 이상의 정수
+    - `accept`(선택): 같은 뜻의 다른 표현으로 인정할 예
+    - `reject`(선택): 틀림으로 볼 흔한 오답
+  - `gradingNotes`(선택): 부분 점수 기준 · 헷갈릴 지점(예: "R3은 두 가지 모두 있어야 4점, 하나만 있으면 2점")
+  - `hint` · `source` · `difficulty` · `category`는 다른 유형과 같다. `answer` · `choices`는 쓰지 않는다.
+- 코드가 나오는 문제는 출력 · 동작을 실제로 컴파일해 확인한다.
+- 예
+
+```js
+{
+  question: "다음 코드의 출력 결과를 쓰고 그 이유를 설명하시오. ...",
+  modelAnswer: "출력은 `1 3 6`이다. throw 가 실행되면 ...",
+  rubric: [
+    { id: "R1", criterion: "출력을 `1 3 6`으로 정확히 쓴다.", points: 3, accept: ["1, 3, 6이 출력된다"], reject: ["1 4 6"] },
+    { id: "R2", criterion: "throw 즉시 try 블록이 끝나 뒤 문장은 실행되지 않는다고 설명한다.", points: 3 },
+    { id: "R3", criterion: "catch 는 위에서부터 처음 일치하는 하나만 실행되며, 기반 클래스 catch 가 파생 예외를 잡는다고 설명한다.", points: 4 }
+  ],
+  gradingNotes: "R3은 두 가지 모두 있어야 4점, 하나만 있으면 2점.",
+  source: "12장 p.9", difficulty: "표준"
+}
+```
 
 ### 유형별 문제 개수 기준
 

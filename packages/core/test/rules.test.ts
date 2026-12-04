@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD } from '../src/index.ts';
+import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD, ESSAY_GUIDE_MD } from '../src/index.ts';
 
 const catalog = validateCatalog([
   { subject: '운영체제', grade: 2, semester: 2, scope: { 기말고사: { rev: 3, updatedAt: '2026-11-20', units: ['7장', '8장'], include: ['페이지 교체'], exclude: ['Belady'], avoid: ['리눅스 명령어 옵션'], trend: '계산 비중 큼', difficultyMix: { 기초: 2, 표준: 5, 심화: 3 } } } },
@@ -61,6 +61,16 @@ describe('buildWritingRules', () => {
   it('기준표 · 양식 상수', () => {
     expect(DIFFICULTY_RUBRIC_MD).toMatch(/^# 난이도 3단계 기준표/);
     expect(QUESTION_GUIDE_MD).toContain('0부터 세는 번호');
+  });
+  it('서술형 절은 서술형 과목(C++)의 규칙 md 에만, 업로드 양식 절 안에 붙는다', () => {
+    const catalog = [{ subject: 'C++프로그래밍', grade: 2, semester: 2 }, { subject: '운영체제', grade: 2, semester: 2 }] as any;
+    const cpp = buildWritingRules({ catalog, rules: null, subject: 'C++프로그래밍', exam: '기말고사', date: 'x' });
+    expect(cpp).toContain('### 서술형 (AI 채점)');
+    expect(cpp).toContain('"rubric"');
+    expect(cpp.indexOf('### 서술형 (AI 채점)')).toBeGreaterThan(cpp.indexOf('## 좋은 문제 기준 · 업로드 양식'));
+    const os = buildWritingRules({ catalog, rules: null, subject: '운영체제', exam: '기말고사', date: 'x' });
+    expect(os).not.toContain('### 서술형 (AI 채점)');
+    expect(ESSAY_GUIDE_MD).toContain('합은 **10점**');
   });
 });
 

@@ -12,6 +12,9 @@ import { ItemActionBar, ItemExtras } from './ItemExtras.tsx';
 import { DifficultyBadge, ScopeBadge } from './DifficultyBadge.tsx';
 import { toast } from '../state.ts';
 import { FlagControl, FlagList, loadFlags, saveFlags } from './Flags.tsx';
+import { EssayInput, EssayResult, essayScore, type EssayRun } from './Essay.tsx';
+import { essayOffText, essayStatus, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
+import type { EssayJobView } from '@quiz/core';
 
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
@@ -37,7 +40,7 @@ const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected:
 
 function KeyHint({ act }: { act: KeyAct }) { const t = keyHintText(act); return t ? <span class="key-hint">{t}</span> : null; }
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const KIND: Record<Item['type'], string> = { ox: 'OX', choice: '객관식', short: '단답' };
+const KIND: Record<Item['type'], string> = { ox: 'OX', choice: '객관식', short: '단답', essay: '서술형' };
 /** 분류 · 난이도 · 범위 밖 의심 (띠 위 · 결과 줄에서 같은 모양) */
 function Meta({ it }: { it: Item }) {
   return <>{it.category}{' · '}<DifficultyBadge item={it} />{it.outOfScope?.length ? <>{' · '}<ScopeBadge reasons={it.outOfScope} /></> : null}</>;
@@ -52,6 +55,7 @@ function rawText(q: Item, raw: RawAnswer): string {
   if (raw === null || raw === undefined || raw === '') return '(미입력)';
   if (q.type === 'ox') return raw ? 'O' : 'X';
   if (q.type === 'choice' && typeof raw === 'number' && q.choices) return `${raw + 1}. ${q.choices[raw] ?? ''}`;
+  if (q.type === 'essay') return String(raw);
   return String(raw);
 }
 
@@ -142,8 +146,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   }, [run.id]);
   const [saved, setSaved] = useState<{ state: 'idle' | 'saving' | 'saved' | 'queued' | 'error'; result?: SessionResult; error?: string }>({ state: 'idle' });
   const [pinned, setPinned] = useState<Set<string>>(new Set());
+  // 서술형: 문항 번호(이번 풀이 안) → 진행. 서술형 점수는 객관식 점수와 따로 센다(리더보드 · 정답률에 안 들어감)
+  const [essays, setEssays] = useState<Record<number, EssayRun>>({});
+  const hasEssays = run.items.some((it) => it.type === 'essay');
+  useEffect(() => (hasEssays && run.session ? watchEssayStatus() : undefined), [hasEssays, !!run.session]);
+  const setEssayJob = (i: number) => (job: EssayJobView) => setEssays((m) => ({ ...m, [i]: { kind: 'job', job } }));
   const stRef = useRef(st); stRef.current = st;
   const runRef = useRef(run); runRef.current = run;
+  const essaysRef = useRef(essays); essaysRef.current = essays;
   const shortRef = useRef<HTMLTextAreaElement>(null);
   const [flags, setFlagsState] = useState<ItemFlag[]>(() => flagging ? loadFlags(flagging.storageKey) : []);
   const flagOf = (itemId: string) => flags.find((f) => f.itemId === itemId);
@@ -183,6 +193,21 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     else if (cur.type === 'choice') answer(null);
     else if (cur.type === 'short') answer(s.input.trim() ? s.input : null);
   };
+  /** 서술형: 결과를 보여 줄 준비(채점 끝 · 모르겠음 · 기다리지 않고 넘어감 · 미리보기) */
+  const essayReveal = (er: EssayRun, ans: string) => {
+    const i = stRef.current.idx;
+    setEssays((m) => ({ ...m, [i]: er }));
+    answer(ans || null);
+  };
+  /** 서술형 건너뛰기(채점기 꺼짐): 점수에서 빼고 바로 다음 문항 */
+  const skipEssay = () => {
+    const s = stRef.current;
+    if (s.revealed || s.finished) return;
+    setEssays((m) => ({ ...m, [s.idx]: { kind: 'skipped' } }));
+    const raws = [...s.raws, null], oks = [...s.oks, false], idx = s.idx + 1;
+    if (idx >= runRef.current.items.length) { const ns = { ...s, raws, oks, revealed: true, finished: true }; setSt(ns); finish(ns); }
+    else setSt({ ...s, raws, oks, idx, revealed: false, selected: null, input: '', showHint: false });
+  };
   const next = () => {
     const s = stRef.current;
     if (!s.revealed) return;
@@ -193,6 +218,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const finish = async (s: St) => {
     const r = runRef.current;
     if (!r.session) return;
+    if (r.items.some((it) => it.type === 'essay')) loadEssayStats();
+    if (!r.items.some((it) => it.type !== 'essay')) { setSaved({ state: 'idle' }); return; }   // 서술형만: 풀이 기록 대신 채점 기록만 남는다
     setSaved({ state: 'saving' });
     try {
       const res = await submitSessionQueued({
@@ -212,7 +239,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const restart = (list: PlayItem[], kind: SessionKind, label: string) => {
     const base = runRef.current.session;
     setRun({ items: list, session: base ? { kind, subject: base.subject, exam: base.exam, setPath: kind === 'set' ? base.setPath : undefined } : null, label, startedAt: Date.now(), id: crypto.randomUUID(), hist: historyRef.current });
-    setSt(fresh()); setSaved({ state: 'idle' });
+    setSt(fresh()); setSaved({ state: 'idle' }); setEssays({});
     window.scrollTo(0, 0);
   };
   const restartSame = () => {
@@ -222,7 +249,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   };
   const retryWrong = () => {
     const r = runRef.current, s = stRef.current;
-    const wrong = r.items.filter((_, i) => !s.oks[i]);
+    const es = essaysRef.current;
+    const wrong = r.items.filter((it, i) => it.type === 'essay' ? (es[i]?.kind !== 'job' || (essayScore(es[i]) ?? 0) < (it.points ?? 0)) : !s.oks[i]);
     if (wrong.length) restart(wrong, 'partial', r.label + ' · 틀린 문제');
   };
   const togglePin = async (itemId: string) => {
@@ -257,6 +285,23 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
 
   useEffect(() => { if (q && q.type === 'short' && !st.revealed) shortRef.current?.focus(); }, [st.idx, st.revealed, run]); // eslint-disable-line
 
+  // 서술형 합계: 채점 끝난 점수 / (건너뛴 문항을 뺀) 만점
+  const essayIdx = run.items.map((it, i) => it.type === 'essay' ? i : -1).filter((i) => i >= 0);
+  const essaySum = essayIdx.reduce((a, i) => a + (essayScore(essays[i]) ?? 0), 0);
+  const essayMaxSum = essayIdx.reduce((a, i) => a + (essays[i]?.kind === 'skipped' ? 0 : run.items[i].points ?? 0), 0);
+  const essaySkipped = essayIdx.filter((i) => essays[i]?.kind === 'skipped').length;
+  const essayPending = essayIdx.filter((i) => { const e = essays[i]; return e?.kind === 'job' && (e.job.status === 'pending' || e.job.status === 'grading'); });
+  const objTotal = total - essayIdx.length;
+
+  // 결과 화면에서 아직 채점 중인 서술형을 2초마다 확인
+  useEffect(() => {
+    if (!st.finished || !essayPending.length) return;
+    const t = setInterval(() => {
+      for (const i of essayPending) { const e = essaysRef.current[i]; if (e?.kind === 'job') api.essayJob(e.job.id).then(setEssayJob(i), () => { /* 다음 번에 */ }); }
+    }, 2000);
+    return () => clearInterval(t);
+  }, [st.finished, essayPending.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!total) return (
     <div class="page narrow" style={{ paddingTop: 40 }}>
       <div class="panel"><p style={{ marginBottom: 12 }}>문항이 없습니다.</p><button class="primary-btn" onClick={onBack}>돌아가기</button></div>
@@ -272,13 +317,22 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
 
   if (st.finished) {
     const score = st.oks.filter(Boolean).length;
-    const p = pct(score, total);
-    const wrongN = st.oks.filter((x) => !x).length;
+    const onlyEssay = objTotal === 0;
+    const p = onlyEssay ? pct(essaySum, essayMaxSum) : pct(score, objTotal);
+    const wrongN = st.oks.filter((x, i) => !x && run.items[i].type !== 'essay').length;
     const grade = wrongN === 0 ? '전부 맞혔어요.' : p >= 70 ? `잘 했어요. 틀린 ${wrongN}문제만 다시 보면 돼요.` : p >= 50 ? '조금 더 복습이 필요해요.' : '개념을 다시 정리해 보세요.';
     const idx = run.items.map((it, i) => ({ it, i }));
-    const wrongs = idx.filter(({ i }) => !st.oks[i]);
-    const rights = idx.filter(({ i }) => st.oks[i]);
-    const detail = (it: PlayItem, i: number) => (
+    const wrongs = idx.filter(({ it, i }) => !st.oks[i] && it.type !== 'essay');
+    const rights = idx.filter(({ it, i }) => st.oks[i] && it.type !== 'essay');
+    const essayRows = idx.filter(({ it }) => it.type === 'essay');
+    const detail = (it: PlayItem, i: number) => it.type === 'essay' ? (
+      <div class="det">
+        <span class="meta"><Meta it={it} /></span>
+        {st.raws[i] != null && <div class="essay-mine"><span class="k">내 답</span><p>{String(st.raws[i])}</p></div>}
+        <EssayResult item={it} run={essays[i]} onJob={setEssayJob(i)} />
+        <ItemExtras itemId={it.itemId} setPath={it.setPath} disabled={!run.session} />
+      </div>
+    ) : (
       <div class="det">
         <span class="meta"><Meta it={it} /></span>
         {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
@@ -308,8 +362,11 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <span class="title" style={{ marginTop: 6 }}>{titleLine}</span>
           <div class="rhero">
             <div class="rsum">
-              <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {total} · {p}점</span></div>
-              <p class="grade">{grade}</p>
+              {onlyEssay
+                ? <div class="qhead" style={{ marginTop: 12 }}><span class="big">{essaySum}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {essayMaxSum}점 · 서술형</span></div>
+                : <div class="qhead" style={{ marginTop: 12 }}><span class="big">{score}</span><span class="qmeta" style={{ fontSize: 16, paddingBottom: 6 }}>/ {objTotal} · {p}점</span></div>}
+              {onlyEssay ? <p class="grade">{essayPending.length ? `아직 ${essayPending.length}문항을 채점하고 있어요.` : '기준마다 판정과 모범답안을 확인해 보세요.'}</p> : <p class="grade">{grade}</p>}
+              {!onlyEssay && essayIdx.length > 0 && <p class="rhist">서술형 <b class="m">{essaySum}/{essayMaxSum}</b>점{essaySkipped ? ` · 건너뜀 ${essaySkipped}문항(만점에서 뺌)` : ''}{essayPending.length ? ` · 채점 중 ${essayPending.length}` : ''} · 순위 · 정답률에는 안 들어가요</p>}
               {fullSet && saved.state === 'saved' && saved.result?.counted && !saved.result.duplicate && (() => {
                 const r = saved.result!, h = hist;
                 const best = h ? h.bestScore / (h.bestTotal || 1) : -1, now = r.score / (r.total || 1);
@@ -317,10 +374,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
                   : now > best ? <><b class="up">최고 기록 갱신</b> · 이전 최고 <span class="m">{h.bestScore}/{h.bestTotal}</span> · {h.count + 1}번째 풀이</>
                   : <>{h.count + 1}번째 풀이 · 지난번 <span class="m">{h.lastScore}/{h.lastTotal}</span> · 최고 <span class="m">{h.bestScore}/{h.bestTotal}</span></>}</p>;
               })()}
-              <div class="rcount"><span class="ok">맞음 <b>{total - wrongN}</b></span><span class="ng">틀림 <b>{wrongN}</b></span></div>
+              {!onlyEssay && <div class="rcount"><span class="ok">맞음 <b>{objTotal - wrongN}</b></span><span class="ng">틀림 <b>{wrongN}</b></span></div>}
             </div>
             <div class="rgrid-wrap">
-              <div class="rgrid">{st.oks.map((a, i) => <button type="button" key={i} title={`${i + 1}번 ${a ? '맞음' : '틀림'} — 눌러서 보기`} class={(a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')} onClick={() => jump(i)}>{i + 1}</button>)}</div>
+              <div class="rgrid">{st.oks.map((a, i) => { const es = run.items[i].type === 'essay'; return <button type="button" key={i} title={`${i + 1}번 ${es ? '서술형' : a ? '맞음' : '틀림'} — 눌러서 보기`} class={(es ? (essays[i]?.kind === 'skipped' ? 'es off' : 'es') : a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')} onClick={() => jump(i)}>{i + 1}</button>; })}</div>
               <span class="rgrid-hint">번호를 누르면 그 문제로 이동</span>
             </div>
           </div>
@@ -328,6 +385,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <div class="page rpage">
           <aside class="rside">
           {run.session ? (
+            onlyEssay ? <div class="banner ok"><b>채점 기록을 저장했어요.</b> 서술형 점수는 리더보드 · 정답률 · 복습에 들어가지 않아요.</div> :
             <div class={'banner ' + (saved.state === 'error' ? 'err' : saved.state === 'queued' ? 'warn' : saved.state === 'saved' ? 'ok' : 'info')}>
               {saved.state === 'saving' && '기록 저장 중…'}
               {saved.state === 'saved' && (saved.result?.duplicate ? '이미 저장된 기록입니다.' : saved.result?.counted ? <><b>기록을 저장했어요.</b> 리더보드 · 복습에 반영됩니다.</> : <><b>기록을 저장했어요.</b> 부분 풀이라 오답 분석에만 반영됩니다.</>)}
@@ -349,7 +407,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           )}
           <div class="panel result-actions">
             <button class="primary-btn" onClick={restartSame}>다시 풀기 <span class="m">Enter</span></button>
-            {wrongN > 0 && <button class="primary-btn ghost" onClick={retryWrong}>틀린 {wrongN}문제만 다시 풀기</button>}
+            {(wrongN > 0 || essayRows.some(({ it, i }) => (essayScore(essays[i]) ?? -1) < (it.points ?? 0))) && <button class="primary-btn ghost" onClick={retryWrong}>틀린 문제만 다시 풀기</button>}
           </div>
           </aside>
           <div class="rmain">
@@ -359,6 +417,18 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               {wrongs.map(({ it, i }) => (
                 <div key={it.itemId + i} id={'r-' + i} class="ritem">
                   <div class="qline"><span class="n ng">{i + 1}</span><span class="tx">{it.question}</span></div>
+                  {detail(it, i)}
+                </div>
+              ))}
+            </div>
+          </>}
+          {essayRows.length > 0 && <>
+            <div class="sec">서술형<span class="m">{essaySum}/{essayMaxSum}점</span></div>
+            <div class="rows">
+              {essayRows.map(({ it, i }) => (
+                <div key={it.itemId + i} id={'r-' + i} class="ritem">
+                  <div class="qline"><span class="n es">{i + 1}</span><span class="tx">{it.question.split('\n')[0]}</span>
+                    <span class="m essay-pts">{essays[i]?.kind === 'skipped' ? '건너뜀' : essayScore(essays[i]) != null ? `${essayScore(essays[i])}/${it.points}` : '채점 중'}</span></div>
                   {detail(it, i)}
                 </div>
               ))}
@@ -384,7 +454,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const ok = st.revealed ? st.oks[st.idx] : false;
   const last = st.idx + 1 >= total;
   const score = st.oks.filter(Boolean).length;
-  const cellCls = (i: number) => i === st.idx ? 'c' : i < st.oks.length ? (st.oks[i] ? 'd' : 'x') : '';
+  const cellCls = (i: number) => {
+    if (i === st.idx) return 'c';
+    if (run.items[i].type === 'essay') return essays[i]?.kind === 'skipped' ? 'o' : i < st.oks.length ? 'p' : '';
+    return i < st.oks.length ? (st.oks[i] ? 'd' : 'x') : '';
+  };
+  const isEssay = q.type === 'essay';
+  const er = essays[st.idx];
+  const erScore = essayScore(er);
   // 정답 확인 뒤 해설 카드: 데스크톱에서는 남은 높이를 채운다(H안). 단답은 인정하는 답, 모든 유형에 첫 풀이 정답률
   const alts = q.type === 'short' ? [...new Set((q.answers || []).map((a) => String(a).trim()).filter(Boolean))] : [];
   const firstN = q.stats?.n ?? 0, firstRate = firstN ? Math.round(((q.stats?.correct ?? 0) / firstN) * 100) : 0;
@@ -410,7 +487,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   </div>;
 
   let body: preact.ComponentChildren;
-  if (q.type === 'ox') {
+  if (isEssay) {
+    body = !st.revealed
+      ? <EssayInput item={q} preview={!run.session} run={er} revealed={st.revealed} input={st.input}
+          onInput={(v) => setSt({ ...stRef.current, input: v })} onJob={setEssayJob(st.idx)} onReveal={essayReveal} onSkip={skipEssay}
+          onReset={() => setEssays((m) => { const n = { ...m }; delete n[st.idx]; return n; })} />
+      : <EssayResult item={q} run={er} onJob={setEssayJob(st.idx)} />;
+  } else if (q.type === 'ox') {
     const cls = (v: boolean) => {
       if (!st.revealed) return 'ox-btn' + (st.selected === v ? ' picked' : '');
       if (q.answer === v) return 'ox-btn correct';
@@ -479,7 +562,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <div class="qhead">
           <span class="big">{pad2(st.idx + 1)}</span><span class="qmeta">/ {pad2(total)} · {KIND[q.type]}</span>
           {pill && !st.revealed && pill(false)}
-          {st.revealed && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span>}
+          {st.revealed && isEssay && <span class="verdict es">{er?.kind === 'preview' ? '모범답안' : erScore != null ? `${erScore} / ${q.points ?? 0}점` : '채점 중'}</span>}
+          {st.revealed && !isEssay && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span>}
         </div>
         {histLine && st.idx === 0 && !st.revealed && <div class="phist">{hist
           ? <><span class="tag">{hist.count + 1}번째 풀이</span><span>지난번 <b class="m">{hist.lastScore}/{hist.lastTotal}</b></span><span>최고 <b class="m">{hist.bestScore}/{hist.bestTotal}</b></span></>
@@ -495,6 +579,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <div class="pbody">{body}</div>
           <div class="pfoot">
             <span class="kbd-note">{st.revealed ? 'Enter 다음'
+              : isEssay ? (run.session && essayStatus.value && !essayStatus.value.available && !er ? essayOffText(essayStatus.value) : 'Ctrl+Enter 채점 받기 · Enter 줄바꿈 · 서술형 점수는 순위 · 정답률에 안 들어가요')
               : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
               : q.type === 'ox' ? (st.selected == null ? 'O · X 고르기 · Enter 정답 확인 (안 고르고 확인하면 오답)' : 'Enter 정답 확인 · 다른 쪽을 눌러 바꾸기')
               : '보기를 누르면 바로 채점돼요 · 모르면 정답 확인(오답 처리)'}</span>
@@ -502,6 +587,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               flag={flagging ? { flag: flagOf(q.itemId), onSave: (t, n) => setFlag(q, t, n), onClear: () => clearFlag(q.itemId) } : undefined}
               primary={st.revealed
                 ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
+                : isEssay ? null
                 : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
                 : q.type === 'ox' ? <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">Enter</span></button>
                 : <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">오답 처리</span></button>} />
@@ -511,8 +597,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           <div class="side-card">
             <div class="rank-head">문항<span class="m">{total}</span></div>
             <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
-            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
-            {run.session && rank && <RankPanel info={rank} items={run.items} answered={st.oks.length} kind={run.session.kind} />}
+            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
+            {hasEssays && run.session && <div class="rank-sec">
+              <div class="rank-head">AI 채점</div>
+              <div class="essay-st">{essayStatus.value == null ? <><span class="dot gray" />확인 중</> : essayStatus.value.available ? <><span class="dot green" />채점기 켜짐</> : <><span class={'dot ' + (essayStatus.value.enabled ? 'red' : 'gray')} />{essayOffText(essayStatus.value, true)}</>}</div>
+              <p class="rank-note">{essayIdx.length ? <>서술형 <b class="m">{essaySum}/{essayMaxSum}</b>점 · </> : null}보통 몇 초 안에 끝나요. 서술형 점수는 리더보드 · 정답률에 들어가지 않아요.</p>
+            </div>}
+            {run.session && rank && objTotal > 0 && <RankPanel info={rank} items={run.items} answered={st.oks.length} kind={run.session.kind} />}
           </div>
         </aside>
       </div>

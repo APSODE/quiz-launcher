@@ -8,10 +8,11 @@ import { visibleSubjects, type NavPos } from '../lib/nav.ts';
 import { lsGet, lsSet, unitSort } from '../lib/util.ts';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
+import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay } from '../lib/essay.ts';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
-const TYPE_ORDER = ['OX', '객관식', '단답', '혼합'] as const;
+const TYPE_ORDER = ['OX', '객관식', '단답', '혼합', '서술형'] as const;
 
 /** 카드 제목: 장 · 유형 · 문항 수는 카드가 따로 보여 주므로 제목에서 뺀다 */
 function cardTitle(s: SetSummary): string {
@@ -29,8 +30,10 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
   const kind = setKindLabel(s);
   const st = statOf(s.path);
   const loaded = setStats.value != null;
-  return (
-    <a class={'setcard' + (st ? ' solved' : '')} href={'/q' + qs({ path: s.path })} title={s.title}>
+  // 서술형만 있는 세트: 채점기가 꺼지면(PC 꺼짐 · 관리자가 멈춤) 카드를 흐리고 기록 줄 자리에 이유를 적는다(시안 A-3)
+  const off = essayOnly(s) && essayStatus.value != null && !essayStatus.value.available;
+  const es = hasEssay(s) ? essayStats.value?.get(s.path) : undefined;
+  const inner = <>
       <span class="top">
         <span class={'ty ty-' + TYPE_ORDER.indexOf(kind as typeof TYPE_ORDER[number])}>{kind}</span>
         <span class="n m">{s.questionCount}<small>문제</small></span>
@@ -42,7 +45,24 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
         {oldScope && <span title={`범위 rev ${s.scopeRev} 기준 (현재 rev ${scopeRev})`}>이전 범위 rev {s.scopeRev}</span>}
         {suspects > 0 && <span class="warn">범위 밖 의심 {suspects}</span>}
       </span>}
-      {loaded && <span class="rec">
+  </>;
+  if (off) return (
+    <div class="setcard-off" title={essayOffText(essayStatus.value)}>
+      <span class="off-tag"><span class={'dot ' + (essayStatus.value!.enabled ? 'red' : 'gray')} />{essayOffText(essayStatus.value, true)}</span>
+      <div class="setcard off" aria-disabled="true">
+        <div class="fade">{inner}</div>
+        <span class="rec off-msg"><span class="dot gray" />{essayOffText(essayStatus.value)}</span>
+      </div>
+    </div>
+  );
+  return (
+    <a class={'setcard' + (st || es ? ' solved' : '')} href={'/q' + qs({ path: s.path })} title={s.title}>
+      {inner}
+      {essayOnly(s) ? <span class="rec">
+        {es
+          ? <><span class="tag ok">{es.graded}/{s.questionCount} 채점</span><span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></>
+          : <span class="tag wait">안 풀었음</span>}
+      </span> : loaded && <span class="rec">
         {st
           ? <><span class="tag ok">{st.count}회</span><span class={lowScore(st.lastScore, st.lastTotal) ? 'lo' : 'okc'}>최근 <span class="m">{st.lastScore}/{st.lastTotal}</span></span></>
           : <span class="tag wait">안 풀었음</span>}

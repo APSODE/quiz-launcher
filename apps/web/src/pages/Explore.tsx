@@ -12,6 +12,7 @@ import { RulesDownload } from '../components/RulesDownload.tsx';
 import { ensureLegacyLoaded, legacyLoadFailed, practicesFor, type PracticeModule } from '../legacy/runtime.ts';
 import { DeskSubject } from './DeskSubject.tsx';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
+import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 
 const LAST_KEY = 'quizV2.lastSubject';
 interface LastLoc { path: string; label: string }
@@ -257,9 +258,9 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
 }
 
 export function setKindLabel(s: SetSummary): string {
-  const t = s.typeCounts, kinds = (['ox', 'choice', 'short'] as const).filter((k) => t[k] > 0);
+  const t = s.typeCounts, kinds = (['ox', 'choice', 'short', 'essay'] as const).filter((k) => (t[k] ?? 0) > 0);
   if (kinds.length > 1) return '혼합';
-  return kinds[0] === 'ox' ? 'OX' : kinds[0] === 'choice' ? '객관식' : '단답';
+  return kinds[0] === 'ox' ? 'OX' : kinds[0] === 'choice' ? '객관식' : kinds[0] === 'essay' ? '서술형' : '단답';
 }
 
 function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
@@ -267,6 +268,16 @@ function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
   const oldScope = scopeRev != null && s.scopeRev != null && s.scopeRev < scopeRev;
   const who = s.uploader ? s.uploader.nickname ?? s.uploader.username : null;
   const st = statOf(s.path);
+  const off = essayOnly(s) && essayStatus.value != null && !essayStatus.value.available;
+  const es = hasEssay(s) ? essayStats.value?.get(s.path) : undefined;
+  if (off) return (
+    <div class="rowlink row-off" aria-disabled="true" title={essayOffText(essayStatus.value)}>
+      <div>
+        <span class="t fade">{s.title}</span>
+        <span class="meta"><span class="off-tag"><span class={'dot ' + (essayStatus.value!.enabled ? 'red' : 'gray')} />{essayOffText(essayStatus.value, true)}</span> {essayOffText(essayStatus.value)}</span>
+      </div>
+    </div>
+  );
   return (
     <a class="rowlink" href={'/q' + qs({ path: s.path })}>
       <div>
@@ -276,7 +287,8 @@ function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
           {setKindLabel(s)} · <span class="m">{s.questionCount}</span>문제{who ? ` · 올린 사람 ${who}` : ''}
           {oldScope && <span title={`이 세트는 범위 rev ${s.scopeRev} 기준으로 출제됐습니다 (현재 rev ${scopeRev})`}> · 이전 범위 기준(rev {s.scopeRev})</span>}
           {suspects > 0 && <span class="warn"> · 범위 밖 의심 {suspects}</span>}
-          {setStats.value && (st
+          {essayOnly(s) ? (es ? <> · <b class="okc">{es.graded}/{s.questionCount} 채점</b> · <span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></> : <> · <span class="faint">안 풀었음</span></>)
+          : setStats.value && (st
             ? <> · <b class="okc">{st.count}회</b> · <span class={lowScore(st.lastScore, st.lastTotal) ? 'lo' : 'okc'}>최근 <span class="m">{st.lastScore}/{st.lastTotal}</span></span></>
             : <> · <span class="faint">안 풀었음</span></>)}
         </span>
@@ -326,6 +338,9 @@ export function useSubjectData(m: Manifest, pos: NavPos) {
   const label = `${node?.grade == null ? '미분류' : `${node.grade}학년 ${node.semester}학기`} ${exam} ${subject}`;
   useEffect(() => { if (node) lsSet(LAST_KEY, { path: explorePath(pos), label } satisfies LastLoc); }, [subject, exam]);
   const review = useAsync(() => api.reviewSummary(subject, exam), [subject, exam]);
+  // 서술형 세트가 있으면 채점기 상태를 30초마다 확인(꺼지면 카드가 흐려지고, 켜지면 저절로 돌아옴) · 내 서술형 점수
+  const anyEssay = quizSets.some(hasEssay);
+  useEffect(() => { if (!anyEssay) return; loadEssayStats(); return watchEssayStatus(); }, [anyEssay, subject, exam]);
   const [practices, setPractices] = useState<PracticeModule[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);

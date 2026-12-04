@@ -23,6 +23,8 @@ export interface Config {
   commitWorkerToken: string;
   /** 최고 관리자 아이디(SUPER_ADMIN_USERNAME, 기본 apsode) — 관리자 임명 · 다른 사용자 닉네임 변경 */
   superAdminUsername: string;
+  /** 서술형 AI 채점기(집 PC tools/essay-grader) 토큰(ESSAY_GRADER_TOKEN). 비우면 채점기 연결을 받지 않음 */
+  essayGraderToken: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -44,5 +46,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commitWorkerUrl: (env.COMMIT_WORKER_URL || '').replace(/\/$/, ''),
     commitWorkerToken: env.COMMIT_WORKER_TOKEN || '',
     superAdminUsername: (env.SUPER_ADMIN_USERNAME || 'apsode').toLowerCase(),
+    essayGraderToken: env.ESSAY_GRADER_TOKEN || '',
   };
 }

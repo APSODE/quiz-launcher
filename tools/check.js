@@ -178,10 +178,23 @@ for (const f of quizzes) {
   s.files++; s.terms += r.terms.length;
   r.questions.forEach((q, i) => {
     const at = `${f.p}:${i + 1}`;
-    const t = q.answer === true || q.answer === false ? 'ox' : (Array.isArray(q.choices) && q.choices.length ? 'choice' : 'short');
-    s[t]++;
+    const t = Array.isArray(q.rubric) && q.rubric.length ? 'essay' : q.answer === true || q.answer === false ? 'ox' : (Array.isArray(q.choices) && q.choices.length ? 'choice' : 'short');
+    s[t] = (s[t] || 0) + 1;
     if (typeof q.question !== 'string' || !q.question.trim()) err(at, 'question 이 비어 있습니다');
-    if (!q.explanation) warn(at, 'explanation 이 없습니다');
+    if (!q.explanation && t !== 'essay') warn(at, 'explanation 이 없습니다');
+    if (t === 'essay') {   // 서술형: packages/core validate.ts validateEssay 와 같은 핵심 규칙
+      if (!['C++프로그래밍'].includes(subj)) err(at, '서술형은 C++프로그래밍에만 낼 수 있습니다');
+      if (typeof q.modelAnswer !== 'string' || !q.modelAnswer.trim()) err(at, '서술형 모범답안(modelAnswer)이 비어 있습니다');
+      if (q.answer != null || q.choices != null) err(at, '서술형(rubric)에는 answer · choices 를 쓰지 않습니다');
+      const rids = new Set();
+      q.rubric.forEach((r, k) => {
+        const w = `${at} 기준 ${k + 1}`;
+        if (!r || typeof r !== 'object') { err(w, '기준 요소는 객체여야 합니다'); return; }
+        if (typeof r.id !== 'string' || !r.id.trim()) err(w, 'id 가 비어 있습니다'); else if (rids.has(r.id)) err(w, `id 가 겹칩니다: ${r.id}`); else rids.add(r.id);
+        if (typeof r.criterion !== 'string' || !r.criterion.trim()) err(w, 'criterion 이 비어 있습니다');
+        if (!Number.isInteger(r.points) || r.points < 1) err(w, 'points 는 1 이상의 정수여야 합니다');
+      });
+    }
     if (q.difficulty != null && !DIFFICULTIES.includes(q.difficulty)) err(at, `difficulty 는 "기초" · "표준" · "심화" 중 하나: ${JSON.stringify(q.difficulty)}`);
     if (q.source != null && (typeof q.source !== 'string' || !q.source.trim())) err(at, 'source 는 비어 있지 않은 문자열이어야 합니다');
     if (t === 'choice') {

@@ -19,7 +19,7 @@ export function verifyPassword(pw: string, stored: string): boolean {
   return timingSafeEqual(want, got);
 }
 
-export type FailStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500;
+export type FailStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503;
 /** API 오류: { error } 본문으로 응답된다(app.ts onError) */
 export function fail(status: FailStatus, message: string): never {
   throw new HTTPException(status, { message });

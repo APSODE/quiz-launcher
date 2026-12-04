@@ -9,7 +9,8 @@ import type { Catalog, CheckMessage, WritingRules, Difficulty, Exam, FileCheckRe
 import { DIFFICULTIES, EXAMS, KINDS } from './types.ts';
 
 const META_KEYS = new Set(['subject', 'exam', 'kind', 'title', 'unit', 'topic', 'grade', 'semester', 'scopeRev', 'rulesRev', 'replaces']);
-const Q_KEYS = new Set(['id', 'category', 'question', 'answer', 'choices', 'answers', 'displayAnswer', 'hint', 'explanation', 'source', 'difficulty']);
+const Q_KEYS = new Set(['id', 'category', 'question', 'answer', 'choices', 'answers', 'displayAnswer', 'hint', 'explanation', 'source', 'difficulty',
+  'modelAnswer', 'rubric', 'gradingNotes']);   // 뒤 셋 = 서술형
 /** 난이도 비율 경고: 난이도를 적은 문항이 이만큼 이상일 때, 목표 비율과 이만큼(%p) 넘게 다르면 */
 export const MIX_WARN_MIN = 10, MIX_WARN_GAP = 15;
 const T_KEYS = new Set(['terms', 'group', 'desc']);
@@ -53,7 +54,7 @@ export function resolveReplaceIds(questions: { id?: unknown; question?: unknown 
   return out;
 }
 
-const sigOf = (q: Question) => JSON.stringify([q.type, q.question, q.category, q.answer, q.answerIndex, q.choices, q.answers, q.displayAnswer, q.explanation, q.hint, q.source, q.difficulty]);
+const sigOf = (q: Question) => JSON.stringify([q.type, q.question, q.category, q.answer, q.answerIndex, q.choices, q.answers, q.displayAnswer, q.explanation, q.hint, q.source, q.difficulty, q.modelAnswer, q.rubric, q.gradingNotes]);
 
 /** 원본 세트와 업로드 문항 비교 (parsed = 업로드를 파싱한 문항, ids = resolveReplaceIds) */
 export function replaceDiff(target: ReplaceTarget, parsed: Question[], ids: (string | null | undefined)[]): ReplaceDiff {

@@ -1,6 +1,8 @@
 // 콘텐츠 · API 공통 타입. 서버와 웹은 이 파일을 계약으로 삼는다(docs/설계_v2.md 13 · 14장).
 
-export type QuestionType = 'ox' | 'choice' | 'short';
+export type QuestionType = 'ox' | 'choice' | 'short' | 'essay';
+/** 서술형을 낼 수 있는 과목 (우선 C++만 — 2026-12-04 결정). 다른 과목은 업로드 검사에서 막는다 */
+export const ESSAY_SUBJECTS = ['C++프로그래밍'];
 export type Exam = '중간고사' | '기말고사';
 export const EXAMS: Exam[] = ['중간고사', '기말고사'];
 export type Kind = '일반문제' | '모의고사' | '기출' | '단어집';
@@ -20,12 +22,20 @@ export interface Question {
   choices?: string[];
   answerIndex?: number;      // 객관식: 0-기반 정답 번호(-1 = 잘못된 정답)
   answers?: string[];        // 단답: 인정 표기(첫 번째가 대표)
+  // 서술형(rubric 이 있으면 서술형). 모범답안 · 기준표 · 채점 참고는 서버만 갖고, 브라우저에는 채점 결과와 함께 보낸다
+  modelAnswer?: string;
+  rubric?: RubricElement[];
+  gradingNotes?: string;
+  points?: number;           // 서술형 만점(기준표 점수 합). 브라우저용 문항에 서버가 붙인다
   displayAnswer?: string;
   source?: string;           // 출처(예: "7장 p.12") — 답 공개 후 표시
   difficulty?: Difficulty;   // 출제자 예상 난이도
   stats?: { n: number; correct: number };   // 서버: 첫 풀이 통계(사용자별 첫 시도만)
   outOfScope?: string[];     // 서버: 현재 시험 범위 밖 의심 이유(scopeIssues)
 }
+
+/** 서술형 채점 기준 요소. accept = 같은 뜻으로 인정할 표현 예, reject = 틀림으로 볼 흔한 오답 */
+export interface RubricElement { id: string; criterion: string; points: number; accept?: string[]; reject?: string[] }
 
 /** 브라우저로 보내는 문항: 문항 ID 포함 */
 export interface Item extends Question { itemId: string }
@@ -287,6 +297,33 @@ export interface ReportView {
   createdAt: number; resolvedAt: number | null; reporter: string;
 }
 export interface CommentView { id: number; itemId: string; nickname: string; mine: boolean; body: string; createdAt: number; updatedAt: number | null }
+
+// ── 서술형 AI 채점 (설계: ~/.local/share/quiz-tools/cpp-essay-test/PROCESS.md) ──
+/** 채점기 상태. available = 켜져 있고(enabled) 집 PC 채점기가 연결됨(online) */
+export interface EssayStatus { enabled: boolean; online: boolean; available: boolean }
+export type EssayVerdict = '맞음' | '부분' | '틀림';
+export interface EssayElementResult { id: string; criterion: string; points: number; score: number; verdict: EssayVerdict; quote: string; reason: string }
+export type EssayJobStatus = 'pending' | 'grading' | 'done' | 'error';
+/** 채점 작업 하나. done 이면 결과 · 모범답안 · 출처가 붙는다 */
+export interface EssayJobView {
+  id: number; itemId: string; setPath: string | null; status: EssayJobStatus;
+  answer: string; createdAt: number; doneAt: number | null;
+  max: number; total: number | null;
+  elements: EssayElementResult[]; feedback: string;
+  modelAnswer: string | null; source: string | null;
+  model: string | null; sec: number | null; error: string | null;
+  appeal: string | null; appealStatus: 'open' | 'resolved' | null; adminNote: string | null;
+}
+/** 세트별 내 서술형 점수 (문항마다 마지막 완료 채점) */
+export interface EssaySetStat { setPath: string; graded: number; total: number; max: number; lastAt: number }
+/** 최고 관리자 화면 */
+export interface EssayAdminView extends EssayStatus {
+  lastSeen: number | null; host: string | null; model: string | null; loaded: boolean | null;
+  pending: number; today: number; avgSec: number | null; openAppeals: number;
+  subjects: string[]; essayItems: number;
+  updatedAt: number | null; updatedBy: string | null;
+  recent: (EssayJobView & { nickname: string; question: string })[];
+}
 
 // ── 관리자 ──
 export interface InviteView { id: number; url: string | null; expiresAt: number; maxUses: number; usedCount: number; revoked: boolean; createdAt: number }

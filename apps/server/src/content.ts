@@ -127,7 +127,7 @@ export function loadContent(dir: string): LoadResult {
     catch (e) { errors.push({ path, error: (e as Error).message }); continue; }
     if (!parsed.exam || !EXAMS.includes(parsed.exam as Exam)) { errors.push({ path, error: 'META.exam 이 없거나 잘못됐습니다.' }); continue; }
     const exam = parsed.exam as Exam;
-    const typeCounts: Record<QuestionType, number> = { ox: 0, choice: 0, short: 0 };
+    const typeCounts: Record<QuestionType, number> = { ox: 0, choice: 0, short: 0, essay: 0 };
     const its: Item[] = [];
     const seen = new Set<string>();
     const scope = scopeOf(parts[0], exam);

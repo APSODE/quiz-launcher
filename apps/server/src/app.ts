@@ -17,6 +17,7 @@ import { securityHeaders } from './security.ts';
 import { createLimiters } from './auth.ts';
 import { hasBearer, tokenRoutes } from './tokens.ts';
 import { feedbackRoutes } from './feedback.ts';
+import { essayRoutes } from './essay.ts';
 
 export function createApp(app: AppContext): Hono<Env> {
   const root = new Hono<Env>();
@@ -40,7 +41,7 @@ export function createApp(app: AppContext): Hono<Env> {
   // Bearer 토큰 요청도 제외: 쿠키가 아니라 브라우저가 교차 출처로 자동으로 붙일 수 없는 헤더라 CSRF 와 무관하고, 허용 API 는 tokens.ts 가 막는다
   api.use('*', async (c, next) => {
     const m = c.req.method;
-    if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS' && !c.req.path.startsWith('/api/webhooks/') && !hasBearer(c)) {
+    if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS' && !c.req.path.startsWith('/api/webhooks/') && !c.req.path.startsWith('/api/grader/') && !hasBearer(c)) {
       if (c.req.header('origin') !== app.config.publicOrigin) return c.json({ error: '허용되지 않은 출처의 요청입니다.' }, 403);
     }
     await next();
@@ -64,6 +65,7 @@ export function createApp(app: AppContext): Hono<Env> {
   api.route('/', socialRoutes());
   api.route('/', tokenRoutes());
   api.route('/', feedbackRoutes());
+  api.route('/', essayRoutes());
   api.notFound((c) => c.json({ error: '없는 API 입니다.' }, 404));
   root.route('/api', api);
 

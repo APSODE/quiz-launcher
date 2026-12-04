@@ -54,6 +54,7 @@ function normalizeAnswer(str) {
 
 // 문제 하나의 유형 판별 (데이터 형태 기준)
 function qType(q) {
+  if (Array.isArray(q.rubric) && q.rubric.length > 0) return 'essay';   // 서술형 (AI 채점)
   if (typeof q.answer === 'boolean') return 'ox';
   if (Array.isArray(q.choices) && q.choices.length > 0) return 'choice';
   return 'short';

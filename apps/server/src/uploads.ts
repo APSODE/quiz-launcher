@@ -171,7 +171,7 @@ function previewDetail(f: FileRow): SetDetail {
   const path = `upload:${f.id}`;
   const subject = data.meta.subject.normalize('NFC').trim();
   const parsed = parseJSX(`${subject}/${data.meta.kind}/preview.jsx`, uploadToJsx(data, { uploaderUsername: 'preview', uploaderNickname: 'preview', date: '', assignIds: false }), { group: subject, evaluate: vmEvaluate });
-  const typeCounts: Record<QuestionType, number> = { ox: 0, choice: 0, short: 0 };
+  const typeCounts: Record<QuestionType, number> = { ox: 0, choice: 0, short: 0, essay: 0 };
   parsed.questions.forEach((q) => typeCounts[q.type]++);
   return {
     path, subject, exam: data.meta.exam, kind: data.meta.kind, title: parsed.title, topic: parsed.topic, unit: parsed.unit,
