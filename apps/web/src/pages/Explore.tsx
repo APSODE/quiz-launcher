@@ -11,6 +11,8 @@ import { api } from '../api.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
 import { ensureLegacyLoaded, legacyLoadFailed, practicesFor, type PracticeModule } from '../legacy/runtime.ts';
 import { DeskSubject } from './DeskSubject.tsx';
+import { useLive } from '../lib/live.ts';
+import { LiveInline, LiveLine, StudyingPanel, WeekPanel, WeekTopLine, nowIn } from '../components/Live.tsx';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 
@@ -86,6 +88,7 @@ function ago(t: number): string {
 function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
   const subs = visibleSubjects(m, hiddenSet.value);
   const home = useAsync(() => api.home(), []);
+  const lv = useLive();
   useEffect(() => { void loadSetStats(); }, []);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
@@ -176,6 +179,7 @@ function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
                 <div class="hd"><span class="nm">{node.subject}</span>
                   {due > 0 && <a class="tag ok" href={'/review' + qs({ subject: node.subject, exam })}>복습 {due}</a>}</div>
                 <div class="nums"><span><b class="m">{qsets.length}</b>세트</span><span><b class="m">{qn}</b>문제</span><span><b class="m">{tn || 0}</b>용어</span></div>
+                <LiveLine live={lv} subject={node.subject} exam={exam} />
                 <div class="ft">
                   <div class="meter"><i style={{ width: pct + '%' }} /></div>
                   <div class="meta"><span>푼 세트 <span class="m">{setStats.value ? `${done}/${qsets.length}` : '…'}</span></span><span>{at ? ago(at) : '아직 안 풀었음'}</span></div>
@@ -195,6 +199,7 @@ function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
             {last?.exam && <span class="k">{last.grade == null ? '미분류' : `${last.grade}학년 ${last.semester}학기`} · {last.exam}</span>}
           </a>
         )}
+        <WeekPanel live={lv} />
         <div class="panel side-card">
           <div class="sec">오늘의 복습<span class="m">{h ? `${dueTotal}문항` : ''}</span></div>
           {home.error && <p class="err-text">복습 정보를 불러오지 못했습니다.</p>}
@@ -224,6 +229,7 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
   const changed = JSON.stringify(target) !== JSON.stringify(pos);
   useEffect(() => { if (changed) navigate(explorePath(target), true); }, [changed, JSON.stringify(target)]);
   useEffect(() => { void loadSetStats(); }, []);
+  const live = useLive();
   if (changed) return <Spinner />;
   const lv = nextLevel(subs, pos);
   const last = lsGet<LastLoc | null>(LAST_KEY, null);
@@ -231,6 +237,7 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
   return (
     <Page crumbs={<Crumbs pos={pos} subs={subs} />} title={lv && lv.options.length > 0 ? heading : '문제 실행기'}
       lead={lv && lv.options.length > 0 ? '선택지가 하나뿐인 단계는 자동으로 건너뜁니다. 회색은 건너뛴 단계.' : undefined}>
+      <WeekTopLine live={live} />
       {last && <a class="bigbtn" href={last.path}><span><span class="k">이어서</span><span class="v">{last.label}</span></span><span class="arr">→</span></a>}
       {!subs.length && <div class="banner">보이는 과목이 없습니다. {m.subjects.length ? <><a href="/settings">설정</a>에서 숨긴 과목을 다시 표시할 수 있어요.</> : '아직 콘텐츠가 없습니다.'}</div>}
       {lv && lv.options.length > 0 && <>
@@ -243,7 +250,7 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
             return (
               <a key={o.label} class="rowlink" href={explorePath(o.pos)}>
                 <div><span class="t lg">{o.label}</span><span class="meta">{o.node
-                  ? <><span class="m">{sets.length}</span>세트 · <span class="m">{qn}</span>문제{tn ? <> · 용어 <span class="m">{tn}</span>개</> : ''}{setStats.value && sets.length ? <> · <span class={solvedCount(sets) === sets.length ? 'okc' : ''}>푼 세트 <span class="m">{solvedCount(sets)}/{sets.length}</span></span></> : null}</>
+                  ? <><span class="m">{sets.length}</span>세트 · <span class="m">{qn}</span>문제{tn ? <> · 용어 <span class="m">{tn}</span>개</> : ''}{setStats.value && sets.length ? <> · <span class={solvedCount(sets) === sets.length ? 'okc' : ''}>푼 세트 <span class="m">{solvedCount(sets)}/{sets.length}</span></span></> : null}{pos.exam && <LiveInline n={nowIn(live, o.node.subject, pos.exam).length} />}</>
                   : <>과목 <span class="m">{o.count}</span>개</>}</span></div>
                 <span class="arr">→</span>
               </a>
@@ -263,7 +270,7 @@ export function setKindLabel(s: SetSummary): string {
   return kinds[0] === 'ox' ? 'OX' : kinds[0] === 'choice' ? '객관식' : kinds[0] === 'essay' ? '서술형' : '단답';
 }
 
-function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
+function SetRow({ s, scopeRev, live }: { s: SetSummary; scopeRev?: number; live: ReturnType<typeof useLive> }) {
   const suspects = s.suspectCount ?? 0;
   const oldScope = scopeRev != null && s.scopeRev != null && s.scopeRev < scopeRev;
   const who = s.uploader ? s.uploader.nickname ?? s.uploader.username : null;
@@ -291,6 +298,7 @@ function SetRow({ s, scopeRev }: { s: SetSummary; scopeRev?: number }) {
           : setStats.value && (st
             ? <> · <b class="okc">{st.count}회</b> · <span class={lowScore(st.lastScore, st.lastTotal) ? 'lo' : 'okc'}>최근 <span class="m">{st.lastScore}/{st.lastTotal}</span></span></>
             : <> · <span class="faint">안 풀었음</span></>)}
+          <LiveInline n={live?.now.filter((p) => p.setPath === s.path).length ?? 0} text="푸는 중" />
         </span>
       </div>
       <span class="arr">→</span>
@@ -370,6 +378,7 @@ function Subject({ m, pos }: { m: Manifest; pos: NavPos }) {
 function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const d = useSubjectData(m, pos);
   useEffect(() => { void loadSetStats(); }, []);
+  const live = useLive();
   const { subject, exam, node, hidden, sets, quizSets, termN, review, practices, scope, suspectTotal, ctx } = d;
   const subs = visibleSubjects(m, hiddenSet.value);
   const qTotal = quizSets.reduce((a, s) => a + s.questionCount, 0);
@@ -383,6 +392,7 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
         <span><span class="v" style={{ fontSize: 16 }}>오늘의 복습</span><span class="k">{review.error ? '복습 정보를 불러오지 못했습니다' : '복습할 때가 된 문항을 골라 줘요'}</span></span>
         <span class="arr sage">{review.data ? `${review.data.due} →` : '→'}</span>
       </a>
+      <StudyingPanel live={live} m={m} subject={subject} exam={exam} fold />
       <div class="rows">
         <a class="rowlink" href={'/analysis' + ctx}><div><span class="t">오답 분석</span><span class="d">장별 · 범위별 오답률, 자주 틀린 문제, 다시 풀 목록</span></div><span class="arr">→</span></a>
         <a class="rowlink" href={'/vocab' + ctx}><div><span class="t">단어 암기 테스트</span><span class="d">용어집으로 객관식 · 주관식 · 나열하기</span></div><span class="arr">→</span></a>
@@ -408,7 +418,7 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
               <div key={u}>
                 {showUnits && <span class="unit-label">{u}</span>}
                 <div class="rows">
-                  {list.filter((s) => (s.unit || '기타') === u).sort((a, b) => a.title.localeCompare(b.title, 'ko', { numeric: true })).map((s) => <SetRow key={s.path} s={s} scopeRev={scope?.rev} />)}
+                  {list.filter((s) => (s.unit || '기타') === u).sort((a, b) => a.title.localeCompare(b.title, 'ko', { numeric: true })).map((s) => <SetRow key={s.path} s={s} scopeRev={scope?.rev} live={live} />)}
                 </div>
               </div>
             ))}

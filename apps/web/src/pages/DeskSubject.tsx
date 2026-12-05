@@ -9,6 +9,8 @@ import { lsGet, lsSet, unitSort } from '../lib/util.ts';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay } from '../lib/essay.ts';
+import { live, useLive } from '../lib/live.ts';
+import { SetFaces, StudyingPanel, hotSet } from '../components/Live.tsx';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
@@ -56,8 +58,9 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
     </div>
   );
   return (
-    <a class={'setcard' + (st || es ? ' solved' : '')} href={'/q' + qs({ path: s.path })} title={s.title}>
+    <a class={'setcard' + (st || es ? ' solved' : '') + (hotSet(live.value, s.path) ? ' hot' : '')} href={'/q' + qs({ path: s.path })} title={s.title}>
       {inner}
+      {hotSet(live.value, s.path) && <span class="rec live-rec"><SetFaces live={live.value} setPath={s.path} /></span>}
       {essayOnly(s) ? <span class="rec">
         {es
           ? <><span class="tag ok">{es.graded}/{s.questionCount} 채점</span><span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></>
@@ -158,6 +161,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const list = quizSets.filter((s) => s.kind === kind);
   useEffect(() => { void loadSetStats(); }, []);
   const solved = solvedCount(quizSets);
+  const lv = useLive();
 
   return <>
     <section class="phead deskhead subjhead">
@@ -190,6 +194,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
           <span class="v">{review.data ? <>{review.data.due}<small> 문항</small></> : review.error ? '불러오지 못함' : '…'}</span>
           <span class="k">복습할 때가 된 문항을 골라 줘요</span>
         </a>
+        <StudyingPanel live={lv} m={m} subject={subject} exam={exam} />
         <div class="panel side-card">
           <div class="sec">공부 도구</div>
           <a class="side-row" href={'/analysis' + ctx}><span>오답 분석</span><span class="m">→</span></a>

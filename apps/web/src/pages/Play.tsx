@@ -9,6 +9,7 @@ import { navigate } from '../lib/router.ts';
 import { subjectHome } from '../lib/nav.ts';
 import { Player, type PlayItem, type SessionCtx } from '../components/Player.tsx';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
+import { usePresence } from '../lib/live.ts';
 
 type DiffFilter = '전체' | Difficulty;
 const DIFF_FILTERS: DiffFilter[] = ['전체', ...DIFFICULTIES];
@@ -19,6 +20,7 @@ export function PlaySet({ path }: { path: string }) {
   useEffect(() => setFilter('전체'), [path]);
   useEffect(() => { void loadSetStats(); }, []);
   const s: SetDetail | null = r.data ?? null;
+  usePresence(s ? { setPath: s.path } : null);
   // 난이도 3단계(실측 우선, 없으면 출제자 예상). 값이 없는 문항은 '전체'에서만 나온다
   const all = useMemo<PlayItem[]>(() => s ? s.items.map((it) => ({ ...it, setPath: s.path })) : [], [s]);
   const counts = useMemo(() => {
@@ -55,6 +57,7 @@ export function PlaySet({ path }: { path: string }) {
 export function PlayReview({ subject, exam }: { subject: string; exam: Exam }) {
   // 복습할 문항이 없으면 서버가 빈 items 를 준다
   const r = useAsync(() => api.reviewBatch(subject, exam), [subject, exam]);
+  usePresence(r.data?.items.length ? { subject, exam } : null);
   const back = subjectHome(manifest.value, subject, exam);
   if (r.loading) return <Spinner text="복습 목록을 만드는 중…" />;
   if (r.error || !r.data) return <Page><ErrorBox error={r.error || '복습 목록을 만들지 못했습니다.'} onRetry={r.reload} /></Page>;

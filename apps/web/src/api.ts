@@ -6,7 +6,7 @@ import type {
   RulesSaveRequest, RulesSaveResult, WritingRules,
   ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
-  EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView,
+  EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView, LiveSummary,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -72,6 +72,10 @@ export const api = {
   reviewBatch: (subject: string, exam: Exam) => req<ReviewBatch>('POST', '/review/batches', { subject, exam }),
   leaderboard: () => req<LeaderboardRow[]>('GET', '/leaderboard'),
   rank: (itemIds: string[]) => req<RankInfo>('POST', '/me/rank', { itemIds }),
+  // 지금 공부 중 · 이번 주 열공
+  live: () => req<LiveSummary>('GET', '/live'),
+  livePing: (b: { setPath: string } | { subject: string; exam: Exam }) => req<unknown>('POST', '/live/ping', b),
+  liveLeave: () => req<unknown>('POST', '/live/leave'),
   // 서술형 AI 채점
   essayStatus: () => req<EssayStatus>('GET', '/essay/status'),
   essayGrade: (itemId: string, answer: string) => req<EssayJobView>('POST', '/essay/grade', { itemId, answer }),

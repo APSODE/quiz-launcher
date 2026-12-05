@@ -190,6 +190,15 @@ export interface LeaderboardRow { nickname: string; solved: number; accuracy: nu
 export interface RankNeighbor { rank: number; nickname: string; solved: number }
 export interface RankInfo { total: number; me: RankNeighbor | null; ahead: RankNeighbor | null; behind: RankNeighbor | null; newItemIds: string[] }
 
+// ── 지금 공부 중 · 이번 주 열공 (GET /live) ──
+/** 풀이 화면을 열어 둔 사람(나는 빼고). setPath 가 없으면 오늘의 복습 */
+export interface LivePresence { nickname: string; subject: string; exam: Exam; setPath: string | null; since: number }
+/** 오늘(한국 시간) 이 과목을 끝까지 푼 사람: 마지막으로 끝낸 시각 · 푼 문항 수 */
+export interface LiveToday { nickname: string; subject: string; exam: Exam; at: number; items: number }
+/** 이번 주 열공 점수 = 푼 문항 + 맞힌 문항 + 이번 주 안의 연속 공부 하루당 10점. streak = 하루 한 세트 이상 연속 일수 */
+export interface WeeklyRow { nickname: string; score: number; items: number; correct: number; streak: number; online: boolean; me: boolean }
+export interface LiveSummary { now: LivePresence[]; today: LiveToday[]; week: WeeklyRow[]; weekStart: number }
+
 // ── 과목 표시 설정 ──
 export interface SubjectPref { subject: string; hidden: boolean }
 

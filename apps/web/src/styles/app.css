@@ -775,3 +775,46 @@ pre.code { --c-kw: #8a3fb0; --c-ty: #1f6fb2; --c-st: #3f7a2a; --c-nu: #b5531b; -
 .pband .q pre.code { --c-kw: #d4a6f0; --c-ty: #8cc4ff; --c-st: #b9df8f; --c-nu: #f6ad7b; --c-cm: #8f8d86; --c-pp: #f2c46d; --c-fn: #f0e2a2; }
 pre.code .hl-kw { color: var(--c-kw); } pre.code .hl-ty { color: var(--c-ty); } pre.code .hl-st { color: var(--c-st); }
 pre.code .hl-nu { color: var(--c-nu); } pre.code .hl-cm { color: var(--c-cm); font-style: italic; } pre.code .hl-pp { color: var(--c-pp); } pre.code .hl-fn { color: var(--c-fn); }
+
+/* ───────── 지금 공부 중 · 이번 주 열공 (시안 live-study D · E) ───────── */
+.live { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--ok-ink); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); position: relative; flex: none; display: inline-block; }
+.pulse::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--sage); animation: live-pulse 1.8s ease-out infinite; }
+@keyframes live-pulse { 0% { transform: scale(.5); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; opacity: 0; } }
+.liveline { display: flex; align-items: center; gap: 8px; background: var(--sage-bg); border-radius: 10px; padding: 7px 10px 6px; font-size: 13px; color: var(--ok-ink); font-weight: 700; }
+.liveline.none { background: transparent; padding: 7px 0 6px; color: var(--faint); font-weight: 500; }
+.liveline.weektop { justify-content: space-between; margin-bottom: 12px; }
+.liveline .streak { margin-left: 6px; }
+.av { width: 26px; height: 26px; border-radius: 50%; background: var(--band); color: var(--band-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; position: relative; }
+.av.idle { background: var(--off-line); color: var(--sub); }
+.av.s { width: 20px; height: 20px; font-size: 10px; margin-left: -6px; box-shadow: 0 0 0 2px var(--card); }
+.avs { display: inline-flex; padding-left: 6px; }
+.av .on { position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--card); }
+.streak { display: inline-block; font-size: 11px; font-weight: 700; color: var(--bad-tag); background: var(--bad-bg); border-radius: 6px; padding: 1px 6px 0; margin-left: 6px; vertical-align: 1px; }
+.rank .row, .studying .live-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; font-size: 14px; color: var(--ink); text-decoration: none; }
+.rank .row + .row { border-top: 1px solid var(--line); }
+.rank .rk { width: 18px; font-weight: 600; color: var(--faint); font-size: 13px; flex: none; }
+.rank .row:first-of-type .rk { color: var(--ink); }
+.rank .who, .studying .who { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.rank .tt, .studying .tt { display: flex; flex-direction: column; min-width: 0; }
+.rank .n, .studying .n { font-weight: 700; }
+.rank .s, .studying .s { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank .sc { font-weight: 600; }
+.rank .crown { background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); }
+.rank .row.me { background: var(--sage-bg); margin: 0 -10px; padding: 10px; border-radius: 10px; }
+.rank .row.me + .row, .rank .row + .row.me { border-top-color: transparent; }
+.rank .note, .studying .note { font-size: 12px; color: var(--faint); padding: 2px 0 10px; line-height: 1.5; }
+.studying .tm { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.studying .idle .n { color: var(--sub); font-weight: 500; }
+.studying a.live-row:hover .n { text-decoration: underline; text-underline-offset: 3px; }
+details.studying { margin-bottom: 12px; padding: 12px 16px 4px; }
+details.studying summary { list-style: none; cursor: pointer; padding: 0 0 6px; }
+details.studying summary::-webkit-details-marker { display: none; }
+details.studying[open] summary .m { visibility: hidden; }
+.fold-faces { display: flex; align-items: center; gap: 8px; padding: 2px 0 8px; font-size: 12px; color: var(--sub); }
+details.studying[open] .fold-faces { display: none; }
+.setcard.hot { box-shadow: inset 0 0 0 1.5px var(--sage), var(--shadow); }
+.setcard .live-rec { border-top: 0; padding-top: 4px; margin-top: auto; }
+.setcard .live-rec + .rec { margin-top: 6px; }
+.faces { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ok-ink); }

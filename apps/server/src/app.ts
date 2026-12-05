@@ -18,6 +18,7 @@ import { createLimiters } from './auth.ts';
 import { hasBearer, tokenRoutes } from './tokens.ts';
 import { feedbackRoutes } from './feedback.ts';
 import { essayRoutes } from './essay.ts';
+import { liveRoutes } from './live.ts';
 
 export function createApp(app: AppContext): Hono<Env> {
   const root = new Hono<Env>();
@@ -66,6 +67,7 @@ export function createApp(app: AppContext): Hono<Env> {
   api.route('/', tokenRoutes());
   api.route('/', feedbackRoutes());
   api.route('/', essayRoutes());
+  api.route('/', liveRoutes());
   api.notFound((c) => c.json({ error: '없는 API 입니다.' }, 404));
   root.route('/api', api);
 
