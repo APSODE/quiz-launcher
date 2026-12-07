@@ -1,0 +1,15 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"9장","title":"9장 JDBC 프로그래밍과 MVC 모델 OX 10문제","topic":"JDBC 프로그래밍과 MVC 모델","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb4oy1yr5h","category":"JDBC 절차","question":"JDBC 프로그래밍 절차에서 '쿼리 결과 수신'은 'DB 연결 끊기' 바로 앞 단계이다.","answer":true,"explanation":"절차는 드라이버 로드 → DB 연결 → Statement 생성 → SQL문 전송 → 쿼리 결과 수신 → DB 연결 끊기 순서이다. [p.2]","difficulty":"기초","source":"9장 [p.2]"},
+  {"id":"umxdb4oy22s05","category":"실행 메서드","question":"Statement의 execute()로 UPDATE 구문을 실행하면 반환값은 true이다.","answer":false,"explanation":"execute()는 실행 결과가 ResultSet일 때만 true를 반환하고, UPDATE처럼 update count가 나오는 경우에는 false를 반환한다. [p.16]","difficulty":"표준","source":"9장 [p.16]"},
+  {"id":"umxdb4oy39z8d","category":"인터페이스 상속","question":"CallableStatement는 PreparedStatement를 거쳐 Statement를 간접적으로 상속받는 인터페이스이다.","answer":true,"explanation":"상속 관계는 Statement ← PreparedStatement ← CallableStatement 순이므로 CallableStatement는 Statement의 하위 인터페이스이다. [p.17]","difficulty":"표준","source":"9장 [p.17]"},
+  {"id":"umxdb4oy42hzo","category":"ResultSet 속성","question":"ResultSet 속성을 따로 지정하지 않아 기본값으로 만들어진 ResultSet에서는 previous()로 커서를 이전 행으로 옮길 수 있다.","answer":false,"explanation":"ResultSet의 기본 Type은 전방으로만 탐색하는 TYPE_FORWARD_ONLY이므로 이전 행으로 이동하는 previous()를 쓸 수 없다. [p.21, p.23]","difficulty":"심화","source":"9장 [p.23]"},
+  {"id":"umxdb4oy5ffet","category":"ResultSet 커서","question":"조회 결과가 0건인 ResultSet에서 처음 호출한 next()는 false를 반환한다.","answer":true,"explanation":"next()는 읽어올 레코드가 있으면 true, 없으면 false를 반환하므로 결과가 0건이면 첫 호출부터 false이다. [p.11, p.20]","difficulty":"표준","source":"9장 [p.20]"},
+  {"id":"umxdb4oy6ekan","category":"ResultSet 커서","question":"전·후방 탐색이 가능한 ResultSet에서 beforeFirst()를 호출한 직후에는 next() 없이 getString()으로 첫 행의 값을 바로 읽을 수 있다.","answer":false,"explanation":"beforeFirst()는 커서를 BOF로 옮기므로, 첫 행의 값을 읽으려면 먼저 next()를 한 번 실행해야 한다. [p.20~21]","difficulty":"심화","source":"9장 [p.21]"},
+  {"id":"umxdb4oy7is2u","category":"자원 해제","question":"try (Connection conn = ...; PreparedStatement pstmt = ...; ResultSet rs = ...) { ... } 블록이 끝나면 세 자원 중 conn이 가장 마지막에 닫힌다.","answer":true,"explanation":"try-with-resources는 try (...)에 선언한 순서의 역순으로 자원을 자동 해제하므로 맨 먼저 선언한 conn이 마지막에 닫힌다. [p.7]","difficulty":"표준","source":"9장 [p.7]"},
+  {"id":"umxdb4oy81mfp","category":"ResultSet 속성","question":"ResultSet 속성 중 Holdability는 ResultSet을 읽기 전용으로 둘지 수정 가능하게 할지를 정한다.","answer":false,"explanation":"읽기 전용/수정 가능 여부는 Concurrency가 정하고, Holdability는 커밋 후 ResultSet의 유지 여부를 정한다. [p.22]","difficulty":"표준","source":"9장 [p.22]"},
+  {"id":"umxdb4oy9m0zd","category":"싱글톤 패턴","question":"싱글톤 패턴에서 getInstance() 메서드는 호출될 때마다 새 인스턴스를 만들어 반환한다.","answer":false,"explanation":"getInstance()는 static 필드에 저장된 인스턴스를 반환하므로 인스턴스는 하나만 존재한다. [p.35]","difficulty":"표준","source":"9장 [p.35]"},
+  {"id":"umxdb4oya60eb","category":"DTO 매핑","question":"DAO가 조회 결과를 DTO에 담을 때 setter 대신 DTO의 생성자를 이용해 값을 넣을 수도 있다.","answer":true,"explanation":"쿼리 결과는 자동으로 DTO에 담기지 않으며, 개발자가 setter나 생성자를 통해 직접 넣어 준다. [p.29]","difficulty":"기초","source":"9장 [p.29]"},
+];
