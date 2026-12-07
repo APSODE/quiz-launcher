@@ -1,0 +1,33 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"9장","title":"9장 GIT 개요 용어 28개","topic":"GIT 개요","scopeRev":4,"uploader":"apsode"};
+
+const TERMS = [
+  {"terms":["버전 관리","버전관리","VCS"],"group":"9장_09_일반추가","desc":"동일한 정보에 대한 여러 이력을 다루며, 시간적으로 변경 사항과 작업자를 추적하고 숫자·문자로 단계를 부여해 구분하는 것"},
+  {"terms":["소프트웨어 버전 관리","소프트웨어버전관리","SVM"],"group":"9장_09_일반추가","desc":"주로 소스 코드만을 대상으로 특정 시점 및 변경 추적, 이력 관리, 협업을 위한 코드 공유, 접근 통제 등을 수행하는 것"},
+  {"terms":["Local VCS","LocalVCS","로컬 VCS","로컬VCS"],"group":"9장_09_일반추가","desc":"로컬 컴퓨터 내 디렉터리 기반 파일 시스템이나 DB에 변경분(patch-set)을 저장하는 방식으로, 협업이 불가능한 버전 관리 방식"},
+  {"terms":["Centralized VCS","CentralizedVCS","CVCS","중앙 집중형 VCS","중앙집중형 VCS"],"group":"9장_09_일반추가","desc":"중앙 서버에 저장소를 두고 클라이언트 요청에 의해 patch-set을 관리하는 중앙 집중형 버전 관리 방식(예: SVN)"},
+  {"terms":["Distributed VCS","DistributedVCS","DVCS","분산형 VCS"],"group":"9장_09_일반추가","desc":"클라이언트와 서버 모두에 저장소를 두고 동기화(sync)를 통해 patch-set을 관리하는 분산형 버전 관리 방식(예: Git)"},
+  {"terms":["GitHub","깃허브","깃헙"],"group":"9장_09_일반추가","desc":"자체 구축이 아닌 빌려 쓰는 클라우드 방식으로 관리되는 버전 관리 시스템(VCS)"},
+  {"terms":["스냅샷","Snapshot"],"group":"9장_09_일반추가","desc":"Git의 데이터 관리 방식으로, 파일의 차이(Δ)가 아니라 매 버전마다 파일 시스템의 전체 상태를 기록하는 것"},
+  {"terms":["SHA-1 체크섬","SHA-1체크섬","SHA-1 checksum","SHA-1"],"group":"9장_09_일반추가","desc":"Git이 데이터 무결성을 위해 저장 데이터에 생성하는 40자 길이의 16진수 해시 문자열"},
+  {"terms":["Committed","커밋됨"],"group":"9장_09_일반추가","desc":"Git 파일 상태 중 하나로, 데이터가 로컬 데이터베이스에 안전하게 저장된 상태"},
+  {"terms":["Modified","수정됨"],"group":"9장_09_일반추가","desc":"Git 파일 상태 중 하나로, 수정한 파일 중에서 아직 커밋하지 않은 상태"},
+  {"terms":["Staged","스테이징됨"],"group":"9장_09_일반추가","desc":"Git 파일 상태 중 하나로, 현재 수정한 파일을 곧 커밋할 것이라고 표시한 상태"},
+  {"terms":["Working Directory","WorkingDirectory","워킹 디렉터리","워킹디렉터리","작업 디렉터리","작업디렉터리"],"group":"9장_09_일반추가","desc":"Git의 영역 중 하나로, 프로젝트의 특정 버전을 가져와 워킹 트리를 생성하여 작업하는 영역"},
+  {"terms":["Staging Area","StagingArea","Index","Stage Area","스테이징 영역","스테이징영역"],"group":"9장_09_일반추가","desc":"Git의 영역 중 하나로, 곧 커밋할 파일에 대한 정보를 저장하는 영역"},
+  {"terms":[".git directory",".git 디렉터리",".git디렉터리","Repository","레포지토리","리포지토리"],"group":"9장_09_일반추가","desc":"Git의 영역 중 하나로, 프로젝트의 메타데이터와 객체 데이터베이스를 저장하는 영역"},
+  {"terms":["Tracked Files","TrackedFiles","Tracked"],"group":"9장_09_일반추가","desc":"Git의 관리 대상인 파일들로, Unmodified·Modified·Staged 상태의 파일이 해당함"},
+  {"terms":["Untracked Files","UntrackedFiles","Untracked"],"group":"9장_09_일반추가","desc":"Git의 관리 대상이 아닌 파일들"},
+  {"terms":["storage","저장소"],"group":"9장_09_일반추가","desc":"변경 이력 관리 대상 파일이나 디렉터리를 보관하는 장소(Local과 Remote로 구분)"},
+  {"terms":["branch","브랜치"],"group":"9장_09_일반추가","desc":"병렬로 진행되는 여러 버전 관리를 위한 분기점으로, 동일 저장소에서 각 지점별 독립 버전 관리가 가능함"},
+  {"terms":["checkout","체크아웃"],"group":"9장_09_일반추가","desc":"현재 작업 중인 워킹 트리의 일부 혹은 전체를 업데이트하는 작업(clone과 동일)"},
+  {"terms":["commit","커밋"],"group":"9장_09_일반추가","desc":"파일을 추가하거나 변경된 내용을 로컬 storage에 저장하는 작업"},
+  {"terms":["push","푸시"],"group":"9장_09_일반추가","desc":"파일을 추가하거나 변경된 내용을 remote storage에 업로드하는 작업"},
+  {"terms":["fetch","페치"],"group":"9장_09_일반추가","desc":"remote storage에서 branch의 head ref를 가져오는 작업"},
+  {"terms":["merge","머지","병합"],"group":"9장_09_일반추가","desc":"현재 작업 중인 branch에 다른 branch를 합치는 작업"},
+  {"terms":["fast-forward","fast forward","패스트포워드"],"group":"9장_09_일반추가","desc":"master branch의 내용을 다른 branch의 최신 내용으로 업데이트하는 작업"},
+  {"terms":["pull"],"group":"9장_09_일반추가","desc":"branch의 내용을 fetch한 후 merge하는 작업"},
+  {"terms":["head"],"group":"9장_09_일반추가","desc":"branch의 제일 앞에 있는 commit을 가리키는 레퍼런스(소문자 표기)"},
+  {"terms":["HEAD"],"group":"9장_09_일반추가","desc":"현재 체크아웃된 branch를 지칭하는 포인터로, 스냅샷의 시작 포인트 역할(대문자 표기)"},
+  {"terms":["rebase","리베이스"],"group":"9장_09_일반추가","desc":"현재 branch를 다른 branch의 head로 이동시키는 작업"},
+];
