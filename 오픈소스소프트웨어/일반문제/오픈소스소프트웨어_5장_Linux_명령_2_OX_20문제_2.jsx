@@ -1,0 +1,25 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"5장","title":"5장 Linux 명령 2 OX 20문제","topic":"Linux 명령 2","scopeRev":4,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb3c9bdqdj","category":"다중 사용자 시스템","question":"다중 사용자 시스템인 리눅스에서 사용자 계정은 시스템에 접근하는 유일한 방법이다.","answer":true,"explanation":"리눅스는 다중 사용자 시스템이며 사용자 계정은 시스템 접근의 유일한 방법이자 접근 권한 통제 수단이다. [p.2]","difficulty":"기초","source":"5장 [p.2]"},
+  {"id":"umxdb3c9cm6w2","category":"계정 파일","question":"리눅스에서 UID 0번은 root 계정에 할당된다.","answer":true,"explanation":"UID 0~999는 시스템 사용자용이며 그중 0번이 root, 1번이 daemon, 2번이 bin이다. [p.3]","difficulty":"기초","source":"5장 [p.3]"},
+  {"id":"umxdb3c9dq3ka","category":"계정 파일","question":"/etc/gshadow에 관리자로 등록된 사용자는 해당 그룹의 그룹 암호나 그룹 멤버를 변경할 수 있다.","answer":true,"explanation":"/etc/gshadow의 관리자 필드에 적힌 사용자는 그룹 암호나 멤버를 변경할 수 있고, 관리자가 여럿이면 쉼표로 구분한다. [p.6]","difficulty":"표준","source":"5장 [p.6]"},
+  {"id":"umxdb3c9esm5e","category":"권한 전환","question":"sudo는 su처럼 현재 계정을 다른 계정으로 전환하는 명령이어서, 실행 후 현재 계정 자체가 대상 계정으로 바뀐다.","answer":false,"explanation":"sudo는 현재 계정에서 다른 계정의 권한만 빌려 명령을 실행하며, 로그아웃 없이 다른 계정으로 전환하는 명령은 su이다. [p.8]","difficulty":"표준","source":"5장 [p.8]"},
+  {"id":"umxdb3c9f3df2","category":"사용자 생성","question":"useradd 명령에서 -g 옵션은 새 사용자의 UID를 지정한다.","answer":false,"explanation":"useradd에서 UID는 -u로 지정하고, -g는 GID를 지정하는 옵션이다. [p.10]","difficulty":"표준","source":"5장 [p.10]"},
+  {"id":"umxdb3c9g2bxv","category":"사용자 수정","question":"usermod 명령의 -l 옵션은 사용자의 로그인 계정 이름을 변경한다.","answer":true,"explanation":"usermod는 -u(UID 변경), -l(로그인 계정 이름 변경), -d(홈 디렉터리 변경) 옵션을 제공한다. [p.13]","difficulty":"표준","source":"5장 [p.13]"},
+  {"id":"umxdb3c9h4v0s","category":"암호 유효기간","question":"chage 명령의 -W 옵션은 암호 만료 후 로그인이 가능한 유예 일수(INACTIVE)를 설정한다.","answer":false,"explanation":"chage에서 -W는 만료 전 경고 일수(WARNING)를 설정하고, 유예 일수(INACTIVE)는 -I로 설정한다. [p.15]","difficulty":"심화","source":"5장 [p.15]"},
+  {"id":"umxdb3c9ikde8","category":"그룹 관리","question":"gpasswd 명령의 -d 옵션은 그룹 자체를 삭제한다.","answer":false,"explanation":"gpasswd -d는 그룹에서 멤버를 삭제하는 옵션이며, 그룹 삭제는 groupdel 명령으로 한다. [p.18~19]","difficulty":"표준","source":"5장 [p.19]"},
+  {"id":"umxdb3c9jh7pr","category":"그룹 관리","question":"groupmod 명령의 -o 옵션은 그룹의 GID 중복을 허용한다.","answer":true,"explanation":"groupmod는 -g(GID 변경), -o(GID 중복 허용), -n(그룹 이름 변경) 옵션을 제공한다. [p.18]","difficulty":"표준","source":"5장 [p.18]"},
+  {"id":"umxdb3c9kqta3","category":"로그인 정보","question":"who 명령은 사용자들의 로그인·로그아웃 이력을 출력한다.","answer":false,"explanation":"who는 현재 로그인 정보를 출력하고, 로그인/로그아웃 이력은 last 명령으로 출력한다. [p.21]","difficulty":"표준","source":"5장 [p.21]"},
+  {"id":"umxdb3c9l9z4l","category":"UID와 EUID","question":"사용자가 로그인한 직후에는 UID와 EUID가 같다.","answer":true,"explanation":"로그인 직후에는 UID = EUID이며, su로 다른 사용자로 전환해야 EUID만 바뀌어 UID ≠ EUID가 된다. [p.22]","difficulty":"기초","source":"5장 [p.22]"},
+  {"id":"umxdb3c9md2t7","category":"UID와 EUID","question":"su로 다른 계정으로 전환한 뒤 id -u 명령을 실행하면 최초 로그인한 계정의 UID가 출력된다.","answer":false,"explanation":"id -u는 EUID를 출력하므로 su로 전환한 뒤에는 전환된 계정의 UID가 출력된다. [p.22]","difficulty":"심화","source":"5장 [p.22]"},
+  {"id":"umxdb3c9nlk0o","category":"파일 시스템","question":"ext 파일 시스템(ext1)은 inode update·단편화 문제로 현재 사용하지 않는다.","answer":true,"explanation":"ext는 inode update·fragmentation 등의 문제로 현재 사용하지 않으며, ext2가 이 문제를 대부분 해결했다. [p.26]","difficulty":"기초","source":"5장 [p.26]"},
+  {"id":"umxdb3c9oykwp","category":"파일 시스템","question":"ext3 파일 시스템은 ext2 파일 시스템과 호환되지 않는다.","answer":false,"explanation":"ext3는 ext2와 호환되며 저널링 기능을 도입해 복구 기능을 강화했다. [p.26]","difficulty":"표준","source":"5장 [p.26]"},
+  {"id":"umxdb3c9p7a5h","category":"마운트","question":"mount 명령을 인자 없이 실행하면 현재 마운트 정보가 출력된다.","answer":true,"explanation":"mount는 인자 없이 실행하면 현재 마운트 정보를 출력하고, 장치명과 마운트 포인트를 지정하면 연결한다. [p.30]","difficulty":"기초","source":"5장 [p.30]"},
+  {"id":"umxdb3c9qtbx6","category":"마운트","question":"umount 명령은 장치명으로만 마운트를 해제할 수 있고 마운트 포인트로는 해제할 수 없다.","answer":false,"explanation":"umount는 장치명 또는 마운트 포인트 어느 쪽으로도 마운트를 해제할 수 있다. [p.30]","difficulty":"심화","source":"5장 [p.30]"},
+  {"id":"umxdb3c9r780q","category":"디스크 사용량","question":"du 명령의 -s 옵션은 디스크 사용량의 총합을 보여 준다.","answer":true,"explanation":"du는 디렉터리나 사용자별 디스크 사용량을 확인하며 -s 옵션은 총합을 출력한다. [p.32]","difficulty":"표준","source":"5장 [p.32]"},
+  {"id":"umxdb3c9s2cde","category":"부팅 과정","question":"리눅스 부팅에서 systemd 서비스 단계는 Kernel Initialization 단계보다 먼저 진행된다.","answer":false,"explanation":"리눅스 부팅은 Boot Loader → Kernel Initialization → systemd Service → login prompt 순서로 진행된다. [p.34]","difficulty":"표준","source":"5장 [p.34]"},
+  {"id":"umxdb3c9t78ub","category":"부팅 과정","question":"ROM-BIOS 단계에서는 부팅 장치의 첫 섹터에서 MBR을 읽어 적재한다.","answer":true,"explanation":"ROM-BIOS는 하드웨어 검사 후 CMOS 순서로 부팅 장치를 고르고, 그 장치의 첫 섹터에서 MBR을 적재한다. [p.34]","difficulty":"표준","source":"5장 [p.34]"},
+  {"id":"umxdb3c9us393","category":"부트 로더","question":"/boot/vmlinuz.old는 이번 부팅에서 실제로 로드될 커널의 링크 파일이다.","answer":false,"explanation":"실제 로드될 커널의 링크 파일은 /boot/vmlinuz이고, /boot/vmlinuz.old는 이전 커널의 링크 파일이다. [p.35]","difficulty":"심화","source":"5장 [p.35]"},
+];

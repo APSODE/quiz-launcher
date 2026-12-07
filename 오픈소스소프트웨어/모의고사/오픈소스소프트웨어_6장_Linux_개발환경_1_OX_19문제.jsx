@@ -1,0 +1,24 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"6장","title":"6장 Linux 개발환경 1 OX 19문제","topic":"Linux 개발환경 1","scopeRev":4,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb3gvzocy7","category":"조건부 실행","question":"`A && B || C`로 연결한 명령에서 명령 A가 실패하면 명령 C가 실행된다.","answer":true,"explanation":"`&&` 뒤의 B는 A가 성공할 때만 실행되므로 건너뛰고, 앞 명령이 실패했으므로 `||` 뒤의 C가 실행된다. [p.10]","difficulty":"심화","source":"6장 [p.10]"},
+  {"id":"umxdb3gw070ha","category":"와일드카드","question":"현재 디렉터리에 `a.txt`, `ab.txt`, `abc.txt`만 있을 때 `ls a?.txt`는 세 파일을 모두 출력한다.","answer":false,"explanation":"`?`는 정확히 한 글자만 치환하므로 `a`와 `.txt` 사이에 글자가 하나인 `ab.txt`만 일치한다. [p.10]","difficulty":"심화","source":"6장 [p.10]"},
+  {"id":"umxdb3gw1w51i","category":"쉘 명령 실행 우선순위","question":"같은 이름으로 `alias`와 쉘 함수가 모두 정의되어 있으면 쉘 함수가 먼저 실행된다.","answer":false,"explanation":"실행 우선순위는 `alias` → 쉘 예약어 → 함수 → 내장 명령 → 일반 명령 순이므로 `alias`가 먼저 실행된다. [p.8]","difficulty":"표준","source":"6장 [p.8]"},
+  {"id":"umxdb3gw27k85","category":"명령어 분리자","question":"쉘 메타 문자 `;`로 연결한 명령은 앞 명령이 성공했을 때만 뒤 명령이 실행된다.","answer":false,"explanation":"`;`는 명령어 분리자로 앞 명령의 성공 여부와 관계없이 순차 실행하며, 성공 시에만 실행하는 것은 `&&`이다. [p.10]","difficulty":"표준","source":"6장 [p.10]"},
+  {"id":"umxdb3gw314k1","category":"쉘별 초기화 파일","question":"C 쉘(`csh`)의 사용자 초기화 파일에는 `$HOME/.cshrc`가 포함된다.","answer":true,"explanation":"`csh`의 사용자 초기화 파일은 `$HOME/.login`, `$HOME/.cshrc`, `$HOME/.logout`이다.","difficulty":"기초","source":"6장"},
+  {"id":"umxdb3gw4n7bp","category":"쉘별 초기화 파일","question":"`$HOME/.kshrc`는 본 쉘(`sh`)의 사용자 초기화 파일이다.","answer":false,"explanation":"`$HOME/.kshrc`는 콘 쉘(`ksh`)의 사용자 초기화 파일이며, `sh`의 사용자 초기화 파일은 `$HOME/.profile`이다.","difficulty":"표준","source":"6장"},
+  {"id":"umxdb3gw5puv8","category":"vi 모드 전환","question":"`vi` 입력 모드에서 `:`를 누르면 곧바로 실행 모드로 전환된다.","answer":false,"explanation":"실행 모드는 명령 모드에서 `:`, `/`, `?`로 진입하므로 입력 모드에서는 먼저 `Esc`로 명령 모드로 돌아가야 한다. [p.23]","difficulty":"표준","source":"6장 [p.23]"},
+  {"id":"umxdb3gw6nhp8","category":"vi 검색","question":"`vi`에서 `?abc`로 검색한 뒤 `N`을 누르면 아래 방향으로 다음 `abc`를 찾는다.","answer":true,"explanation":"`?문자열`은 위 방향 검색이고 `N`은 반대 방향으로 다음을 찾으므로 아래 방향으로 검색한다. [p.31]","difficulty":"심화","source":"6장 [p.31]"},
+  {"id":"umxdb3gw79a08","category":"vi 커서 이동","question":"`vi` 명령 모드에서 `L`은 커서를 파일의 제일 끝 행으로 옮긴다.","answer":false,"explanation":"`L`은 화면의 끝 줄로 이동하며, 파일의 제일 끝 행으로 이동하는 키는 `G`이다. [p.24]","difficulty":"표준","source":"6장 [p.24]"},
+  {"id":"umxdb3gw8xlm6","category":"vi 커서 이동","question":"`vi` 명령 모드에서 `$`는 커서를 현재 줄의 맨 끝으로 옮긴다.","answer":true,"explanation":"명령 모드의 커서 이동 키 중 `$`는 줄 맨 끝, `^`는 줄 첫 문자로 이동한다. [p.24]","difficulty":"기초","source":"6장 [p.24]"},
+  {"id":"umxdb3gw9x2y8","category":"vi 반복 횟수","question":"커서 뒤로 글자가 충분히 남아 있을 때 `vi` 명령 모드에서 `5x`를 입력하면 커서 위치부터 글자 5개가 삭제된다.","answer":true,"explanation":"`x`는 글자 삭제 키이고 앞에 숫자를 붙이면 그 횟수만큼 반복된다. [p.26, p.28]","difficulty":"표준","source":"6장 [p.26]"},
+  {"id":"umxdb3gwaueqc","category":"vi 범위 표기","question":"`vi` 실행 모드의 범위 표기 `1,%`는 파일의 전체 행을 의미한다.","answer":true,"explanation":"범위 표기에서 `1,$` 또는 `1,%`는 전체 행을 뜻한다. [p.30]","difficulty":"기초","source":"6장 [p.30]"},
+  {"id":"umxdb3gwbyqkd","category":"vi 파일 명령","question":"`vi` 실행 모드에서 `:r 파일명`은 지정한 파일의 내용을 현재 위치에 삽입한다.","answer":true,"explanation":"`:r 파일명`은 다른 파일의 내용을 현재 위치에 삽입하는 파일 명령이다. [p.33]","difficulty":"기초","source":"6장 [p.33]"},
+  {"id":"umxdb3gwca4dw","category":"vi 파일 명령","question":"`vi` 실행 모드에서 `:n`은 편집 중인 파일을 새 이름으로 저장하는 명령이다.","answer":false,"explanation":"`:n`은 다음 파일로 이동하는 명령이며, 저장은 `:w`로 한다. [p.33]","difficulty":"기초","source":"6장 [p.33]"},
+  {"id":"umxdb3gwdb0q6","category":"vi 쉘 명령","question":"`vi` 실행 모드에서 `:! ls`를 실행하면 `ls`의 실행 결과가 편집 중인 문서의 현재 위치에 삽입된다.","answer":false,"explanation":"`:!`는 `vi`를 일시 중단하고 쉘 명령을 실행한 뒤 `Enter`로 복귀하며, 결과를 현재 위치에 삽입하는 것은 `:.!`이다. [p.34]","difficulty":"표준","source":"6장 [p.34]"},
+  {"id":"umxdb3gwej2wh","category":"vi 종료","question":"`vi` 실행 모드에서 `:wq!`는 변경 내용을 저장하지 않고 강제로 종료한다.","answer":false,"explanation":"`:wq!`는 저장 후 종료하는 명령이며, 저장하지 않고 종료하는 것은 `:q!`이다. [p.23]","difficulty":"기초","source":"6장 [p.23]"},
+  {"id":"umxdb3gwfg6c2","category":"와일드카드","question":"현재 디렉터리에 `a.txt`, `b.txt`, `c.txt`, `ab.txt`만 있을 때 `ls [ab].txt`는 `a.txt`와 `b.txt`만 출력한다.","answer":true,"explanation":"`[]`는 대괄호 안의 문자 중 하나와 일치하므로 한 글자 자리에 `a` 또는 `b`가 오는 두 파일만 일치한다. [p.10]","difficulty":"표준","source":"6장 [p.10]"},
+  {"id":"umxdb3gwgmmpn","category":"쉘 확인","question":"현재 사용 중인 쉘은 `cat /etc/shells`로 확인한다.","answer":false,"explanation":"`cat /etc/shells`는 교체 가능한 쉘 목록을 보여 주는 명령이며 현재 사용 중인 쉘을 확인하는 명령이 아니다. [p.6]","difficulty":"표준","source":"6장 [p.6]"},
+  {"id":"umxdb3gwh1ma4","category":"쉘 명령 실행 우선순위","question":"쉘 명령 실행 우선순위에서 쉘 예약어는 쉘 함수보다 먼저 실행된다.","answer":true,"explanation":"우선순위는 `alias` → 쉘 예약어 → 함수 → 내장 명령 → 일반 명령 순이다. [p.8]","difficulty":"표준","source":"6장 [p.8]"},
+];

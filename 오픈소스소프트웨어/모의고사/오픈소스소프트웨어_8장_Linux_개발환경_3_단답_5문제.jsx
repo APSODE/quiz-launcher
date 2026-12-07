@@ -1,0 +1,10 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"8장","title":"8장 Linux 개발환경 3 단답 5문제","topic":"Linux 개발환경 3","scopeRev":4,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb3ntzuf4t","category":"gdb 중단점","question":"`gdb`에서 10, 20, 30번째 줄에 중단점을 설정한 뒤 `clear 20`을 실행하고, 이어서 `b 25`를 실행했다. 이때 `info b`로 출력되는 중단점은 모두 몇 개인가? (숫자만)","answers":["3","3개"],"displayAnswer":"3","hint":"특정 줄의 중단점 하나만 지우는 명령과 줄 번호로 새 중단점을 추가하는 명령의 효과를 차례로 따져 보세요.","explanation":"`clear 20`은 20번째 줄 중단점만 삭제해 2개가 남고, `b 25`로 25번째 줄에 하나를 추가해 3개가 된다. [p.25]","source":"8장 [p.25]","difficulty":"심화"},
+  {"id":"umxdb3nu084jq","category":"gcc 분할 컴파일","question":"`main.c`와 `sub.c`만 있는 디렉터리에서 `gcc -c main.c`, `gcc -c sub.c`, `gcc -o app main.o sub.o`를 차례로 실행했다. 이 과정에서 새로 생성되는 파일은 모두 몇 개인가? (숫자만)","answers":["3","3개"],"displayAnswer":"3","hint":"각 명령이 컴파일만 하는지, 링크만 하는지에 따라 어떤 파일이 생기는지 세어 보세요.","explanation":"`-c`로 목적 파일 `main.o`, `sub.o`가 생기고, `-o`에 목적 파일을 넣으면 링크만 진행해 실행 파일 `app`이 생겨 모두 3개이다. [p.12, p.14]","source":"8장 [p.12]","difficulty":"심화"},
+  {"id":"umxdb3nu1xay6","category":"makefile 자동 변수","question":"`makefile`에 `app: main.o sub.o` 규칙과 그 아래 명령 `gcc -o $@ main.o sub.o`가 있다. 이 명령이 실행될 때 `$@` 자리에 들어가는 이름은? (파일 이름 그대로)","answers":["app"],"displayAnswer":"app","hint":"이 기호는 규칙의 콜론 앞뒤 중 어느 쪽을 가리키는지 떠올려 보세요.","explanation":"`$@`는 현재 타깃 이름을 의미하며, 이 규칙의 타깃(대상리스트)은 `app`이다. [p.19, p.21]","source":"8장 [p.21]","difficulty":"표준"},
+  {"id":"umxdb3nu2shk7","category":"gdb 변수","question":"`gdb`에서 함수 `calc` 안에 선언된 정적 변수 `total`의 값을 출력하는 명령을 쓰시오. (명령 전체)","answers":["p calc::total","print calc::total"],"displayAnswer":"p calc::total","hint":"값 출력 명령에 변수가 속한 범위를 `::`로 붙여 지정하는 형식입니다.","explanation":"정적 변수는 `p 함수명::변수명` 형식으로 출력한다(전역 변수는 `p 파일명::변수명`). [p.27]","source":"8장 [p.27]","difficulty":"표준"},
+  {"id":"umxdb3nu3tf6m","category":"gdb 소스 출력","question":"`gdb`에서 `l` 명령이 한 번에 소스를 15줄씩 출력하도록 바꾸는 명령을 쓰시오. (명령 전체)","answers":["set listsize 15"],"displayAnswer":"set listsize 15","hint":"기본값이 10줄인 소스 출력 줄 수 설정을 바꾸는 명령입니다.","explanation":"`l`(list)의 출력 줄 수는 `set listsize n`으로 변경하며 기본값은 10이다. [p.24]","source":"8장 [p.24]","difficulty":"표준"},
+];
