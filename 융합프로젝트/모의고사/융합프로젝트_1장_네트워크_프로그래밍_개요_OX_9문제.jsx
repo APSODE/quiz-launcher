@@ -1,0 +1,14 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"1장","title":"1장 네트워크 프로그래밍 개요 OX 9문제","topic":"네트워크 프로그래밍 개요","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb627gbjzu","category":"디바이스 드라이버 계층 프로그래밍","question":"Raw 소켓으로 프레임을 직접 송수신하는 프로그램에서는 인터넷 주소 관리 기능을 하위 계층이 제공하므로 따로 구현할 필요가 없다.","answer":false,"explanation":"Raw 소켓은 디바이스 드라이버 계층 프로그래밍에 쓰이며, 이 계층은 프레임 송수신 기능만 이용하므로 흐름제어·에러제어·인터넷 주소 관리를 사용자가 별도로 구현해야 한다. [p.6~7]","source":"1장 [p.6~7]","difficulty":"표준"},
+  {"id":"umxdb627hv61l","category":"응용 계층 프로그래밍","question":"Java RMI를 이용해 구현한 네트워크 프로그램은 하위 계층의 구체적인 동작을 직접 제어할 수 없다.","answer":true,"explanation":"Java RMI를 이용하는 프로그래밍은 응용 계층 프로그래밍이며, 응용 계층 프로그래밍은 하위 계층의 구체적인 동작을 직접 제어할 수 없다. [p.4, p.7]","source":"1장 [p.4, p.7]","difficulty":"표준"},
+  {"id":"umxdb627ivoeo","category":"이상적인 서버","question":"이상적인 서버는 각 클라이언트의 요청에 빠르게 반응해야 한다.","answer":true,"explanation":"이상적인 서버의 기능은 많은 클라이언트 접속 지원, 각 클라이언트 요청에 대한 빠른 반응 및 고속 데이터 전송, 시스템 자원 사용량 최소화이다. [p.18]","source":"1장 [p.18]","difficulty":"기초"},
+  {"id":"umxdb627jkhjw","category":"Iterative 서버","question":"Iterative 서버는 한 클라이언트의 요청 처리가 오래 걸리는 동안에도 뒤에 도착한 다른 클라이언트의 요청을 함께 처리한다.","answer":false,"explanation":"Iterative 서버는 여러 클라이언트의 요청을 순서대로 처리하므로 앞 요청이 끝나야 다음 요청을 처리하며, 처리 시간이 길거나 불규칙하면 Concurrent 서버가 필요하다. [p.16~17]","source":"1장 [p.16~17]","difficulty":"표준"},
+  {"id":"umxdb627kwsqx","category":"서버 분류 기준","question":"Iterative 서버와 Concurrent 서버는 클라이언트의 상태 정보를 유지하는지에 따라 나눈 분류이다.","answer":false,"explanation":"Iterative·Concurrent는 여러 클라이언트의 요청을 순서대로 처리하는지 동시에 처리하는지에 따른 분류이고, 상태 정보 유지 여부에 따른 분류는 Stateful·Stateless이다. [p.10, p.15~17]","source":"1장 [p.10, p.15~17]","difficulty":"표준"},
+  {"id":"umxdb627lbmhc","category":"서버 분류 조합","question":"연결형(TCP) 서버이면서 동시에 Stateless 서버인 구성은 가능하다.","answer":true,"explanation":"연결형/비연결형과 Stateful/Stateless는 서로 다른 분류 기준이며, 프로젝트의 응용 서버도 연결형(TCP)·Stateless·Concurrent로 구현한다. [p.10, p.19]","source":"1장 [p.10, p.19]","difficulty":"심화"},
+  {"id":"umxdb627m5rwb","category":"Stateless 서버","question":"Stateless 서버는 틀린 상태 정보를 사용할 가능성이 없어 안정적으로 동작할 수 있다.","answer":true,"explanation":"Stateless 서버는 상태 정보를 유지하지 않으므로 틀린 상태 정보를 사용할 가능성이 없어 안정적인 동작이 가능하다. [p.15]","source":"1장 [p.15]","difficulty":"기초"},
+  {"id":"umxdb627nvq8k","category":"프로그래밍 계층 비교","question":"응용 계층 프로그래밍보다 디바이스 드라이버 계층 프로그래밍이 프로그램의 작성·변경·운영이 더 용이하다.","answer":false,"explanation":"이미 작성된 네트워크 패키지를 활용하는 응용 계층 프로그래밍이 작성·변경·운영이 용이하고, 디바이스 드라이버 계층은 흐름제어·에러제어 등을 사용자가 직접 구현해야 한다. [p.4, p.6~7]","source":"1장 [p.4, p.6~7]","difficulty":"표준"},
+  {"id":"umxdb627onrhq","category":"Stateless 서버","question":"Stateless 서버는 두 번째 요청을 처리하는 데 첫 번째 요청 때의 정보가 필요하면, 서버에 저장해 둔 그 정보를 꺼내 쓴다.","answer":false,"explanation":"Stateless 서버는 클라이언트의 상태 정보를 유지하지 않으므로, 처리에 필요한 모든 정보가 요청 메시지마다 포함되어야 한다. [p.15]","source":"1장 [p.15]","difficulty":"표준"},
+];

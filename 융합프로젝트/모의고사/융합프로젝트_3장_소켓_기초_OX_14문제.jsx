@@ -1,0 +1,19 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"3장","title":"3장 소켓 기초 OX 14문제","topic":"소켓 기초","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb68do5n3b","category":"데이터 송신","question":"데이터 송신 시 TCP/UDP는 소켓 객체를 이용해 해당 소켓에서 데이터를 읽는다.","answer":false,"explanation":"소켓 객체는 응용프로그램이 소켓을 구분할 때 쓰고, TCP/UDP는 포트 번호를 이용해 해당 소켓에서 데이터를 읽어 인터넷 계층으로 넘긴다 [p.9]","source":"3장 [p.9]","difficulty":"표준"},
+  {"id":"umxdb68dpop21","category":"데이터 수신","question":"데이터 수신 시 응용프로그램은 소켓 객체를 이용해 소켓에서 데이터를 수신한다.","answer":true,"explanation":"TCP/UDP가 포트 번호로 해당 소켓에 데이터를 전달하면, 응용프로그램은 소켓 객체로 그 데이터를 수신한다 [p.9]","source":"3장 [p.9]","difficulty":"기초"},
+  {"id":"umxdb68dqc5pe","category":"포트 번호 분류","question":"IANA 기준 포트 번호 분류에서 포트 번호 1023은 잘 알려진 포트(Well-Known Ports)에 속한다.","answer":true,"explanation":"잘 알려진 포트의 범위는 0~1023이므로 1023은 그 마지막 번호로 잘 알려진 포트에 속한다 [p.13]","source":"3장 [p.13]","difficulty":"표준"},
+  {"id":"umxdb68drnep3","category":"포트 번호 분류","question":"IANA 기준 포트 번호 분류에서 포트 번호 49151은 동적 포트(Dynamic Ports)에 속한다.","answer":false,"explanation":"등록된 포트는 1024~49151, 동적 포트는 49152~65535이므로 49151은 등록된 포트의 마지막 번호이다 [p.13]","source":"3장 [p.13]","difficulty":"심화"},
+  {"id":"umxdb68ds1pwu","category":"IP 주소","question":"IPv6 주소의 비트 수는 IPv4 주소 비트 수의 2배이다.","answer":false,"explanation":"IPv4는 32비트, IPv6는 128비트이므로 IPv6는 IPv4의 4배이다 [p.12, p.14]","source":"3장 [p.12, p.14]","difficulty":"표준"},
+  {"id":"umxdb68dtbwa5","category":"바이트 순서 적용","question":"Intel CPU 컴퓨터가 16비트 값 `0x1234`를 메모리에 저장하면 `0x12`가 먼저 저장된다.","answer":false,"explanation":"Intel은 최하위 바이트(LSB)부터 저장하는 리틀 엔디안이므로 `0x34`가 먼저, `0x12`가 나중에 저장된다 [p.20~21]","source":"3장 [p.20~21]","difficulty":"표준"},
+  {"id":"umxdb68duidad","category":"바이트 순서 적용","question":"Sparc CPU 컴퓨터가 32비트 정수 `0x12345678`을 메모리에 저장하면 마지막으로 저장되는 바이트는 `0x78`이다.","answer":true,"explanation":"Sparc은 빅 엔디안이라 최상위 바이트부터 `0x12 0x34 0x56 0x78` 순으로 저장하므로 마지막 바이트는 `0x78`이다 [p.20, p.22]","source":"3장 [p.20, p.22]","difficulty":"표준"},
+  {"id":"umxdb68dva094","category":"바이트 순서 대상","question":"16비트로 구성된 포트 번호는 통신 시 바이트 순서를 고려해야 하는 데이터이다.","answer":true,"explanation":"바이트 순서는 2바이트 이상 데이터에서 고려해야 하며, 16비트(2바이트) 포트 번호는 그 대상이다 [p.20, p.23]","source":"3장 [p.20, p.23]","difficulty":"표준"},
+  {"id":"umxdb68dwal32","category":"바이트 순서 변환 함수","question":"C/C++의 `htonl`과 `ntohs`는 변환하는 데이터의 크기(비트 수)가 같다.","answer":false,"explanation":"`htonl`은 32-bit, `ntohs`는 16-bit 데이터를 변환하므로 대상 크기가 다르다 [p.24]","source":"3장 [p.24]","difficulty":"표준"},
+  {"id":"umxdb68dx371c","category":"바이트 순서 변환 이유","question":"C/C++ 프로그램이 통신할 때 바이트 순서를 변환해야 하는 이유는 CPU 유형에 따라 호스트 바이트 순서가 다르기 때문이다.","answer":true,"explanation":"C/C++은 CPU 유형에 따라 바이트 순서가 달라 송신 전·수신 전에 네트워크 바이트 순서와 호스트 바이트 순서 사이의 변환이 필요하다 [p.23~24]","source":"3장 [p.23~24]","difficulty":"기초"},
+  {"id":"umxdb68dyc56f","category":"이종 언어 통신","question":"자바 클라이언트가 기본 유형 `int` 값을 그대로 전송하면, Intel CPU 기반 C 서버는 받은 값을 `ntohl`로 변환한 뒤 사용해야 한다.","answer":true,"explanation":"자바는 JVM이 빅 엔디안(네트워크 바이트 순서)으로 저장해 그대로 보내고, 리틀 엔디안인 Intel의 C 프로그램은 수신한 32비트 값을 `ntohl`로 호스트 바이트 순서로 바꿔야 한다 [p.20, p.23~24]","source":"3장 [p.20, p.23~24]","difficulty":"심화"},
+  {"id":"umxdb68dzha0t","category":"자료형 길이","question":"자바 프로그램이 기본 유형 그대로 보낸 `long` 값 하나의 바이트 수는, `long`이 4바이트인 OS에서 동작하는 C 프로그램의 `long` 변수 하나의 크기와 같다.","answer":false,"explanation":"자바 `long`은 8B로 고정이지만 C/C++의 `long`은 OS에 따라 4B 또는 8B이므로, 4B인 OS에서는 크기가 서로 다르다 [p.28~29]","source":"3장 [p.28~29]","difficulty":"심화"},
+  {"id":"umxdb68e062h9","category":"자바 자료형 길이","question":"자바에서 `char` 하나는 `short` 하나보다 더 많은 바이트를 차지한다.","answer":false,"explanation":"자바의 `char`(유니코드)와 `short`는 모두 2B로 크기가 같다 [p.29]","source":"3장 [p.29]","difficulty":"표준"},
+  {"id":"umxdb68e1n374","category":"자바 자료형 길이","question":"자바에서 `int` 값 2개를 기본 유형 그대로 전송한 바이트 수는 `long` 값 1개를 전송한 바이트 수와 같다.","answer":true,"explanation":"자바 `int`는 4B이므로 2개는 8B이고, `long` 1개도 8B로 같다 [p.29]","source":"3장 [p.29]","difficulty":"표준"},
+];

@@ -1,0 +1,17 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"2장","title":"2장 자바 IO 스트림 OX 12문제","topic":"자바 IO 스트림","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb63r0jlrn","category":"문자 스트림 버퍼","question":"문자 스트림은 한 글자씩 처리해 느린 속도를 해결하기 위해 버퍼를 사용해 한 줄 또는 블록 단위로 처리한다.","answer":true,"explanation":"문자 스트림은 16비트 유니코드 한 글자씩 읽고 써서 느리므로 버퍼로 한 줄/블록 단위 처리를 한다. [p.14~15]","source":"2장 [p.14~15]","difficulty":"기초"},
+  {"id":"umxdb63r10ju7","category":"바이트 기반 스트림","question":"ByteArrayInputStream은 바이트 기반 스트림에 속한다.","answer":true,"explanation":"ByteArrayInputStream/ByteArrayOutputStream은 메모리(배열) 기반의 바이트 스트림이다(문자 쪽 대응은 CharArrayReader/CharArrayWriter). [p.20]","source":"2장 [p.20]","difficulty":"기초"},
+  {"id":"umxdb63r2j4ao","category":"버퍼 보조 스트림","question":"BufferedReader는 바이트 스트림에 버퍼를 추가하는 보조 스트림이다.","answer":false,"explanation":"BufferedReader는 문자 스트림에 버퍼를 추가하는 보조 스트림이며, 바이트 스트림용은 BufferedInputStream이다. [p.45~46]","source":"2장 [p.45~46]","difficulty":"표준"},
+  {"id":"umxdb63r3lvqw","category":"기본형 입출력","question":"DataOutputStream은 문자 기반 보조 스트림이다.","answer":false,"explanation":"DataInputStream/DataOutputStream은 기본 자료형에 맞게 데이터를 읽고 쓰는 바이트 보조 스트림이다. [p.21, p.30]","source":"2장 [p.21, p.30]","difficulty":"표준"},
+  {"id":"umxdb63r4gbas","category":"스트림 계층","question":"BufferedOutputStream은 FilterOutputStream의 하위 클래스이다.","answer":true,"explanation":"BufferedOutputStream과 DataOutputStream은 FilterOutputStream의 하위 클래스이다. [p.20]","source":"2장 [p.20]","difficulty":"기초"},
+  {"id":"umxdb63r54ie3","category":"객체 입출력","question":"ObjectOutputStream은 문자 기반 스트림이다.","answer":false,"explanation":"ObjectInputStream/ObjectOutputStream은 객체를 직렬화·역직렬화해 주고받는 바이트 스트림이다. [p.21]","source":"2장 [p.21]","difficulty":"표준"},
+  {"id":"umxdb63r6j8fh","category":"바이트 스트림과 한글","question":"1바이트 단위로 처리하는 바이트 스트림으로 한글을 읽어도 문자가 깨지지 않는다.","answer":false,"explanation":"자바의 char형은 2바이트이므로 1바이트씩 읽는 바이트 스트림으로 한글을 읽으면 깨질 수 있다. [p.9, p.13]","source":"2장 [p.9, p.13]","difficulty":"기초"},
+  {"id":"umxdb63r7yfb3","category":"기반·보조 스트림","question":"BufferedInputStream은 파일 같은 입출력 대상에 직접 연결되는 기반 스트림이다.","answer":false,"explanation":"BufferedInputStream은 기본 바이트 스트림에 내부 버퍼를 추가하는 보조 스트림으로, 다른 스트림에 연결해야 한다. [p.11, p.26]","source":"2장 [p.11, p.26]","difficulty":"표준"},
+  {"id":"umxdb63r8xo19","category":"Reader.read","question":"Reader.read()가 파일 끝이 아닌 정상 문자를 읽었을 때 반환값은 항상 0~255 범위 안에 있다.","answer":false,"explanation":"Reader.read()는 2바이트(한 문자)를 int의 마지막 2바이트에 담아 0~65535 범위로 반환하며, 0~255는 InputStream.read()의 범위이다. [p.38~39]","source":"2장 [p.38~39]","difficulty":"심화"},
+  {"id":"umxdb63r957jw","category":"인코딩 변환 스트림","question":"InputStreamReader 생성자에 지원하지 않는 인코딩 방식을 지정하면 UnsupportedEncodingException이 발생한다.","answer":true,"explanation":"InputStreamReader와 OutputStreamWriter는 생성자에 인코딩 문자열을 지정할 수 있으며, 지원하지 않는 인코딩이면 UnsupportedEncodingException을 발생시킨다. [p.41~42]","source":"2장 [p.37, p.41]","difficulty":"표준"},
+  {"id":"umxdb63raf809","category":"문자 기반 스트림","question":"PipedWriter는 바이트 기반 스트림에 속한다.","answer":false,"explanation":"프로세스(파이프) 기반 스트림은 양쪽에 다 있으며, PipedWriter는 문자 기반이고 바이트 기반은 PipedOutputStream이다. [p.36, p.48]","source":"2장 [p.36, p.48]","difficulty":"표준"},
+  {"id":"umxdb63rblhn7","category":"read 반환 타입","question":"Reader.read()의 반환 타입은 InputStream.read()와 같은 int이다.","answer":true,"explanation":"두 메소드 모두 int를 반환하며, InputStream.read()는 0~255, Reader.read()는 0~65535 값을 담고 EOF면 -1을 반환한다. [p.22~23, p.38~39]","source":"2장 [p.22~23, p.38~39]","difficulty":"표준"},
+];
