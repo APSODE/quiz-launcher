@@ -1,0 +1,21 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"7장","title":"7장 프로그램 구현 개선 OX 16문제","topic":"프로그램 구현 개선","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb5g1jpcvr","category":"UDP 데이터 경계","question":"UDP에서는 송신 측 send() 한 번의 데이터 단위와 수신 측 receive() 한 번의 데이터 단위가 일치한다.","answer":true,"explanation":"UDP는 데이터그램 방식이라 송·수신 응용프로그램의 데이터 단위가 일치해 데이터 경계가 자동으로 유지된다. [p.25~27]","difficulty":"표준","source":"7장 [p.25~27]"},
+  {"id":"umxdb5g1kp8xd","category":"TCP 데이터 경계","question":"TCP에서는 응용프로그램의 전송 단위와 TCP의 전달 단위가 일치한다.","answer":false,"explanation":"TCP는 응용프로그램 전송 단위와 TCP 전달 단위가 불일치하여 데이터 경계가 유지되지 않는다. [p.5~7]","difficulty":"표준","source":"7장 [p.5~7]"},
+  {"id":"umxdb5g1lvn2y","category":"데이터 길이 정보 방식","question":"데이터 길이 정보를 이용한 경계 구분 방식에서 수신자는 먼저 헤더로 데이터 길이를 파악한 뒤 그 길이만큼 데이터를 수신한다.","answer":true,"explanation":"수신자는 고정 길이 헤더로 길이를 알아낸 다음 해당 길이만큼 데이터를 수신한다(2차례 수신). [p.12]","difficulty":"기초","source":"7장 [p.12]"},
+  {"id":"umxdb5g1mh95h","category":"TLV 포맷","question":"TLV 포맷에서 Type 필드는 Value 필드의 바이트 단위 길이를 나타낸다.","answer":false,"explanation":"Type은 값 필드의 데이터 종류(자료형)를 나타내고, Value의 바이트 단위 길이는 Length 필드가 나타낸다. [p.14~15]","difficulty":"표준","source":"7장 [p.14~15]"},
+  {"id":"umxdb5g1ny7w0","category":"강제적인 종료","question":"소켓에서 close()를 호출한 뒤에도 출력 스트림의 write()는 계속 호출할 수 있다.","answer":false,"explanation":"close()를 호출하면 입·출력 스트림이 모두 즉시 종료되어 read()와 write()를 모두 호출할 수 없다. [p.32]","difficulty":"표준","source":"7장 [p.32]"},
+  {"id":"umxdb5g1o2c66","category":"강제적인 종료","question":"close()를 이용한 강제적인 종료는 소켓 자원을 즉시 운영체제에 반환한다.","answer":true,"explanation":"강제적인 종료는 입·출력 스트림을 모두 닫고 TCP 연결 종료 및 자원을 즉시 반환한다. [p.31~32]","difficulty":"기초","source":"7장 [p.31~32]"},
+  {"id":"umxdb5g1pdzmu","category":"shutdownInput","question":"shutdownInput()을 호출한 뒤 read()를 호출하면 SocketException 예외가 발생한다.","answer":false,"explanation":"shutdownInput()은 입력 스트림만 닫으며, 이후 read()를 호출하면 예외가 아니라 NULL(EOF)을 반환한다. [p.38]","difficulty":"심화","source":"7장 [p.38]"},
+  {"id":"umxdb5g1qql4y","category":"shutdownOutput","question":"shutdownOutput()으로 출력 스트림만 닫은 뒤에도 입력 스트림으로 상대방이 보낸 잔여 데이터를 수신할 수 있다.","answer":true,"explanation":"일반적인 종료는 스트림을 선택적으로 닫으므로 shutdownOutput() 후에도 잔여 데이터 수신이 가능하다(close()와의 차이). [p.38~40]","difficulty":"심화","source":"7장 [p.38~40]"},
+  {"id":"umxdb5g1romiq","category":"shutdownOutput","question":"shutdownOutput()을 호출한 뒤에도 write()로 추가 데이터를 송신할 수 있다.","answer":false,"explanation":"shutdownOutput()은 출력 스트림만 닫아 추가 송신을 막는다(응용 버퍼 → 송신 버퍼 전달 차단). [p.38]","difficulty":"기초","source":"7장 [p.38]"},
+  {"id":"umxdb5g1s9vv5","category":"비정상 종료","question":"상대방 소켓이 예기치 않게 닫히는 비정상 종료가 일어나면 응용 계층의 read()는 -1(EOF)을 반환한다.","answer":false,"explanation":"read()가 -1(EOF)을 반환하는 것은 정상 종료(FIN 수신)일 때이고, 비정상 종료(RST 수신) 시에는 SocketException 예외가 발생한다. [p.42~43]","difficulty":"심화","source":"7장 [p.42~43]"},
+  {"id":"umxdb5g1tpb96","category":"직렬화 필요성","question":"자바 입·출력 스트림은 바이트 단위의 직렬 구조 데이터만 지원한다.","answer":true,"explanation":"객체는 병렬 구조이고 자바 입·출력 스트림은 바이트 단위 직렬 구조만 지원하므로 직렬화가 필요하다. [p.51~53]","difficulty":"기초","source":"7장 [p.51~53]"},
+  {"id":"umxdb5g1u5z53","category":"직렬화 필요성","question":"객체를 네트워크로 전송할 때는 직렬화가 필요하지만 파일에 저장할 때는 직렬화가 필요 없다.","answer":false,"explanation":"객체를 파일에 저장하거나 네트워크로 전송하려면 모두 직렬 구조로 바꾸는 직렬화가 필요하다. [p.51~53]","difficulty":"표준","source":"7장 [p.51~53]"},
+  {"id":"umxdb5g1vti1r","category":"자바 직렬화 절차","question":"자바 직렬화는 클래스 구현 → 직렬화·전송 → 수신·역직렬화의 3단계로 수행한다.","answer":true,"explanation":"자바 직렬화는 Serializable 클래스 구현, ObjectOutputStream으로 직렬화·전송, ObjectInputStream으로 수신·역직렬화의 3단계로 이루어진다. [p.55]","difficulty":"기초","source":"7장 [p.55]"},
+  {"id":"umxdb5g1wbcjc","category":"자바 직렬화 단점","question":"자바 직렬화는 역직렬화할 때 타입 체크가 엄격하다.","answer":true,"explanation":"자바 직렬화는 역직렬화 시 타입 체크가 엄격하고 처리 시간이 오래 걸린다. [p.62]","difficulty":"기초","source":"7장 [p.62]"},
+  {"id":"umxdb5g1xsufn","category":"패킷 직렬화","question":"패킷 직렬화에서 4비트 Type과 4비트 Code는 직렬화할 때 1바이트로 합쳐서 변환한다.","answer":true,"explanation":"4비트 크기의 Type과 Code는 byte 자료형으로 다루며, 직렬화 시 1바이트로 합쳐서 변환한다. [p.71, p.73, p.75]","difficulty":"기초","source":"7장 [p.71, p.73, p.75]"},
+  {"id":"umxdb5g1yi855","category":"패킷 직렬화","question":"패킷 직렬화에서 Type과 Code를 1바이트로 합칠 때 Type은 하위 4비트, Code는 상위 4비트에 놓인다.","answer":false,"explanation":"Type이 상위 4비트, Code가 하위 4비트에 놓인다. [p.71, p.73]","difficulty":"표준","source":"7장 [p.71, p.73]"},
+];

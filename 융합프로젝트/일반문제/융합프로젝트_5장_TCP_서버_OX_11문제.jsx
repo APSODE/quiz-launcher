@@ -1,0 +1,16 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"5장","title":"5장 TCP 서버 OX 11문제","topic":"TCP 서버","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb59vb2s7r","category":"accept()","question":"서버의 accept() 메소드는 클라이언트의 연결 요청이 들어올 때까지 대기한다.","answer":true,"explanation":"accept()는 클라이언트 접속 요청을 대기하다가 연결 요청이 들어오면 수락하고 새로운 Socket 객체를 반환한다. [p.8, p.17]","source":"5장 [p.8, p.17]","difficulty":"기초"},
+  {"id":"umxdb59vc94s5","category":"자바 TCP 서버 절차","question":"자바 TCP 서버 작성 절차의 첫 단계는 accept() 호출이다.","answer":false,"explanation":"자바 TCP 서버는 서버소켓 객체 생성(ServerSocket())이 첫 단계이고, accept()는 그다음 단계이다. [p.4]","source":"5장 [p.4]","difficulty":"기초"},
+  {"id":"umxdb59vdvtzt","category":"C/C++ TCP 서버 절차","question":"C/C++ TCP 서버 작성 절차에서 recv()는 send()보다 먼저 호출된다.","answer":true,"explanation":"C/C++ 절차는 accept() → recv() → 요청 처리 → send() → close() 순서이다. [p.3]","source":"5장 [p.3]","difficulty":"기초"},
+  {"id":"umxdb59veuuhm","category":"InetAddress","question":"java.net 패키지의 InetAddress 클래스는 DNS 변환 메소드를 제공한다.","answer":true,"explanation":"InetAddress는 IP 주소를 저장·관리하고 DNS 변환 메소드를 제공한다(포트 번호는 관리하지 않는다). [p.5~6]","source":"5장 [p.5~6]","difficulty":"기초"},
+  {"id":"umxdb59vfx4jq","category":"자바 TCP 서버 절차","question":"자바 TCP 서버에서 클라이언트와의 데이터 송·수신은 개설한 입·출력 스트림의 read/write로 수행한다.","answer":true,"explanation":"자바 TCP 서버 절차에서 입·출력 스트림을 개설한 뒤 read/write로 데이터를 송·수신한다. [p.4]","source":"5장 [p.4]","difficulty":"기초"},
+  {"id":"umxdb59vg7nt6","category":"queueLimit","question":"Accept Queue의 대기 규모를 지정하는 queueLimit은 ServerSocket 생성자뿐 아니라 bind()에서도 지정할 수 있다.","answer":true,"explanation":"queueLimit은 ServerSocket 생성자 또는 bind()에서 Accept Queue의 대기 규모(최대 클라이언트 수)를 지정하는 파라미터이다. [p.7~8, p.23]","source":"5장 [p.7~8, p.23]","difficulty":"기초"},
+  {"id":"umxdb59vh01up","category":"서버 소켓 지역 IP","question":"bind()에 특정 IP 주소를 지정해 만든 서버 소켓의 소켓 구조체 지역 IP 주소는 0.0.0.0으로 설정된다.","answer":false,"explanation":"0.0.0.0은 IP 주소를 제공하지 않았을 때의 값이고, 특정 IP 주소를 제공하면 지역 IP는 지정한 그 IP 주소가 된다. [p.14~15]","source":"5장 [p.14~15]","difficulty":"표준"},
+  {"id":"umxdb59vitkte","category":"SYN Queue · Accept Queue","question":"클라이언트의 SYN을 받았지만 3-way handshake가 아직 진행 중인 연결 요청은 Accept Queue에서 대기한다.","answer":false,"explanation":"handshake가 완료되지 않은 요청은 SYN Queue에서 대기하고, Accept Queue에는 handshake가 완료된 뒤 아직 accept()되지 않은 연결이 대기한다. [p.22, p.28]","source":"5장 [p.22, p.28]","difficulty":"표준"},
+  {"id":"umxdb59vjiioi","category":"반복 서버","question":"반복(Iterative) 서버는 한 클라이언트와 통신하는 동안 다른 클라이언트의 요청도 동시에 서비스한다.","answer":false,"explanation":"반복 서버는 클라이언트 요청을 순서대로 한 번에 하나씩 서비스하며, 여러 요청을 동시에 서비스하는 것은 동시(Concurrent) 서버이다. [p.37, p.39]","source":"5장 [p.37, p.39]","difficulty":"표준"},
+  {"id":"umxdb59vknc5o","category":"큐 관리 주체","question":"TCP 연결 대기에 쓰이는 SYN Queue와 Accept Queue는 서버 애플리케이션 프로그램이 직접 관리하는 큐이다.","answer":false,"explanation":"SYN Queue와 Accept Queue는 운영체제가 관리하며, 서버 프로그램이 직접 관리하는 것은 예매 대기열 같은 애플리케이션 수준 대기열이다. [p.22, p.28]","source":"5장 [p.22, p.28]","difficulty":"표준"},
+  {"id":"umxdb59vlbvh7","category":"통신 소켓 구분","question":"서버는 통신 소켓의 지역 IP 주소와 지역 포트 번호만으로 여러 클라이언트와의 통신 소켓을 서로 구분할 수 있다.","answer":false,"explanation":"통신 소켓의 지역 포트 번호는 대기 소켓과 같아 지역 정보만으로는 구분되지 않으므로, 서버는 원격(클라이언트) IP 주소와 원격 포트 번호까지 4가지 정보로 구분한다. [p.25~27]","source":"5장 [p.25~27]","difficulty":"심화"},
+];

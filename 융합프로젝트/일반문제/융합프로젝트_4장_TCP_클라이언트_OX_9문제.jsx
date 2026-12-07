@@ -1,0 +1,14 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"융합프로젝트","exam":"기말고사","unit":"4장","title":"4장 TCP 클라이언트 OX 9문제","topic":"TCP 클라이언트","scopeRev":1,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb56s7hmcq","category":"java.net 예외","question":"UnknownHostException은 SocketException의 하위 클래스이다.","answer":false,"explanation":"UnknownHostException은 SocketException과 나란히 java.io.IOException의 하위 클래스이며, SocketException의 하위 클래스는 BindException·ConnectException·NoRouteToHostException·PortUnreachableException이다 [p.4]","source":"4장 [p.4]","difficulty":"심화"},
+  {"id":"umxdb56s8tel1","category":"C/C++ 소켓 절차","question":"C/C++ TCP 클라이언트 절차에도 서버와 마찬가지로 accept() 호출이 포함된다.","answer":false,"explanation":"accept()는 서버 절차(socket() → bind() → listen() → accept())에 속하며, 클라이언트는 socket() → connect() 후 send()/recv()와 close()로 진행한다 [p.9~10]","source":"4장 [p.9~10]","difficulty":"표준"},
+  {"id":"umxdb56s9peue","category":"지역·원격 주소","question":"지역(Local) IP 주소는 서버 쪽 컴퓨터의 IP 주소만을 가리킨다.","answer":false,"explanation":"지역 IP 주소·포트 번호는 서버와 클라이언트를 구분하지 않고 통신 당사자 자신(현재 컴퓨터)의 IP 주소와 포트 번호를 뜻한다 [p.15]","source":"4장 [p.15]","difficulty":"심화"},
+  {"id":"umxdb56sac6sm","category":"입·출력 스트림","question":"Socket 객체에서 개설한 입·출력 스트림은 응용프로그램 버퍼와 소켓의 수신·송신 버퍼를 연결하는 역할을 한다.","answer":true,"explanation":"getInputStream()·getOutputStream()으로 개설한 스트림이 응용프로그램 버퍼와 소켓의 수신·송신 버퍼를 연결해야 서버와 통신할 수 있다 [p.31~32]","source":"4장 [p.31~32]","difficulty":"표준"},
+  {"id":"umxdb56sbyoso","category":"데이터 송·수신 과정","question":"원격에서 TCP로 수신한 데이터는 응용프로그램이 read()를 호출하기 전까지 소켓 수신 버퍼에 저장되어 있다.","answer":true,"explanation":"TCP 원격 수신 단계에서 데이터가 수신 버퍼에 저장되고, read()를 호출하면 그때 수신 버퍼에서 응용프로그램 버퍼로 복사된다 [p.36]","source":"4장 [p.36]","difficulty":"표준"},
+  {"id":"umxdb56sc3eja","category":"데이터 송·수신 과정","question":"write()를 호출하면 응용프로그램 버퍼의 데이터가 원격 컴퓨터의 수신 버퍼로 곧바로 복사된다.","answer":false,"explanation":"write()는 응용프로그램 버퍼의 데이터를 자기 소켓의 송신 버퍼로 복사한 뒤 리턴하며, 원격 송신과 원격 수신 버퍼 저장은 그 뒤 TCP가 처리한다 [p.36]","source":"4장 [p.36]","difficulty":"심화"},
+  {"id":"umxdb56sdbguf","category":"TCP·UDP 비교","question":"자바에서 UDP 서버 소켓은 TCP 서버 소켓과 같은 클래스로 구현한다.","answer":false,"explanation":"TCP 서버 소켓은 ServerSocket으로 구현하지만, UDP는 클라이언트와 서버 소켓 모두 DatagramSocket으로 구현한다 [p.5~6]","source":"4장 [p.5~6]","difficulty":"표준"},
+  {"id":"umxdb56se1hju","category":"TCP 클라이언트 작성 절차","question":"자바 TCP 클라이언트 작성 절차에서 데이터 송·수신(write(), read())은 입·출력 스트림 개설 다음 단계이다.","answer":true,"explanation":"절차는 소켓 객체 생성 → 입·출력 스트림 개설 → 데이터 송·수신 → 소켓 종료의 4단계이다 [p.18]","source":"4장 [p.18]","difficulty":"기초"},
+  {"id":"umxdb56sft66u","category":"SocketAddress","question":"InetSocketAddress 생성자로 만든 객체는 SocketAddress가 필요한 곳에 전달하여 사용할 수 있다.","answer":true,"explanation":"SocketAddress는 추상 클래스이므로 서브 클래스인 InetSocketAddress 생성자로 객체를 만든 뒤 SocketAddress로 전달해 사용한다 [p.21]","source":"4장 [p.21]","difficulty":"표준"},
+];
