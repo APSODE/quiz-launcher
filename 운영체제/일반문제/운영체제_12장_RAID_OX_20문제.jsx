@@ -1,0 +1,25 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"운영체제","exam":"기말고사","unit":"12장","title":"12장 RAID OX 20문제","topic":"RAID","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb736hh2eg","category":"RAID 개념","question":"RAID는 여러 개의 물리적 디스크를 하나의 논리적 디스크 배열로 묶는 기술이다.","answer":true,"explanation":"RAID는 여러 물리적 디스크를 하나의 논리적 디스크 배열로 묶어 성능 향상·데이터 보호·가용성을 제공한다. [p.4~5]","source":"12장 [p.4~5]","difficulty":"기초"},
+  {"id":"umxdb736im66h","category":"RAID 장단점","question":"RAID의 단점에는 장애 복구 시 성능 저하와 복구 시간 증가가 포함된다.","answer":true,"explanation":"RAID의 단점은 비용 증가, 설정·유지보수 복잡성, 장애 복구 시 성능 저하 및 복구 시간 증가이다. [p.24]","source":"12장 [p.24]","difficulty":"기초"},
+  {"id":"umxdb736jc1wf","category":"RAID 장단점","question":"RAID의 장점 중 성능 개선은 미러링 기법에서 나온다.","answer":false,"explanation":"성능 개선은 스트라이핑에서 나오고, 미러링·패리티는 데이터 보호를 담당한다. [p.24]","source":"12장 [p.24]","difficulty":"표준"},
+  {"id":"umxdb736k4ihp","category":"RAID 0","question":"RAID 0은 최소 2개의 디스크가 필요하다.","answer":true,"explanation":"RAID 0은 최소 2개 디스크로 구성하며 총 용량을 100% 활용한다. [p.7, p.26]","source":"12장 [p.7, p.26]","difficulty":"기초"},
+  {"id":"umxdb736ls0l9","category":"RAID 0","question":"RAID 0은 디스크 1개가 고장 나도 나머지 디스크로 전체 데이터를 복구할 수 있다.","answer":false,"explanation":"RAID 0은 패리티나 미러링이 없어 고장 허용성이 0개이므로 디스크 1개만 고장 나도 전체 데이터가 손실된다. [p.6~7, p.17]","source":"12장 [p.6~7, p.17]","difficulty":"기초"},
+  {"id":"umxdb736m8och","category":"RAID 1","question":"RAID 1은 읽기 속도와 쓰기 속도가 모두 N배 향상된다.","answer":false,"explanation":"RAID 1은 읽기 속도는 최대 N배 향상되지만 모든 디스크에 같은 데이터를 기록해야 하므로 쓰기 속도 이득은 없다(1배). [p.9, p.17]","source":"12장 [p.9, p.17]","difficulty":"표준"},
+  {"id":"umxdb736nun3i","category":"RAID 1","question":"RAID 1의 사용 가능 용량은 디스크 개수 N과 관계없이 단일 디스크 크기 S이다.","answer":true,"explanation":"RAID 1은 모든 디스크에 같은 데이터를 복제하므로 사용 가능 용량은 S(효율 1/N)이고 나머지는 복제본이다. [p.9, p.17, p.26]","source":"12장 [p.9, p.17, p.26]","difficulty":"표준"},
+  {"id":"umxdb736orgif","category":"RAID 2","question":"RAID 2는 바이트 단위로 데이터를 스트라이핑한다.","answer":false,"explanation":"RAID 2는 비트 단위로 스트라이핑하고 해밍 코드를 쓰며, 바이트 단위 스트라이핑은 RAID 3이다. [p.10~11]","source":"12장 [p.10~11]","difficulty":"표준"},
+  {"id":"umxdb736pb678","category":"RAID 2","question":"RAID 2는 오류 정정 부호 계산에 시간이 많이 소요되어 현재는 사용하지 않는다.","answer":true,"explanation":"RAID 2는 패리티(해밍 코드) 계산 시간이 많이 소요되어 현재는 사용하지 않는다. [p.10]","source":"12장 [p.10]","difficulty":"기초"},
+  {"id":"umxdb736qry64","category":"RAID 3·4","question":"RAID 3과 RAID 4는 모두 패리티를 1개의 전용 패리티 디스크에 저장한다.","answer":true,"explanation":"RAID 3(바이트 단위)과 RAID 4(블록 단위)는 스트라이핑 단위만 다르고 둘 다 전용 패리티 디스크 1개를 쓴다. [p.11~12]","source":"12장 [p.11~12]","difficulty":"표준"},
+  {"id":"umxdb736rbp33","category":"RAID 4","question":"RAID 4는 패리티 정보를 배열 내 모든 디스크에 분산 저장한다.","answer":false,"explanation":"RAID 4는 1개의 전용 패리티 디스크에 패리티를 저장하며, 모든 디스크에 분산 저장하는 것은 RAID 5이다. [p.12, p.14]","source":"12장 [p.12, p.14]","difficulty":"표준"},
+  {"id":"umxdb736sobyc","category":"RAID 5","question":"RAID 5는 디스크 2개가 동시에 고장 나도 데이터를 복구할 수 있다.","answer":false,"explanation":"RAID 5의 고장 허용성은 1개이며, 디스크 2개 동시 고장 복구는 RAID 6의 특징이다. [p.13~16]","source":"12장 [p.13~16]","difficulty":"표준"},
+  {"id":"umxdb736t4j7h","category":"RAID 5","question":"RAID 5는 쓰기 시 패리티 계산 때문에 쓰기 성능 이득이 없거나 오히려 저하된다.","answer":true,"explanation":"RAID 5는 읽기 속도는 N−1배 향상되지만 쓰기 시 패리티 계산으로 성능 이득이 없거나 저하된다. [p.13~14, p.17]","source":"12장 [p.13~14, p.17]","difficulty":"표준"},
+  {"id":"umxdb736ulj7k","category":"RAID 5","question":"RAID 5에서 디스크 N개를 쓰면 읽기 속도는 N배 향상된다.","answer":false,"explanation":"RAID 5는 1개 디스크 분량이 패리티에 쓰이므로 읽기 속도는 N−1배 향상된다. [p.13~14, p.17]","source":"12장 [p.13~14, p.17]","difficulty":"심화"},
+  {"id":"umxdb736v3t4x","category":"RAID 6","question":"RAID 6은 최소 4개의 디스크가 필요하다.","answer":true,"explanation":"RAID 6은 이중 분산 패리티를 쓰므로 최소 4개 디스크가 필요하다. [p.15~16, p.27]","source":"12장 [p.15~16, p.27]","difficulty":"기초"},
+  {"id":"umxdb736w8ag0","category":"RAID 5·6","question":"RAID 6은 RAID 5보다 쓰기 성능 저하가 작다.","answer":false,"explanation":"RAID 6은 이중 패리티를 계산해야 하므로 RAID 5보다 쓰기 성능이 더 저하된다. [p.15~17]","source":"12장 [p.15~17]","difficulty":"심화"},
+  {"id":"umxdb736xr1wa","category":"중첩 RAID","question":"RAID 0+1은 먼저 RAID 1로 미러링한 디스크 쌍들을 상위의 RAID 0으로 스트라이핑한 구성이다.","answer":false,"explanation":"설명은 RAID 1+0(RAID 10)이며, RAID 0+1은 먼저 RAID 0으로 스트라이핑한 그룹들을 상위 RAID 1로 미러링한다. [p.19~20]","source":"12장 [p.19~20]","difficulty":"심화"},
+  {"id":"umxdb736y8125","category":"RAID 10","question":"RAID 10의 사용 가능 용량은 (N/2)×S이다.","answer":true,"explanation":"RAID 10은 미러링한 쌍들을 스트라이핑하므로 전체 디스크의 절반인 (N/2)×S만 사용할 수 있다. [p.20, p.27]","source":"12장 [p.20, p.27]","difficulty":"표준"},
+  {"id":"umxdb736z53ns","category":"RAID 60","question":"RAID 60은 각 RAID 6 세트당 디스크 2개씩 고장을 허용한다.","answer":true,"explanation":"RAID 60은 복수의 RAID 6 세트를 RAID 0으로 묶은 구성으로 각 RAID 6 세트당 2개씩 디스크 고장을 허용한다. [p.23, p.28]","source":"12장 [p.23, p.28]","difficulty":"표준"},
+  {"id":"umxdb7370aeev","category":"RAID 60","question":"RAID 60의 사용 가능 용량은 RAID 6과 같은 (N−2)×S이다.","answer":false,"explanation":"RAID 60은 RAID 6 그룹마다 2개 분량의 패리티가 있어 사용 가능 용량은 (N−2G)×S(G는 RAID 6 그룹 수)이다. [p.23, p.28]","source":"12장 [p.23, p.28]","difficulty":"심화"},
+];

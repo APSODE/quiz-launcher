@@ -1,0 +1,25 @@
+// 업로드: 이건보(apsode) · 2026-12-07
+const META = {"group":"운영체제","exam":"기말고사","unit":"8장","title":"8장 가상 메모리 OX 20문제","topic":"가상 메모리","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxdb7fixjsqq","category":"가상 메모리 필요성","question":"프로세스 주소 공간 범위가 물리 메모리 크기를 초과하면 그 내용을 디스크에 저장할 필요가 생긴다.","answer":true,"explanation":"주소 공간이 물리 메모리보다 크면 넘치는 내용을 디스크에 두어야 하며, 이것이 가상 메모리가 필요한 이유다. [p.4]","difficulty":"기초","source":"8장 [p.4]"},
+  {"id":"umxdb7fiyeiks","category":"가상 메모리 장점","question":"코드 공유는 가상 메모리의 장점에 해당한다.","answer":true,"explanation":"가상 메모리의 장점은 효율적 메모리 사용, 프로세스 간 독립성, 보안, 다중 작업 지원, 코드 공유다. [p.11]","difficulty":"기초","source":"8장 [p.11]"},
+  {"id":"umxdb7fizb5zz","category":"페이지 교체 알고리즘","question":"Optimal 페이지 교체 알고리즘은 과거에 가장 오랫동안 사용되지 않은 페이지를 교체하는 방식이다.","answer":false,"explanation":"과거 접근 기록을 기반으로 가장 오랫동안 사용되지 않은 페이지를 교체하는 것은 LRU이며, Optimal은 앞으로 가장 오랫동안 사용되지 않을 페이지를 교체한다. [p.10]","difficulty":"표준","source":"8장 [p.10]"},
+  {"id":"umxdb7fj03oew","category":"프레임 할당","question":"프로세스에 프레임을 너무 많이 할당하면 메모리 낭비가 발생한다.","answer":true,"explanation":"프레임을 너무 적게 주면 페이지 부재가 잦고, 너무 많이 주면 메모리가 낭비된다. [p.14]","difficulty":"기초","source":"8장 [p.14]"},
+  {"id":"umxdb7fj167gi","category":"지역성 예시","question":"자주 호출되는 함수는 공간적 지역성의 대표적인 예이다.","answer":false,"explanation":"자주 호출되는 함수는 반복문 변수와 함께 시간적 지역성의 예이다. [p.20]","difficulty":"표준","source":"8장 [p.20]"},
+  {"id":"umxdb7fj29qjg","category":"지역성 예시","question":"코드의 순차적 실행은 공간적 지역성의 예이다.","answer":true,"explanation":"공간적 지역성의 예는 배열의 연속된 요소 접근과 코드의 순차적 실행이다. [p.21]","difficulty":"표준","source":"8장 [p.21]"},
+  {"id":"umxdb7fj3jcxr","category":"TLB","question":"TLB는 지역성 특성을 이용해 데이터 접근 시 발생하는 메모리 접근 횟수를 줄인다.","answer":true,"explanation":"TLB는 CPU 캐시처럼 동작하며 지역성 특성으로 메모리 접근 횟수를 줄여 성능을 높인다. [p.41]","difficulty":"표준","source":"8장 [p.41]"},
+  {"id":"umxdb7fj4ux6n","category":"TLB가 없을 때","question":"TLB가 없는 시스템에서 데이터 하나에 접근할 때 메모리 접근은 1회만 발생한다.","answer":false,"explanation":"TLB가 없으면 ① 매핑 테이블 접근, ② 물리 주소 접근으로 메모리 접근이 2회 발생한다. [p.40]","difficulty":"표준","source":"8장 [p.40]"},
+  {"id":"umxdb7fj5insx","category":"페이징 vs 세그멘테이션","question":"페이징 기법의 주된 목적은 프로그램의 논리적 구조를 반영하는 것이다.","answer":false,"explanation":"페이징의 목적은 메모리 관리 효율성과 단순성이며, 논리적 구조 반영은 세그멘테이션의 목적이다. [p.38]","difficulty":"표준","source":"8장 [p.38]"},
+  {"id":"umxdb7fj6z0hb","category":"매핑 테이블 내용","question":"페이징의 페이지 테이블에는 각 페이지의 크기(Limit) 정보가 저장된다.","answer":false,"explanation":"페이지 테이블은 프레임 번호를 저장하고, 시작 주소(Base Address)와 크기(Limit)를 저장하는 것은 세그먼트 테이블이다. [p.28, 34~35, 38]","difficulty":"표준","source":"8장 [p.38]"},
+  {"id":"umxdb7fj7sv9n","category":"다단계 페이지 테이블","question":"32비트 선형 주소의 2단계 페이지 테이블 구조에서 Page Table 필드는 9비트이다.","answer":false,"explanation":"2단계 구조는 10비트(Page Directory) + 10비트(Page Table) + 12비트(Offset)이며, 9비트 필드는 3단계 구조의 Page Directory·Page Table이다. [p.32]","difficulty":"심화","source":"8장 [p.32]"},
+  {"id":"umxdb7fj8n1ay","category":"스레싱","question":"멀티 프로그래밍 정도를 높이기 시작한 초기 구간에서는 CPU 이용률이 상승한다.","answer":true,"explanation":"멀티 프로그래밍 정도가 증가하면 CPU 이용률이 상승하다가, 페이지 폴트가 급증하면 급락하며 스레싱 구간에 들어간다. [p.13]","difficulty":"표준","source":"8장 [p.13]"},
+  {"id":"umxdb7fj988qy","category":"균등 할당","question":"균등 할당은 프로세스의 크기에 따라 프로세스마다 다른 수의 프레임을 할당한다.","answer":false,"explanation":"균등 할당은 프로세스 크기와 상관없이 모든 프로세스에 같은 수의 프레임을 주며, 크기에 비례해 주는 것은 비례 할당이다. [p.14]","difficulty":"표준","source":"8장 [p.14]"},
+  {"id":"umxdb7fjae7lk","category":"페이징 주소 변환","question":"페이지 크기가 10 bytes이고 페이지 테이블에서 페이지 3이 프레임 5에 매핑되어 있을 때, 가상 주소 36은 물리 주소 56으로 변환된다.","answer":true,"explanation":"36 = <페이지 3, 오프셋 6>이고 프레임 5로 바꾸면 5 × 10 + 6 = 56이다. [p.29]","difficulty":"표준","source":"8장 [p.29]"},
+  {"id":"umxdb7fjblnyn","category":"세그멘테이션 주소 변환","question":"세그먼트 테이블에서 Seg 1의 Base Address = 200, Limit = 40일 때, 가상 주소 <1, 45>는 물리 주소 245로 변환된다.","answer":false,"explanation":"Offset 45가 Limit 40을 초과하므로 Base + Offset으로 계산하지 않고 주소 오류(Trap)가 발생한다. [p.36]","difficulty":"심화","source":"8장 [p.36]"},
+  {"id":"umxdb7fjc7smm","category":"작업 집합 계산","question":"페이지 참조열 `1 2 3 4 1 2 5 1 2 3`에서 작업 집합 윈도우 Δ = 5일 때, 10번째 참조 시점의 작업 집합은 {1, 2, 3, 5}이다.","answer":true,"explanation":"직전 5개 참조 `2 5 1 2 3`의 중복 없는 집합은 {1, 2, 3, 5}이다. [p.15]","difficulty":"표준","source":"8장 [p.15]"},
+  {"id":"umxdb7fjdi5fd","category":"페이지 교체 알고리즘","question":"페이지 교체 알고리즘은 가상 메모리가 물리 메모리보다 클 때 스와핑할 페이지를 결정한다.","answer":true,"explanation":"물리 메모리보다 가상 메모리가 클 때 어떤 페이지를 스와핑할지 정하는 것이 페이지 교체 알고리즘이다. [p.10]","difficulty":"기초","source":"8장 [p.10]"},
+  {"id":"umxdb7fje86ty","category":"스레싱 방지","question":"스왑 공간 효율성 개선은 스레싱 방지 방법에 해당한다.","answer":true,"explanation":"스레싱 방지 방법은 작업 세트 크기(Working Set Size) 조절과 스왑 공간 효율성 개선이다. [p.13]","difficulty":"기초","source":"8장 [p.13]"},
+  {"id":"umxdb7fjfd7jv","category":"세그멘테이션 주소","question":"세그멘테이션의 가상 주소는 <Segment #, Limit> 형태로 구성된다.","answer":false,"explanation":"세그멘테이션의 가상 주소는 <Segment #, Offset>이며, Limit은 세그먼트 테이블에 저장된 크기 정보다. [p.34]","difficulty":"표준","source":"8장 [p.34]"},
+  {"id":"umxdb7fjg0ads","category":"TLB 동작 순서","question":"TLB를 사용하는 시스템의 주소 변환에서는 페이지 테이블 접근이 TLB 검색보다 먼저 수행된다.","answer":false,"explanation":"TLB 동작 순서는 ① TLB 검색 → ② (miss 시) 페이지 테이블 접근 → ③ 물리 주소 접근이다. [p.41]","difficulty":"표준","source":"8장 [p.41]"},
+];
