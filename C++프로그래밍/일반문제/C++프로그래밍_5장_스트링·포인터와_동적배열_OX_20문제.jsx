@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"5장","title":"5장 스트링·포인터와 동적배열 OX 20문제","topic":"스트링·포인터와 동적배열","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"5장","title":"5장 스트링·포인터와 동적배열 OX 19문제","topic":"스트링·포인터와 동적배열","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42n7744ml5","category":"C-스트링","question":"char s[10];으로 선언한 C-스트링은 널 문자를 제외하고 최대 9개의 문자를 저장할 수 있다.","answer":true,"explanation":"C-스트링은 문자열 끝을 표시하는 널 문자('\\0')가 1바이트를 차지하므로 배열 크기보다 1 적은 개수만큼 문자를 저장할 수 있다. [스트링 p.4]","source":"5장 스트링 p.4","difficulty":"기초"},
@@ -18,8 +18,7 @@ const QUESTIONS = [
   {"id":"umx42n77hr7fn","category":"포인터","question":"배열 int a[10];과 포인터 int *p;가 있을 때 a = p;로 배열의 주소를 변경할 수 있다.","answer":false,"explanation":"배열 변수 a는 첫 번째 요소를 가리키는 포인터 상수(int const *)이므로 p = a는 가능하지만 a = p는 불가능하다. [포인터 p.22~23]","source":"5장 포인터 p.22~23","difficulty":"표준"},
   {"id":"umx42n77i6ig2","category":"포인터","question":"함수의 반환 타입으로 정적 배열은 허용되지 않지만 포인터를 이용해 동적 배열을 반환할 수 있다.","answer":true,"explanation":"함수는 int[] 같은 정적 배열 타입을 반환할 수 없으나 int* 같은 포인터 타입으로 동적 배열의 시작 주소를 반환할 수 있다. [포인터 p.24]","source":"5장 포인터 p.24","difficulty":"표준"},
   {"id":"umx42n77j2qe7","category":"포인터","question":"포인터는 주소에 대해 +나 - 연산이 가능하며 음수 인덱스(tmpP[-5])도 동작한다.","answer":true,"explanation":"포인터는 +, -, ++, -- 연산을 지원하며 *(d + i) == d[i] 원리에 따라 음수 인덱스도 동작한다. [포인터 p.32]","source":"5장 포인터 p.32","difficulty":"심화"},
-  {"id":"umx42n77kjcxq","category":"복사와 이동","question":"할당 연산자(operator=)는 클래스 외부의 일반 전역 함수나 프렌드 함수로 오버로딩할 수 있다.","answer":false,"explanation":"할당 연산자(operator=)는 반드시 클래스의 멤버 함수로만 오버로딩해야 한다. [포인터 p.35]","source":"5장 포인터 p.35","difficulty":"심화"},
+  {"id":"umx42n77kjcxq","category":"복사와 이동","question":"할당 연산자(operator=)는 클래스 외부의 일반 전역 함수(비멤버 함수)로 오버로딩할 수 있다.","answer":false,"explanation":"할당 연산자(operator=)는 반드시 클래스의 멤버 함수로만 오버로딩해야 한다. [포인터 p.35]","source":"5장 포인터 p.35","difficulty":"심화"},
   {"id":"umx42n77lbq8y","category":"동적 메모리","question":"기본 소멸자는 동적 메모리를 자동으로 해제하지 않으므로 동적 할당 포인터 멤버가 있으면 직접 해제 코드를 작성해야 한다.","answer":true,"explanation":"동적 메모리를 멤버로 가진 클래스는 메모리 누수를 막기 위해 소멸자에서 직접 delete[] 등을 호출해야 한다. [포인터 p.38]","source":"5장 포인터 p.38","difficulty":"심화"},
-  {"id":"umx42n77mvzcx","category":"동적 메모리","question":"C 언어에서 2차원 동적 배열을 해제할 때는 행 포인터 배열(free(matrix))을 먼저 해제한 뒤 각 행을 해제해야 한다.","answer":false,"explanation":"2차원 동적 배열 해제 시에는 각 행(free(matrix[i]))을 먼저 해제한 뒤 마지막에 행 포인터 배열(free(matrix))을 해제해야 한다. [포인터 p.42]","source":"5장 포인터 p.42","difficulty":"심화"},
   {"id":"umx42n77nxb5w","category":"복사와 이동","question":"C++17 이후 컴파일러는 RVO, NRVO, Mandatory Copy Elision을 통해 임시 객체의 불필요한 복사를 생략한다.","answer":true,"explanation":"C++17 이후 컴파일러는 복사 생략 최적화를 수행하여 임시 객체의 불필요한 복사 비용을 줄인다. [포인터 p.49]","source":"5장 포인터 p.49","difficulty":"심화"},
 ];

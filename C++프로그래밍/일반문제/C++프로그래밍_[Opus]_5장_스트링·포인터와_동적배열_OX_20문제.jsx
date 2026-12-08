@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-11-30
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"5장","title":"[Opus] 5장 스트링·포인터와 동적배열 OX 20문제","topic":"스트링·포인터와 동적배열","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"5장","title":"[Opus] 5장 스트링·포인터와 동적배열 OX 19문제","topic":"스트링·포인터와 동적배열","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx3eb7ood67j","category":"포인터 대입","question":"`int *p1`, `int *p2`가 서로 다른 동적 변수를 가리킬 때 `*p1 = *p2;`를 실행하면 `p1`과 `p2`는 같은 메모리 공간을 가리키게 된다.","answer":false,"explanation":"`*p1 = *p2;`는 `p2`가 가리키는 값을 `p1`이 가리키는 공간에 복사하는 값 복사이며, 같은 공간을 가리키게 하는 것은 주소 복사인 `p1 = p2;`이다. [포인터 p.10~11]","difficulty":"표준","source":"5장 [포인터 p.10~11]"},
@@ -15,7 +15,6 @@ const QUESTIONS = [
   {"id":"umx3eb7oydu8v","category":"동적 배열 반환","question":"함수의 반환 타입으로 정적 배열(`int[]`)은 쓸 수 없지만 `int*`를 반환 타입으로 하여 동적 배열을 반환할 수 있다.","answer":true,"explanation":"정적 배열은 반환 타입으로 허용되지 않으며, 포인터(`int*`)를 이용하면 동적 배열을 반환할 수 있다. [포인터 p.24]","difficulty":"표준","source":"5장 [포인터 p.24]"},
   {"id":"umx3eb7ozya3m","category":"스트링 변환","question":"`stringVar = aCString;`처럼 C-스트링은 `string` 객체로 자동 형 변환되어 대입된다.","answer":true,"explanation":"C-스트링은 `string` 객체로 자동 변환되지만, 반대 방향은 자동 변환되지 않는다. [스트링 p.34]","difficulty":"표준","source":"5장 [스트링 p.34]"},
   {"id":"umx3eb7p068aa","category":"깊은 복사","question":"포인터 멤버 `p`를 가진 클래스의 복사 생성자 안에서 `p = o.p;`로 멤버를 복사하면 깊은 복사가 된다.","answer":false,"explanation":"포인터 주소만 그대로 복사하는 것은 얕은 복사이며, 깊은 복사는 새 메모리를 할당하고 실제 데이터까지 복사해야 한다. [포인터 p.37]","difficulty":"심화","source":"5장 [포인터 p.37]"},
-  {"id":"umx3eb7p1plxu","category":"C 동적 메모리","question":"C 언어에서 2차원 동적 배열을 해제할 때는 행 포인터 배열(`free(matrix)`)을 먼저 해제한 뒤 각 행(`free(matrix[i])`)을 해제한다.","answer":false,"explanation":"각 행(`free(matrix[i])`)을 먼저 해제한 뒤 행 포인터 배열(`free(matrix)`)을 해제해야 한다. [포인터 p.42]","difficulty":"표준","source":"5장 [포인터 p.42]"},
   {"id":"umx3eb7p2ufpm","category":"C-스트링","question":"`char s[10];`으로 선언한 C-스트링에는 최대 10개의 문자를 저장할 수 있다.","answer":false,"explanation":"마지막 널 문자 1바이트를 제외해야 하므로 최대 9개의 문자만 저장할 수 있다. [스트링 p.4]","difficulty":"표준","source":"5장 [스트링 p.4]"},
   {"id":"umx3eb7p3jpyp","category":"C-스트링 비교","question":"`char a[] = \"hi\";`, `char b[] = \"hi\";`일 때 `a == b`는 두 문자열 내용이 같으므로 참이다.","answer":false,"explanation":"C-스트링에 `==`를 쓰면 주소를 비교하므로 항상 거짓이 되며, 내용 비교는 `strcmp`를 사용해야 한다. [스트링 p.10]","difficulty":"표준","source":"5장 [스트링 p.10]"},
   {"id":"umx3eb7p425vk","category":"strcmp","question":"`if (strcmp(s1, s2)) { ... }`의 블록은 `s1`과 `s2`가 같은 문자열일 때 실행된다.","answer":false,"explanation":"`strcmp`는 두 문자열이 같으면 `0`(false)을 반환하므로 이 블록은 두 문자열이 다를 때 실행된다. [스트링 p.12]","difficulty":"심화","source":"5장 [스트링 p.12]"},

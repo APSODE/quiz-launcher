@@ -1,5 +1,5 @@
 // 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"9장","title":"9장 재귀·상속 OX 16문제","topic":"재귀·상속","uploader":"apsode"};
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"9장","title":"9장 재귀·상속 OX 15문제","topic":"재귀·상속","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42nbtsuynr","category":"재귀","question":"재귀적으로 생각할 때 스택 동작이나 중단된 계산 같은 세부 사항은 컴퓨터에 맡기는 것은 추상화와 은닉 원칙에 해당한다.","answer":true,"explanation":"재귀적 사고는 세부 구현을 컴퓨터에 맡기고 전체적인 상황만 고려하는 추상화와 은닉 원칙을 따른다. [재귀 p.9]","source":"9장 재귀 p.9","difficulty":"표준"},
@@ -8,7 +8,6 @@ const QUESTIONS = [
   {"id":"umx42nbtv5woa","category":"재귀","question":"재귀 함수는 반복문보다 실행 속도가 빠르고 기억장소를 적게 사용한다.","answer":false,"explanation":"재귀는 함수 스택을 사용하므로 반복에 비해 느리게 동작하고 더 많은 기억장소를 사용한다. [재귀 p.5~6]","source":"9장 재귀 p.6","difficulty":"기초"},
   {"id":"umx42nbtwf6rb","category":"재귀","question":"재귀 호출이 스택에 쌓이면 가장 먼저 호출된 함수부터 스택에서 제거된다.","answer":false,"explanation":"각 재귀 호출은 스택에 쌓였다가 완료되면 가장 마지막에 쌓인 호출부터 스택에서 제거된다. [재귀 p.5]","source":"9장 재귀 p.5","difficulty":"표준"},
   {"id":"umx42nbtxcg5y","category":"재귀","question":"종료 조건이 없는 재귀 함수는 컴파일 오류를 발생시킨다.","answer":false,"explanation":"컴파일 오류가 아니라 실행 중 무한 재귀에 빠져 스택 크기를 초과함으로써 스택 오버플로우가 발생한다. [재귀 p.4~5]","source":"9장 재귀 p.5","difficulty":"표준"},
-  {"id":"umx42nbtzrfv2","category":"재귀","question":"꼬리 재귀는 컴파일러가 반복 함수로 자동 변환할 수 있다.","answer":true,"explanation":"꼬리 재귀는 재귀 호출 후 추가 계산 없이 즉시 반환되므로 컴파일러가 효과적인 반복 함수로 자동 변환할 수 있다. [재귀 p.10]","source":"9장 재귀 p.10","difficulty":"표준"},
   {"id":"umx42nbu2liyf","category":"접근 제어","question":"파생 클래스는 기반 클래스의 private 멤버 변수에 이름으로 직접 접근할 수 있다.","answer":false,"explanation":"파생 클래스는 기반 클래스의 private 멤버를 상속받지만 이름으로 직접 접근할 수 없다. [상속 p.11, p.28]","source":"9장 상속 p.11","difficulty":"기초"},
   {"id":"umx42nbu3w56g","category":"접근 제어","question":"파생 클래스에서 기반 클래스의 private 멤버 변수는 기반 클래스의 accessor나 mutator 함수를 통해 간접적으로 접근해야 한다.","answer":true,"explanation":"private 멤버 변수는 직접 접근이 불가하므로 기반 클래스가 제공하는 accessor 또는 mutator 멤버 함수를 통해 접근해야 한다. [상속 p.11]","source":"9장 상속 p.11","difficulty":"표준"},
   {"id":"umx42nbu4o1jn","category":"접근 제어","question":"기반 클래스의 private 멤버 함수는 파생 클래스에 상속되지 않는다.","answer":true,"explanation":"기반 클래스의 private 멤버 함수는 해당 클래스 내부의 협조자 함수이므로 파생 클래스에서 사용할 수 없으며 상속되지 않는다. [상속 p.11, p.28]","source":"9장 상속 p.11","difficulty":"표준"},

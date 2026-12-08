@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-11-30
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"5장","title":"[Gemini] 5장 스트링·포인터와 동적배열 OX 20문제","topic":"스트링·포인터와 동적배열","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"5장","title":"[Gemini] 5장 스트링·포인터와 동적배열 OX 19문제","topic":"스트링·포인터와 동적배열","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx3ec12x7tqp","category":"포인터 선언","question":"`int* p1, p2;`로 선언하면 `p1`과 `p2` 모두 `int`형 포인터 변수가 된다.","answer":false,"explanation":"포인터 선언 시 `*`는 각 변수 이름 앞에 개별적으로 붙여야 하므로 `p1`만 포인터이고 `p2`는 일반 `int` 변수이다 [포인터 p.6].","difficulty":"표준","source":"5장 [포인터 p.6]"},
@@ -11,9 +11,8 @@ const QUESTIONS = [
   {"id":"umx3ec133oxfz","category":"동적 배열 해제","question":"`double *d = new double[10];`으로 동적 배열을 할당한 뒤 `delete d;`를 실행하면 할당된 배열 전체가 정상적으로 해제된다.","answer":false,"explanation":"`new[]`로 할당한 동적 배열은 반드시 `delete[] d;`로 해제해야 한다 [포인터 p.17].","difficulty":"표준","source":"5장 [포인터 p.17]"},
   {"id":"umx3ec1345661","category":"허상 포인터 방지","question":"`delete`로 동적 메모리를 해제한 직후 해당 포인터에 `nullptr`(또는 `NULL`)을 대입하면 허상 포인터로 인한 예측 불가능한 오류를 방지할 수 있다.","answer":true,"explanation":"이미 해제된 메모리 주소를 계속 가리키는 허상 포인터 문제를 막기 위해 해제 직후 `NULL`이나 `nullptr`로 초기화해야 한다 [포인터 p.18, p.47].","difficulty":"표준","source":"5장 [포인터 p.18, p.47]"},
   {"id":"umx3ec135jyjj","category":"함수 반환과 동적 배열","question":"함수의 반환 타입으로 정적 배열(`int[]`)은 허용되지 않지만, 포인터(`int*`)를 사용하면 동적 배열을 반환할 수 있다.","answer":true,"explanation":"C++에서 함수는 정적 배열을 직접 반환할 수 없으나 포인터 타입(`int*`)을 통해 동적 배열의 시작 주소를 반환할 수 있다 [포인터 p.24].","difficulty":"표준","source":"5장 [포인터 p.24]"},
-  {"id":"umx3ec1368fcc","category":"2차원 동적 배열 해제","question":"C 언어에서 `malloc()`으로 할당한 2차원 동적 배열 `matrix`를 해제할 때는 행 포인터 배열(`free(matrix)`)을 먼저 해제한 뒤 각 행(`free(matrix[i])`)을 해제해야 한다.","answer":false,"explanation":"2차원 동적 배열 해제 시에는 각 행(`free(matrix[i])`)을 먼저 해제한 뒤 마지막에 행 포인터 배열(`free(matrix)`)을 해제해야 한다 [포인터 p.42].","difficulty":"심화","source":"5장 [포인터 p.42]"},
   {"id":"umx3ec137b0e9","category":"얕은 복사와 동적 메모리","question":"동적 메모리를 가리키는 포인터를 멤버로 가진 클래스에서 기본 복사 생성자나 기본 대입 연산자를 사용하면 두 객체가 같은 힙 메모리를 공유하는 문제가 발생한다.","answer":true,"explanation":"기본 복사 생성자와 기본 대입 연산자는 포인터 주소만 그대로 복사하는 얕은 복사를 수행하기 때문이다 [포인터 p.37].","difficulty":"표준","source":"5장 [포인터 p.37]"},
-  {"id":"umx3ec138kpor","category":"할당 연산자 오버로딩","question":"할당 연산자(`operator=`)는 클래스의 멤버 함수뿐만 아니라 일반 전역 함수(프렌드 함수)로도 오버로딩할 수 있다.","answer":false,"explanation":"할당 연산자(`operator=`)는 반드시 클래스의 멤버 함수로만 오버로딩해야 한다 [포인터 p.35~36].","difficulty":"표준","source":"5장 [포인터 p.35~36]"},
+  {"id":"umx3ec138kpor","category":"할당 연산자 오버로딩","question":"할당 연산자(`operator=`)는 클래스의 멤버 함수뿐만 아니라 일반 전역 함수(비멤버 함수)로도 오버로딩할 수 있다.","answer":false,"explanation":"할당 연산자(`operator=`)는 반드시 클래스의 멤버 함수로만 오버로딩해야 한다 [포인터 p.35~36].","difficulty":"표준","source":"5장 [포인터 p.35~36]"},
   {"id":"umx3ec139k6p0","category":"할당 연산자 자기 대입","question":"동적 메모리를 관리하는 클래스의 할당 연산자(`operator=`)를 구현할 때는 자기 대입(`a = a`)에 대비해 호출 객체와 인자 객체의 주소를 비교하는 검사를 수행해야 한다.","answer":true,"explanation":"자기 대입 시 기존 동적 메모리가 먼저 해제되어 데이터가 손실되는 문제를 막기 위해 `this == &rtSide` 검사가 필요하다 [포인터 p.35~36].","difficulty":"심화","source":"5장 [포인터 p.35~36]"},
   {"id":"umx3ec13agyjl","category":"기본 소멸자","question":"클래스에 동적 할당 포인터 멤버가 있더라도 기본 소멸자가 객체 소멸 시 해당 동적 메모리를 자동으로 해제해 준다.","answer":false,"explanation":"기본 소멸자는 동적 메모리를 해제하지 않으므로 동적 할당 포인터를 멤버로 가진 클래스는 소멸자에서 직접 `delete[]` 등을 호출해야 한다 [포인터 p.38].","difficulty":"표준","source":"5장 [포인터 p.38]"},
   {"id":"umx3ec13by1mu","category":"이동 생성자","question":"이동 생성자는 임시 객체의 동적 메모리 소유권을 복사 없이 이전한 뒤, 원본 객체의 포인터를 `nullptr`로 초기화한다.","answer":true,"explanation":"이동 생성자는 임시 객체의 힙 메모리 소유권을 넘겨받고 원본 포인터를 `nullptr`로 설정해 중복 해제를 방지한다 [포인터 p.50].","difficulty":"심화","source":"5장 [포인터 p.50]"},

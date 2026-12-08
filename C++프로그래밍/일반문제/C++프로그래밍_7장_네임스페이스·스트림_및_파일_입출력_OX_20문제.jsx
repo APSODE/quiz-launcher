@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"7장","title":"7장 네임스페이스·스트림 및 파일 입출력 OX 20문제","topic":"네임스페이스·스트림 및 파일 입출력","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"7장","title":"7장 네임스페이스·스트림 및 파일 입출력 OX 18문제","topic":"네임스페이스·스트림 및 파일 입출력","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42n9ig394l","category":"네임스페이스","question":"std 네임스페이스가 자동으로 열리지 않는 이유는 사용자가 cout이나 cin 등을 표준과 다르게 재정의할 여지를 남기기 위함이다.","answer":true,"explanation":"사용자가 표준 이름을 자신만의 의미로 재정의할 수 있도록 std 네임스페이스는 자동으로 열리지 않는다. [p.3]","source":"7장 네임스페이스 p.3","difficulty":"기초"},
@@ -13,12 +13,10 @@ const QUESTIONS = [
   {"id":"umx42n9ioukq5","category":"파일 입출력","question":"파일이 닫히기 전에는 버퍼의 데이터를 파일에 기록하기 위해 flush() 함수가 자동으로 실행된다.","answer":true,"explanation":"파일을 닫기 전에 출력 버퍼에 임시 저장된 데이터를 파일에 쓰도록 flush()가 자동으로 호출된다. [p.10]","source":"7장 스트림 p.10","difficulty":"기초"},
   {"id":"umx42n9ipmypk","category":"파일 입출력","question":"ofstream으로 기존 파일을 ios::out 모드로 열면 기존 내용 뒤에 데이터가 이어서 추가된다.","answer":false,"explanation":"ios::out 모드로 기존 파일을 열면 원본 내용이 파괴되므로, 이어 쓰려면 별도의 추가 모드를 사용해야 한다. [p.12]","source":"7장 스트림 p.12","difficulty":"표준"},
   {"id":"umx42n9iq6tos","category":"파일 입출력","question":"파일 열기 모드 상수 ios::in, ios::out, ios::binary 등은 ios 클래스에 정의되어 있다.","answer":true,"explanation":"파일 열기 모드 상수들은 모두 ios 클래스 내부에 정의되어 있다. [p.12]","source":"7장 스트림 p.12","difficulty":"표준"},
-  {"id":"umx42n9ir36wk","category":"파일 입출력","question":"ios::ate 모드로 파일을 열면 기존 파일 내용이 모두 삭제된다.","answer":false,"explanation":"ios::ate는 기존 내용을 유지한 채 마커를 파일 끝으로 이동시키며, 기존 내용을 모두 지우고 여는 모드는 ios::trunc이다. [p.12~13]","source":"7장 스트림 p.12~13","difficulty":"표준"},
   {"id":"umx42n9islsdj","category":"파일 입출력","question":"cin과 cout에서 사용하는 get, getline, put 같은 문자 입출력 멤버 함수는 파일 스트림에서도 동일하게 사용할 수 있다.","answer":true,"explanation":"표준 입출력 스트림에서 사용하는 문자 입출력 멤버 함수들은 파일 스트림에서도 그대로 사용할 수 있다. [p.15]","source":"7장 스트림 p.15","difficulty":"기초"},
   {"id":"umx42n9itubqb","category":"파일 입출력","question":"스트림 객체를 함수의 매개변수로 전달할 때는 Call-by-Value 형식을 사용할 수 있다.","answer":false,"explanation":"스트림 객체를 함수 매개변수로 전달할 때는 반드시 Call-by-Reference(&) 형식을 사용해야 한다. [p.33]","source":"7장 스트림 p.33","difficulty":"심화"},
   {"id":"umx42n9iujot5","category":"스트림 계층","question":"C++ 스트림 계층에서 istream과 ostream은 ios를 virtual 상속한다.","answer":true,"explanation":"iostream이 istream과 ostream을 다중 상속할 때 ios가 중복되지 않도록 istream과 ostream은 ios를 virtual 상속한다. [p.21]","source":"7장 스트림 p.21","difficulty":"심화"},
   {"id":"umx42n9ivbons","category":"스트림 계층","question":"ifstream은 iostream 클래스에서 직접 파생된 클래스이다.","answer":false,"explanation":"ifstream은 istream에서 파생된 클래스이며, iostream에서 파생된 파일 스트림 클래스는 fstream이다. [p.21]","source":"7장 스트림 p.21","difficulty":"심화"},
-  {"id":"umx42n9iwoo3m","category":"파일 임의 접근","question":"seekp()는 입력 스트림의 읽기 위치를 이동시키는 멤버 함수이다.","answer":false,"explanation":"seekp()는 출력(put) 위치 포인터를 이동시키는 함수이며, 입력(get) 위치 포인터 이동은 다른 함수를 사용한다. [p.26~27]","source":"7장 스트림 p.26~27","difficulty":"표준"},
   {"id":"umx42n9ixl7e6","category":"출력 형식","question":"setw(4)를 한 번 호출하면 그 뒤에 오는 모든 출력 항목의 폭이 4로 유지된다.","answer":false,"explanation":"width()와 setw()는 바로 다음에 오는 출력 항목 1개에만 적용된다. [p.29~30]","source":"7장 스트림 p.29~30","difficulty":"표준"},
   {"id":"umx42n9iygcke","category":"출력 형식","question":"setf()로 설정한 출력 형식 플래그와 setprecision() 설정은 다시 변경하기 전까지 계속 유지된다.","answer":true,"explanation":"width/setw와 달리 setf() 플래그와 precision()/setprecision()은 변경 전까지 이후 모든 출력에 유지된다. [p.28~31]","source":"7장 스트림 p.28~31","difficulty":"표준"},
   {"id":"umx42n9izks3z","category":"출력 형식","question":"precision() 함수는 반드시 정수 인자를 전달해야 하며 인자 없이 호출할 수 없다.","answer":false,"explanation":"precision()과 flags()를 인자 없이 호출하면 현재 설정값을 반환하므로 저장했다가 나중에 복원할 수 있다. [p.31]","source":"7장 스트림 p.31","difficulty":"심화"},
