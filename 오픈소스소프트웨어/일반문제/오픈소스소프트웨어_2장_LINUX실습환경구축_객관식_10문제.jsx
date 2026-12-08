@@ -1,10 +1,8 @@
-// 업로드: 445 나무젓가락 도둑(ronaldo) · 2026-11-24
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 LINUX실습환경구축 객관식 10문제","topic":"VirtualBox · Ubuntu 설치","uploader":"ronaldo"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 LINUX실습환경구축 객관식 3문제","topic":"VirtualBox · Ubuntu 설치","scopeRev":4,"uploader":"ronaldo"};
 
 const QUESTIONS = [
   {"id":"umwut50i73aja","category":"가상화 용어","question":"Windows가 설치된 노트북에 VirtualBox를 설치하고, VirtualBox로 만든 가상의 컴퓨터에 Ubuntu 26.04를 설치했다. 대상과 VirtualBox 용어의 연결로 옳지 않은 것은?","choices":["노트북 본체 – 호스트 컴퓨터","노트북에서 사용 중인 Windows – 호스트 운영체제","Ubuntu 26.04 – 호스트 운영체제","VirtualBox가 Ubuntu를 위해 만든 가상의 컴퓨터 – 가상머신"],"answer":2,"explanation":"가상머신 안에서 동작하는 Ubuntu는 게스트 운영체제이고, 호스트 운영체제는 VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제(Windows)이다. [p.5]","source":"2장 p.5","difficulty":"표준"},
-  {"id":"umwut50iaq5fi","category":"가상 머신 생성","question":"가상 머신 생성 안내 항목의 조합으로 옳은 것은?","choices":["종류 Linux · 버전 Ubuntu (32-bit) · 파일 크기 25GB 이상","종류 Windows · 버전 Ubuntu (64-bit) · 파일 크기 25GB 이상","종류 Linux · 버전 Ubuntu (64-bit) · 파일 크기 10GB 이상","종류 Linux · 버전 Ubuntu (64-bit) · 파일 크기 25GB 이상"],"answer":3,"explanation":"가상 머신 생성 안내는 종류 `Linux`, 버전 `Ubuntu (64-bit)`, 파일 크기 `25GB 이상`이다. [p.9]","source":"2장 p.9","difficulty":"표준"},
   {"id":"umwut50ict4ng","category":"디스크 저장 방식","question":"가상 머신 디스크 저장 방식 중 '속도 우선'에 해당하는 방식은?","choices":["동적할당","분할 저장","고정크기","압축 저장"],"answer":2,"explanation":"고정크기는 속도 우선 저장 방식이고, 동적할당은 향후 디스크 크기 변동이 가능한 방식이다. [p.9]","source":"2장 p.9","difficulty":"표준"},
-  {"id":"umwut50ie40yp","category":"가상 머신 닫기","question":"가상 머신 창 우측 상단의 X를 클릭했을 때 선택하는 '닫는 방법'으로 안내된 것이 아닌 것은?","choices":["현재 시스템 상태 저장하기","컴퓨터 끄기 신호 보내기","시스템 전원 끄기","게스트 확장 CD 이미지 삽입하기"],"answer":3,"explanation":"닫는 방법은 현재 시스템 상태 저장하기, 컴퓨터 끄기 신호 보내기, 시스템 전원 끄기 등이며, 게스트 확장 CD 이미지 삽입은 [장치] 메뉴의 기능이다. [p.26]","source":"2장 p.26","difficulty":"표준"},
   {"id":"umwut50if6ztv","category":"기본 머신 폴더","question":"기본 머신 폴더를 둘 위치로 안내 취지에 가장 맞는 것은?","choices":["시스템 드라이브에 있는 HDD","시스템 드라이브가 아닌 SSD","시스템 드라이브에 있는 SSD","시스템 드라이브가 아닌 HDD"],"answer":1,"explanation":"기본 머신 폴더는 시스템 드라이브에 두지 않는 것이 바람직하고, HDD보다 SSD에 저장해야 더 빠르게 동작한다. [p.7]","source":"2장 p.7","difficulty":"표준"},
 ];

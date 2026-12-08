@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-11-24
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 OX 20문제","topic":"라우팅 프로토콜 기본 개념","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 OX 19문제","topic":"라우팅 프로토콜 기본 개념","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umwuu6lrimlp4","category":"라우팅 테이블","question":"라우터는 처음 시작될 때 자신과 직접 연결된 네트워크 정보만 라우팅 테이블에 포함한다.","answer":true,"explanation":"시작 시 라우터는 직접 연결된 네트워크만 알고, 직접 연결되지 않은 네트워크 정보는 라우팅 프로토콜이나 관리자 입력으로 추가된다. [p.7]","difficulty":"기초","source":"4장 [p.7]"},
@@ -18,7 +18,6 @@ const QUESTIONS = [
   {"id":"umwuu6lrvnqie","category":"알고리즘별 분류","question":"EIGRP는 알고리즘별 분류에서 Distance Vector 계열에 속한다.","answer":true,"explanation":"Distance Vector에는 RIP(v1·v2)·IGRP와 함께 EIGRP(Hybrid)가 속한다. [p.16~17]","difficulty":"표준","source":"4장 [p.16~17]"},
   {"id":"umwuu6lrwyqjf","category":"라우팅 프로토콜","question":"한 라우터에서 여러 개의 라우팅 프로토콜을 동시에 실행할 수 있다.","answer":true,"explanation":"한 라우터에 RIP, OSPF, BGP 등 여러 라우팅 프로토콜을 동시에 실행할 수 있다. [p.23]","difficulty":"기초","source":"4장 [p.23]"},
   {"id":"umwuu6lrx0ej7","category":"RIP 메트릭","question":"RIP에서 라우터에 직접 연결된 네트워크의 홉 수는 1이다.","answer":false,"explanation":"RIP에서 직접 연결된 네트워크의 홉 수는 0이며, 인접 라우터를 거칠 때마다 1씩 늘어난다. [p.36]","difficulty":"표준","source":"4장 [p.36]"},
-  {"id":"umwuu6lryl42u","category":"디폴트 라우팅 설정","question":"`ip route 0.0.0.0 0.0.0.0 <인접 라우터 IP>` 명령에서 두 번째 `0.0.0.0`은 존재하지 않는 서브넷 경로를 의미한다.","answer":false,"explanation":"첫 번째 `0.0.0.0`이 존재하지 않는 서브넷 경로이고, 두 번째 `0.0.0.0`은 기본 경로용 특수 서브넷 마스크이다. [p.33]","difficulty":"심화","source":"4장 [p.33]"},
   {"id":"umwuu6lrzaigp","category":"OSPF 경로 선택","question":"OSPF에서는 홉 수가 적은 경로가 항상 최적 경로로 선택된다.","answer":false,"explanation":"OSPF는 대역폭 기반 총 비용이 작은 경로를 선택하므로 홉 수가 더 많은 경로가 선택될 수도 있다. [p.38]","difficulty":"표준","source":"4장 [p.38]"},
   {"id":"umwuu6ls0r1oc","category":"동적 라우팅","question":"동적 라우팅은 정적 라우팅보다 확장성이 떨어진다.","answer":false,"explanation":"동적 라우팅은 네트워크 변경을 자동 감지해 경로를 갱신하므로 확장성이 좋고, 정적 라우팅은 대규모 네트워크에 취약하다. [p.15]","difficulty":"기초","source":"4장 [p.15]"},
   {"id":"umwuu6ls1n0al","category":"정적 라우팅","question":"정적 라우팅은 주로 소규모 네트워크에 사용된다.","answer":true,"explanation":"정적 라우팅은 소규모 네트워크, 경로가 고정된 네트워크, 스텁 네트워크와 일반 네트워크 연결에 주로 사용된다. [p.28~29]","difficulty":"기초","source":"4장 [p.28~29]"},

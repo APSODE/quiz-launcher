@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 OX 19문제 (세트 2)","topic":"라우팅 프로토콜 기본 개념","scopeRev":5,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 OX 18문제 (세트 2)","topic":"라우팅 프로토콜 기본 개념","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42swwas9xn","category":"자율시스템","question":"자율시스템(AS)에는 전 세계에서 유일한 번호(ASN)가 부여된다.","answer":true,"explanation":"AS는 단일 기관이 관리·제어하는 하나의 네트워크로, 전 세계에서 유일한 ASN이 부여된다. [p.20]","difficulty":"기초","source":"4장 [p.20]"},
@@ -13,7 +13,6 @@ const QUESTIONS = [
   {"id":"umx42swwi4e8k","category":"디폴트 라우팅","question":"디폴트 라우팅의 기본 경로는 라우터들이 서로 정보를 교환해 자동으로 설정한다.","answer":false,"explanation":"디폴트 라우팅은 목적지 경로 정보가 없을 때 쓸 기본 경로를 관리자가 직접 입력하는 방식이다. [p.8, 12]","difficulty":"기초","source":"4장 [p.8, 12]"},
   {"id":"umx42swwja4vm","category":"정적 라우팅","question":"정적 라우팅은 동적 라우팅보다 보안성이 낮다.","answer":false,"explanation":"정적 라우팅은 라우팅 정보를 외부로 전송하지 않으므로 보안성이 높다. [p.10]","difficulty":"기초","source":"4장 [p.10]"},
   {"id":"umx42swwkyozy","category":"정적 라우팅","question":"단일 경로로만 접근되는 지점 네트워크를 일반 네트워크에 연결할 때는 주로 정적 라우팅을 사용한다.","answer":true,"explanation":"단일 경로로 접근되는 스텁 네트워크와 일반 네트워크의 연결은 정적 라우팅의 주요 사용처이다. [p.28~29]","difficulty":"표준","source":"4장 [p.28~29]"},
-  {"id":"umx42swwl5jt2","category":"정적 라우팅 설정","question":"정적 라우팅 설정 명령 `ip route`에서는 Next-Hop IP 대신 출력 인터페이스를 지정할 수도 있다.","answer":true,"explanation":"형식은 `ip route <목적지 네트워크> <서브넷 마스크> <Next-Hop IP 또는 인터페이스 출력>`이다. [p.30]","difficulty":"기초","source":"4장 [p.30]"},
   {"id":"umx42swwmcdqk","category":"동적 라우팅","question":"동적 라우팅은 네트워크의 추가·삭제를 자동으로 감지해 경로를 재설정한다.","answer":true,"explanation":"동적 라우팅은 네트워크 변경을 자동 감지해 경로를 재설정·갱신한다. [p.15]","difficulty":"기초","source":"4장 [p.15]"},
   {"id":"umx42swwn2ndu","category":"메트릭","question":"동적 라우팅 메트릭 중 링크 오류율(BER)로 나타내는 것은 대역폭이다.","answer":false,"explanation":"링크 오류율(BER)은 안정도이고, 대역폭은 전송 속도(bps)를 나타낸다. [p.35]","difficulty":"기초","source":"4장 [p.35]"},
   {"id":"umx42swwo22pd","category":"OSPF 비용","question":"OSPF에서는 인터페이스 대역폭이 클수록 인터페이스 비용이 작아진다.","answer":true,"explanation":"비용 = 10^8 / 인터페이스 대역폭(bps)이므로 대역폭이 클수록 비용이 작다. [p.37]","difficulty":"기초","source":"4장 [p.37]"},

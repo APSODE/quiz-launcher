@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 Linux 실습환경 구축 OX 20문제","topic":"Linux 실습환경 구축","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 Linux 실습환경 구축 OX 19문제","topic":"Linux 실습환경 구축","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42lkouat99","category":"호스트·게스트","question":"호스트 OS는 VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제이다.","answer":true,"explanation":"호스트 운영체제(Host OS)는 VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제다. [p.5]","difficulty":"기초","source":"2장 [p.5]"},
@@ -13,7 +13,6 @@ const QUESTIONS = [
   {"id":"umx42lkp21zyz","category":"Windows 가상화 기능","question":"Windows 10 Pro 64-bit 환경에서 VirtualBox를 사용하려면 Windows에 내장된 가상머신 기능을 비활성화해야 한다.","answer":true,"explanation":"Windows 10 Pro/Enterprise/Education 64-bit에서는 내장 가상머신 기능을 꺼야 VirtualBox를 쓸 수 있다(활성화가 아님). [p.3]","difficulty":"표준","source":"2장 [p.3]"},
   {"id":"umx42lkp3t2mr","category":"Windows 가상화 기능","question":"VirtualBox 사용을 위해 Windows 내장 가상머신 기능의 설정을 바꿔야 하는 대상 Windows는 게스트 OS에 해당한다.","answer":false,"explanation":"이 설정은 VirtualBox가 설치된 Windows, 즉 호스트 OS에서 하는 것이며 게스트 OS는 가상머신 안의 운영체제다. [p.3] [p.5]","difficulty":"심화","source":"2장 [p.3]"},
   {"id":"umx42lkp4y2m9","category":"CPU 가상화","question":"VM에서 멀티코어 CPU 기능을 쓰기 위한 CPU 가상화 지원은 게스트 OS 안의 설정에서 활성화한다.","answer":false,"explanation":"CPU 가상화 지원(Intel VT-x 또는 AMD-V)은 BIOS에서 활성화(Enable)해야 한다. [p.4]","difficulty":"표준","source":"2장 [p.4]"},
-  {"id":"umx42lkp5n0af","category":"게스트 확장","question":"가상머신의 화면 크기 조정이 가능해지도록 설치하고 재시작하는 것은 VirtualBox Extension Pack이다.","answer":false,"explanation":"화면 크기 조정을 가능하게 하는 것은 게스트 확장(Guest Additions)이며, Extension Pack은 PUEL 라이선스가 적용되는 별도 패키지다. [p.18~19] [p.2]","difficulty":"심화","source":"2장 [p.18~19]"},
   {"id":"umx42lkp6c5c4","category":"가상 하드 디스크","question":"가상 하드 디스크의 물리적 저장 방식 중 동적할당은 향후 디스크 크기 변동이 가능한 방식이다.","answer":true,"explanation":"동적할당은 향후 디스크 크기 변동이 가능한 방식이다. [p.9]","difficulty":"기초","source":"2장 [p.9]"},
   {"id":"umx42lkp73xew","category":"Ubuntu LTS","question":"Ubuntu LTS 버전의 무료 업데이트는 보안 업데이트만 포함하고 유지보수 업데이트는 포함하지 않는다.","answer":false,"explanation":"LTS는 무료 보안 및 유지보수 업데이트를 함께 제공한다. [p.8]","difficulty":"표준","source":"2장 [p.8]"},
   {"id":"umx42lkp8f68n","category":"공유 폴더","question":"공유 폴더 기능에서 게스트 OS는 네트워크를 통해 호스트 OS가 공유한 폴더에 접근한다.","answer":true,"explanation":"공유 폴더는 호스트 OS에서 공유한 폴더를 게스트 OS에서 네트워크를 통해 접근할 수 있게 하는 기능이다. [p.23]","difficulty":"기초","source":"2장 [p.23]"},

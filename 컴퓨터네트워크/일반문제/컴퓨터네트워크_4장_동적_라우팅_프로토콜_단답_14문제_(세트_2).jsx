@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 동적 라우팅 프로토콜 단답 14문제 (세트 2)","topic":"동적 라우팅 프로토콜","scopeRev":5,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 동적 라우팅 프로토콜 단답 14문제 (세트 2)","topic":"동적 라우팅 프로토콜","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx769tmx9fcb","category":"OSPF","question":"OSPF가 224.0.0.5와 224.0.0.6 주소를 사용해 모든 라우터와 경로 정보를 교환할 때 사용하는 전송 방식은 무엇인가? (한글 또는 영문)","answers":["멀티캐스트","Multicast"],"displayAnswer":"멀티캐스트","explanation":"OSPF는 브로드캐스트 대신 멀티캐스트(224.0.0.5, 224.0.0.6)를 사용하여 모든 라우터와 경로 정보를 교환한다. [p.26, 62]","difficulty":"기초","source":"4장 [p.26, 62]"},
@@ -15,5 +15,5 @@ const QUESTIONS = [
   {"id":"umx769tn1bxww","category":"RIP 메트릭","question":"RIP에서 도달 가능한 유효 경로가 가질 수 있는 최대 경로 비용(홉 수)은? (숫자만)","answers":["15"],"displayAnswer":"15","explanation":"RIP의 최대 경로 비용은 15이며, 경로 비용이 16에 도달하면 무한대로 간주해 유효하지 않은 경로로 처리한다 [p.9].","difficulty":"기초","source":"4장 [p.9]"},
   {"id":"umx769tn2r8qg","category":"OSPF","question":"OSPF에서 토폴로지 데이터베이스를 바탕으로 최단 경로를 계산할 때 사용하는 알고리즘을 고안자의 이름을 따 무엇이라 하는가? (한글 또는 영문)","answers":["Dijkstra","다익스트라","Dijkstra 알고리즘","다익스트라 알고리즘"],"displayAnswer":"Dijkstra","explanation":"OSPF는 토폴로지 데이터베이스를 구성한 뒤 SPF(Dijkstra) 알고리즘을 사용해 루프 없는 최단 경로를 계산한다 [p.25, 27].","difficulty":"기초","source":"4장 [p.25, 27]"},
   {"id":"umx769tn35hf8","category":"OSPF","question":"RIP가 홉 수(Hop Count)를 메트릭으로 사용하는 것과 달리, OSPF가 링크 비용을 계산할 때 메트릭으로 사용하는 기준 요소는 무엇인가? (한글 또는 영문)","answers":["대역폭","Bandwidth","bandwidth","인터페이스 대역폭"],"displayAnswer":"대역폭","explanation":"OSPF는 홉 수가 아닌 링크의 대역폭(Bandwidth)을 메트릭으로 사용하여 링크 비용을 계산한다 [p.25~26, 49].","difficulty":"기초","source":"4장 [p.25~26]"},
-  {"id":"umx769tn4rn1a","category":"OSPF 계층 토폴로지","question":"다중 영역(Multiple Area) OSPF 계층 토폴로지에서 반드시 존재해야 하며, 나머지 모든 Local Area가 물리적으로 접해 있어야 하는 중심 영역을 무엇이라 하는가? (한글 또는 영문)","answers":["백본 영역","백본영역","Backbone Area","Area 0","영역 0"],"displayAnswer":"백본 영역","explanation":"다중 영역 OSPF 계층 토폴로지에서는 백본 영역(Area 0)이 반드시 존재해야 하며 나머지 Local Area가 물리적으로 이에 접해 있어야 한다 [p.58, 60].","difficulty":"기초","source":"4장 [p.58, 60]"},
+  {"id":"umx769tn4rn1a","category":"OSPF 계층 토폴로지","question":"다중 영역(Multiple Area) OSPF 계층 토폴로지에서 반드시 존재해야 하며, 나머지 모든 Local Area가 물리적으로 접해 있어야 하는 중심 영역을 무엇이라 하는가? (한글 또는 영문)","answers":["백본 영역","백본영역","Backbone Area","Area 0","영역 0","백본","Backbone","백본 에어리어","Area0","영역0"],"displayAnswer":"백본 영역","explanation":"다중 영역 OSPF 계층 토폴로지에서는 백본 영역(Area 0)이 반드시 존재해야 하며 나머지 Local Area가 물리적으로 이에 접해 있어야 한다 [p.58, 60].","difficulty":"기초","source":"4장 [p.58, 60]","hint":"모든 영역이 이 영역을 거쳐 서로 연결됩니다. 영역 번호는 0입니다."},
 ];

@@ -1,5 +1,5 @@
-// 업로드: 445 나무젓가락 도둑(ronaldo) · 2026-11-24
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 LINUX개요 객관식 10문제","topic":"리눅스 구조 · 터미널 · 기초 명령","uploader":"ronaldo"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 LINUX개요 객관식 10문제","topic":"리눅스 구조 · 터미널 · 기초 명령","scopeRev":4,"uploader":"ronaldo"};
 
 const QUESTIONS = [
   {"id":"umwux0si7mqyl","category":"명령어","question":"여러 파일을 연결하여 그 내용을 표준 출력으로 내보내는 명령어는?","choices":["cal","cat","clear","uname"],"answer":1,"explanation":"cat은 파일을 연결하여 표준 출력으로 내보내는 명령어이고, cal은 달력, clear는 화면 지우기, uname은 시스템 정보 출력이다. [p.19]","source":"3장 p.19","difficulty":"기초"},
@@ -10,6 +10,6 @@ const QUESTIONS = [
   {"id":"umwux0sici63u","category":"ls 옵션","question":"홈 디렉터리에서 `ls`를 실행하면 Desktop, Documents 같은 항목이 보인다. 같은 위치에서 `ls -a`를 실행했을 때 새로 추가되어 나타나는 항목은?","choices":[".profile","Desktop","Documents","/usr"],"answer":0,"explanation":"`ls -a`는 `.`·`..`과 `.bashrc`·`.profile`처럼 `.`으로 시작하는 파일까지 함께 표시하며, Desktop·Documents는 `ls`에서도 이미 보인다. [p.17]","source":"3장 p.17","difficulty":"표준"},
   {"id":"umwux0sid3t13","category":"파이프","question":"`ls | grep snap`을 실행했을 때의 동작으로 옳은 것은?","choices":["ls의 출력이 grep이라는 파일에 저장된다","ls의 출력이 grep의 입력으로 전달된다","ls의 출력이 snap 파일의 기존 내용 뒤에 추가된다","snap 파일의 내용이 ls의 입력으로 사용된다"],"answer":1,"explanation":"파이프(`|`)는 한 프로세스의 출력을 다른 프로세스의 입력으로 전달하며, 파일에 저장·추가하거나 파일을 입력으로 쓰는 것은 리디렉션(`>`, `>>`, `<`)의 동작이다. [p.7, p.20]","source":"3장 p.7, p.20","difficulty":"표준"},
   {"id":"umwux0sietjlk","category":"리눅스 구조","question":"사용자가 터미널에 입력한 명령을 해석·실행하는 계층(㉠)과, 그 아래에서 프로세스·메모리·파일·장치를 관리하며 자원을 제어하는 계층(㉡)을 바르게 짝지은 것은? (㉠ – ㉡)","choices":["커널 – 쉘","응용 프로그램 – 커널","쉘 – 커널","쉘 – 하드웨어"],"answer":2,"explanation":"리눅스 계층은 안쪽부터 하드웨어 → 커널 → 쉘 → 응용 프로그램이며, 명령 해석·실행은 쉘이, 프로세스·메모리·파일·장치 관리는 커널이 담당한다. [p.8]","source":"3장 p.8","difficulty":"표준"},
-  {"id":"umwux0sif3h7m","category":"명령 형식","question":"리눅스 명령의 기본 형식 `명령 [옵션] [인자]`에서 명령·옵션·인자를 모두 함께 사용한 형태는?","choices":["ls","ls -a","ls /usr","ls -a /usr"],"answer":3,"explanation":"`-a`는 `-`로 시작하는 옵션, `/usr`는 인자이므로 `ls -a /usr`가 명령·옵션·인자를 함께 사용한 형태이다. [p.16, p.18]","source":"3장 p.16~18","difficulty":"표준"},
+  {"id":"umwux0sif3h7m","category":"명령 형식","question":"리눅스 명령의 기본 형식 `명령 [옵션] [인자]`에서 명령·옵션·인자를 모두 함께 사용한 형태는?","choices":["ls -a -l","ls -a /usr","ls /usr /tmp","cat /etc/passwd"],"answer":1,"explanation":"`-a`는 `-`로 시작하는 옵션, `/usr`는 인자이므로 `ls -a /usr`가 명령·옵션·인자를 함께 사용한 형태이다. `ls -a -l`은 옵션만 둘, `ls /usr /tmp`와 `cat /etc/passwd`는 인자만 있다. [p.16, p.18]","source":"3장 p.16~18","difficulty":"표준","hint":"옵션은 보통 `-`로 시작하고, 인자는 명령이 다룰 대상(파일 · 디렉터리)입니다."},
   {"id":"umwux0sigh9hq","category":"배포판 계통","question":"다음 중 Ubuntu와 같은 배포판 계열에 속하는 것은?","choices":["Mint","페도라","CentOS","openSUSE"],"answer":0,"explanation":"Ubuntu와 Mint는 모두 Debian 계열이고, 페도라·CentOS는 RedHat 계열, openSUSE는 Slackware 계열이다. [p.4, p.9]","source":"3장 p.4","difficulty":"표준"},
 ];

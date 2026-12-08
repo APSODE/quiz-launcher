@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","title":"기말 종합 모의고사 3회 (4·6장)","topic":"OX 12 · 단답 13","scopeRev":5,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","title":"기말 종합 모의고사 3회 (4·6장)","topic":"OX 12 · 단답 12","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7699jzh9ih","category":"DHCP","question":"DHCP Relay Agent는 IP 임대 연장 및 반납 전 절차에서 단말에는 서버, 서버에는 클라이언트 역할을 수행한다.","answer":false,"explanation":"IP 임대 연장 및 반납 전 절차에서 단말에 서버, 서버에 클라이언트 역할을 수행하는 장치는 DHCP Proxy Agent이며, DHCP Relay Agent는 다른 서브넷의 DHCP 서버로 메시지를 중계한다 [NAT p.35~38, 45].","difficulty":"표준","source":"4장 NAT p.35~38, 45"},
@@ -21,7 +21,6 @@ const QUESTIONS = [
   {"id":"umx7699kfn9n6","category":"IPv4 헤더 및 단편화","question":"IPv4 헤더의 Protocol 필드 값 중 ICMP를 나타내는 숫자는? (숫자만)","answers":["1"],"displayAnswer":"1","hint":"한 자리 자연수","explanation":"IPv4 Protocol 필드 값 1은 ICMP를 나타내며, 6은 TCP, 17은 UDP, 89는 OSPF이다 [Ch.4 p.4-5].","source":"4장 Ch.4 p.4-5","difficulty":"표준"},
   {"id":"umx7699kgfm3q","category":"서브넷팅","question":"202.31.175.0/24를 4개의 서브넷으로 나눌 때, 첫 번째 서브넷에서 호스트에 할당할 수 있는 첫 번째 IP 주소는? (점 표기)","answers":["202.31.175.1"],"displayAnswer":"202.31.175.1","hint":"202.31.175.0 다음 주소","explanation":"첫 번째 서브넷 202.31.175.0/26의 네트워크 주소는 .0이고, 사용 가능 호스트 범위는 .1~.62이다. [p.38~39]","source":"4장 p.38~39","difficulty":"표준"},
   {"id":"umx7699khuhtd","category":"VLSM","question":"210.92.10.0/24를 VLSM으로 나누어 A(30), B(58), C(25), D(7), WAN1(2), WAN2(2)를 할당할 때, 가장 많은 호스트를 가진 서브넷 B에 할당되는 프리픽스 길이는? (숫자만)","answers":["26","/26"],"displayAnswer":"26","explanation":"서브넷 B는 58개 호스트를 지원해야 하므로 Host ID 6비트(2^6-2=62)를 쓰고 /26 프리픽스를 사용한다. [p.58~61]","source":"4장 p.58~61","difficulty":"심화"},
-  {"id":"umx7699kiil2u","category":"라우팅 방식","question":"Cisco 라우터에서 기본 경로를 설정할 때 쓰는 'ip route 0.0.0.0 0.0.0.0 <Next-Hop IP>' 명령에서 첫 번째 0.0.0.0이 뜻하는 대상은?","answers":["존재하지 않는 서브넷 경로","존재하지않는서브넷경로","존재하지 않는 서브넷","존재하지않는서브넷"],"displayAnswer":"존재하지 않는 서브넷 경로","hint":"ㅈㅈㅎㅈ ㅇㄴ ㅅㅂㄴ ㄱㄹ","explanation":"첫 번째 0.0.0.0은 존재하지 않는 서브넷 경로를 나타내며, 두 번째 0.0.0.0은 기본 경로 특수 서브넷 마스크다. [p.33]","source":"4장 p.33","difficulty":"표준"},
   {"id":"umx7699kjjpna","category":"메트릭","question":"동적 라우팅 메트릭 종류 중 링크나 라우터의 오류율을 나타내는 지표의 영문 약어는?","answers":["BER","ber"],"displayAnswer":"BER","hint":"ㅂㅇㅇ · 안정도 항목의 괄호 속 약어","explanation":"안정도는 링크 오류율(BER)을 나타내며 홉, 대역폭, Load와 함께 메트릭 종류에 속한다. [p.35]","source":"4장 p.35","difficulty":"표준"},
   {"id":"umx7699kkds53","category":"RIP","question":"RIP 프로토콜이 이웃 라우터와 모든 경로 정보를 주기적으로 교환하는 간격은 몇 초인가? (숫자만)","answers":["30","30초"],"displayAnswer":"30","explanation":"RIP는 매 30초마다 모든 경로 정보를 이웃 라우터와 교환하므로 토폴로지 변화가 잦을 때 비효율적이다. [p.10]","source":"4장 p.10","difficulty":"표준"},
   {"id":"umx7699klrvm4","category":"OSPF","question":"OSPF에서 링크 상태 정보를 모아 구성하며 같은 영역 내 라우터들이 동일하게 보유하는 데이터베이스는?","answers":["토폴로지 DB","토폴로지DB","토폴로지 데이터베이스","Link State Database","link state database","LSDB","Topology DB"],"displayAnswer":"토폴로지 DB","explanation":"OSPF는 영역 내 모든 라우터의 링크 상태 정보를 모아 토폴로지 DB(Link State Database)를 구성하며, 같은 영역 내 라우터는 동일한 토폴로지 DB를 가진다. [p.27, 54, 58]","source":"4장 p.27, 54, 58","difficulty":"표준"},

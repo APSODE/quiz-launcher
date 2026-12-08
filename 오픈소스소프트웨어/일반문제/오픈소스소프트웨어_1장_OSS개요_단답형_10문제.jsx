@@ -1,5 +1,5 @@
 // 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"1장","title":"1장 OSS개요 단답형 9문제","topic":"OSS 개념 · 라이선스","uploader":"ronaldo"};
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"1장","title":"1장 OSS개요 단답형 9문제","topic":"OSS 개념 · 라이선스","scopeRev":4,"uploader":"ronaldo"};
 
 const QUESTIONS = [
   {"id":"umwut47uxot0j","category":"OSS 역사","question":"GNU 프로젝트를 주도한 인물은? (이름)","answers":["리차드 스톨먼","리처드 스톨먼","리차드스톨먼","리처드스톨먼","스톨먼","Richard Stallman","RichardStallman","Stallman","RMS"],"displayAnswer":"리차드 스톨먼","explanation":"GNU 프로젝트는 1983년 리차드 스톨먼 주도로 시작되었다. [p.2]","source":"1장 p.2","difficulty":"기초"},
@@ -10,5 +10,5 @@ const QUESTIONS = [
   {"id":"umwut47v3nimm","category":"OSI","question":"오픈 소스 소프트웨어가 갖추어야 할 조건을 제시하고 공개SW 라이선스를 공식 인증하는 기관의 영문 약어는?","answers":["OSI","Open Source Initiative","OpenSourceInitiative","오픈소스 이니셔티브","오픈소스이니셔티브"],"displayAnswer":"OSI","explanation":"OSI는 OSS의 10가지 조건을 제시하고 공개SW 라이선스를 인증하는 기관이다. [p.4~6]","source":"1장 p.4~6","difficulty":"기초"},
   {"id":"umwut47v4zopv","category":"SW 보호","question":"SW 개발 단계 중 저작권 보호는 받지만, 배포되는 형태 때문에 영업 비밀로는 보호할 수 없는 단계는?","answers":["실행코드","실행 코드","실행코드 단계","실행 코드 단계","실행파일","실행 파일"],"displayAnswer":"실행코드","explanation":"컴파일로 생성된 실행코드는 저작권 보호를 받지만 실행코드로 배포되므로 영업 비밀이 불가하다. [p.12]","source":"1장 p.12","difficulty":"표준"},
   {"id":"umwut47v52e96","category":"라이선스 비교","question":"소스코드 공개 의무는 없지만, 라이선스 명칭과 같은 상표권 및 특허권을 침해하지 않아야 한다는 조건이 붙는 라이선스는?","answers":["Apache License","Apache license","Apache","Apache 라이선스","Apache라이선스","Apache 라이센스","Apache라이센스","아파치","아파치 라이선스","아파치라이선스","아파치 라이센스","아파치라이센스"],"displayAnswer":"Apache License","explanation":"Apache 라이선스는 소스코드 공개 의무가 없으며 'Apache' 상표권과 특허권을 침해하지 않아야 한다. [p.11]","source":"1장 p.11","difficulty":"표준"},
-  {"id":"umwut47v673z3","category":"라이선스 비교","question":"p.6 표에서 2차적 저작물 재공개 의무가 'X'인 라이선스 중, 상표권·특허권 관련 조건 없이 저작권·면책 고지 조건만 지키면 상용 SW에서 무제한 사용할 수 있는 라이선스는?","answers":["BSD License","BSD license","BSD","BSD 라이선스","BSD라이선스","BSD 라이센스","BSD라이센스"],"displayAnswer":"BSD License","explanation":"재공개 의무가 없는 BSD·Apache 중 BSD는 저작권·면책 고지 조건 준수로 상용 SW에서 무제한 사용 가능하고, Apache는 상표권·특허권 침해 금지 조건이 있다. [p.6, p.10~11]","source":"1장 p.10","difficulty":"표준"},
+  {"id":"umwut47v673z3","category":"라이선스 비교","question":"소스 코드 재공개 의무가 없는 BSD License와 Apache License 가운데, 상표권·특허권 관련 조건 없이 저작권·면책 고지 조건만 지키면 상용 SW에서 무제한 사용할 수 있는 라이선스는?","answers":["BSD License","BSD license","BSD","BSD 라이선스","BSD라이선스","BSD 라이센스","BSD라이센스"],"displayAnswer":"BSD License","explanation":"재공개 의무가 없는 BSD·Apache 중 BSD는 저작권·면책 고지 조건 준수로 상용 SW에서 무제한 사용 가능하고, Apache는 상표권·특허권 침해 금지 조건이 있다. [p.6, p.10~11]","source":"1장 p.10","difficulty":"표준","hint":"둘 중 하나는 상표권 · 특허권 침해 금지 조건이 따로 붙습니다."},
 ];
