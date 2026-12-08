@@ -1,0 +1,22 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 동적 라우팅 프로토콜 OX 17문제","topic":"동적 라우팅 프로토콜","scopeRev":9,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec7ibdz3ed","category":"거리 벡터·링크 상태","question":"링크 상태(Link State) 방식의 라우터는 이웃 라우터와만 경로 정보를 교환한다.","answer":false,"explanation":"이웃 라우터와만 교환하는 것은 거리 벡터 방식이고, 링크 상태 방식은 모든 라우터와 링크 상태 정보를 교환해 토폴로지 DB를 구성한다. [p.26]","source":"4장 [p.26]","difficulty":"표준"},
+  {"id":"umxec7ibesdbr","category":"RIP·OSPF 비교","question":"RIP는 OSPF보다 대규모 네트워크에 적합한 라우팅 프로토콜이다.","answer":false,"explanation":"RIP는 수렴 속도가 느려 소규모 네트워크에 쓰이고, 대규모 네트워크에 적합한 것은 OSPF이다.","source":"4장","difficulty":"표준"},
+  {"id":"umxec7ibff656","category":"RIP·OSPF 비교","question":"RIP는 OSPF보다 구현이 단순한 라우팅 프로토콜이다.","answer":true,"explanation":"RIP는 자원 사용이 적고 구현이 단순한 반면, OSPF는 자원 사용이 많고 구현이 복잡하다.","source":"4장","difficulty":"기초"},
+  {"id":"umxec7ibg17p1","category":"RIP 테이블 갱신","question":"RIP 라우팅 테이블 갱신 시 기존 테이블에 없는 새로운 목적지 네트워크 주소를 수신하면 그 엔트리를 테이블에 추가한다.","answer":true,"explanation":"수신한 홉 수를 1 증가시킨 뒤, 기존 테이블에 없는 새 네트워크 주소는 테이블에 추가한다. [p.14~15]","source":"4장 [p.14~15]","difficulty":"기초"},
+  {"id":"umxec7ibheh5p","category":"RIP 테이블 갱신","question":"RIP 라우팅 테이블 갱신 시 이미 있는 목적지에 대해 기존과 다른 Next Hop에서 받은 경로의 홉 수(1 증가시킨 값)가 기존보다 작으면 수신된 값으로 교체한다.","answer":true,"explanation":"Next Hop이 다르면 수신된 홉 수가 기존보다 작을 때만 교체하고, 크면 기존 엔트리를 유지한다. [p.14~16]","source":"4장 [p.14~16]","difficulty":"표준"},
+  {"id":"umxec7ibi3l9a","category":"RIPv1·RIPv2","question":"RIPv1은 멀티캐스트 주소로 라우팅 정보를 교환한다.","answer":false,"explanation":"RIPv1은 브로드캐스트(255.255.255.255)로 교환하며, 멀티캐스트(224.0.0.9)를 쓰는 것은 RIPv2이다. [p.23]","source":"4장 [p.23]","difficulty":"표준"},
+  {"id":"umxec7ibj3amw","category":"RIPv1·RIPv2","question":"RIPv1은 인증 기능을 지원하지 않는다.","answer":true,"explanation":"RIPv1은 VLSM·수동 경로 요약·인증을 지원하지 않고, 이를 지원하는 것은 RIPv2이다. [p.23]","source":"4장 [p.23]","difficulty":"기초"},
+  {"id":"umxec7ibkx8qx","category":"OSPF 링크 상태 정보","question":"OSPF 라우터가 교환하는 링크 상태 정보에는 이웃 라우터 정보가 포함된다.","answer":true,"explanation":"OSPF 링크 상태 정보에는 인터페이스 IP 주소·네트워크 주소·서브넷 마스크, 네트워크 타입, 링크 비용, 이웃 라우터 정보가 들어 있다. [p.52]","source":"4장 [p.52]","difficulty":"기초"},
+  {"id":"umxec7iblou5c","category":"OSPF 라우터 종류","question":"OSPF 계층 토폴로지에서 백본 라우터(Backbone Router)는 Local Area에만 포함된 라우터를 말한다.","answer":false,"explanation":"백본 라우터는 백본 영역(Area 0)에 포함된 라우터이고, Local Area에만 포함된 라우터는 내부 라우터이다. [p.61]","source":"4장 [p.61]","difficulty":"표준"},
+  {"id":"umxec7ibmv57m","category":"라우팅 테이블 설정","question":"라우팅 테이블에서 AS 내부(Intra-AS) 목적지 엔트리는 EGP가 설정한다.","answer":false,"explanation":"AS 내부 목적지 엔트리는 IGP가 설정하고, AS 외부(Inter-AS) 목적지 엔트리는 EGP와 IGP가 함께 설정한다. [p.68]","source":"4장 [p.68]","difficulty":"표준"},
+  {"id":"umxec7ibnwg2z","category":"BGP 특징","question":"BGP의 라우팅 영역은 인터넷 전체이다.","answer":true,"explanation":"BGP는 EGP의 세계 표준으로, 인터넷 전체를 영역으로 하는 정책 기반 경로 벡터 라우팅 프로토콜이다. [p.66, 69]","source":"4장 [p.66, 69]","difficulty":"기초"},
+  {"id":"umxec7ibor41f","category":"BGP 특징","question":"BGP는 CIDR을 지원한다.","answer":true,"explanation":"BGP는 TCP 포트 179번을 사용하며 점진적인 갱신과 CIDR을 지원한다. [p.69]","source":"4장 [p.69]","difficulty":"기초"},
+  {"id":"umxec7ibp4rjh","category":"eBGP·iBGP","question":"AS 경계 라우터가 eBGP로 수신한 경로 정보는 iBGP를 통해 같은 AS의 내부 라우터에 전달된다.","answer":true,"explanation":"eBGP로 수신한 정보는 iBGP로 내부 라우터에 전달하지만, iBGP로 수신한 정보는 다른 iBGP 라우터로 다시 전달하지 않는다. [p.74]","source":"4장 [p.74]","difficulty":"표준"},
+  {"id":"umxec7ibqcjkq","category":"BGP 경로 선택","question":"BGP 경로 선택에서 가장 가까운 NEXT-HOP 기준은 가장 짧은 AS-PATH 기준보다 먼저 적용된다.","answer":false,"explanation":"BGP 경로 선택 순서는 ① LOCAL_PREF → ② 가장 짧은 AS-PATH → ③ 가장 가까운 NEXT-HOP → ④ 기타 기준이다. [p.85]","source":"4장 [p.85]","difficulty":"표준"},
+  {"id":"umxec7ibrwacv","category":"BGP 경로 선택","question":"BGP는 LOCAL_PREF 값이 낮은 경로를 우선 선택한다.","answer":false,"explanation":"LOCAL_PREF는 값이 높을수록 우선 선택되며 기본값은 100이다. [p.87]","source":"4장 [p.87]","difficulty":"표준"},
+  {"id":"umxec7ibsjg0h","category":"BGP 경로 선택","question":"BGP에서 LOCAL_PREF와 AS-PATH 길이가 같을 때 IGP 비용이 가장 적은 NEXT-HOP 경로를 고르는 것은 자신의 AS에서 트래픽을 가장 빨리 내보내기 위해서이다.","answer":true,"explanation":"AS-PATH까지 같으면 자신의 AS에서 트래픽을 가장 빨리 내보내기 위해 IGP 비용이 가장 적은 NEXT-HOP 경로를 선택한다. [p.90~91]","source":"4장 [p.90~91]","difficulty":"표준"},
+  {"id":"umxec7ibtn17w","category":"고객·제공자","question":"인터넷 접속에서 제공자(Provider)가 고객(Customer)에게 비용을 지불한다.","answer":false,"explanation":"고객이 제공자에게 비용을 지불하고, 제공자는 고객이 송수신하는 데이터에 대해 서비스를 제공한다. [p.86]","source":"4장 [p.86]","difficulty":"기초"},
+];

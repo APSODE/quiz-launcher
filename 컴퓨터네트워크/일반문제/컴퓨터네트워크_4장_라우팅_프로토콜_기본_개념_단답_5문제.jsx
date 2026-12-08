@@ -1,0 +1,10 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 단답 5문제","topic":"라우팅 프로토콜 기본 개념","scopeRev":9,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec7g01v3iq","category":"라우팅 방식","question":"라우터들이 서로 네트워크 정보를 교환해 최적 경로를 자동으로 설정·갱신하는 라우팅 방식은?","answers":["동적 라우팅","동적라우팅","Dynamic Routing","DynamicRouting","다이나믹 라우팅","다이나믹라우팅","동적 라우팅 방식","동적"],"displayAnswer":"동적 라우팅","hint":"관리자가 경로를 직접 입력하는 방식과 대비되는 방식이다.","explanation":"동적 라우팅은 라우터 간 정보 교환으로 최적 경로를 동적으로 설정·갱신한다. [p.8, 14]","source":"4장 [p.14]","difficulty":"기초"},
+  {"id":"umxec7g02uy1t","category":"Classful/Classless","question":"Classless 라우팅 프로토콜은 지원하지만 Classful 라우팅 프로토콜은 지원하지 않는 주소 기법은? (영문 약어)","answers":["VLSM","Variable Length Subnet Mask","Variable-Length Subnet Mask","가변 길이 서브넷 마스크","가변길이 서브넷 마스크","가변 길이 서브넷마스크","가변길이서브넷마스크"],"displayAnswer":"VLSM","hint":"Classless 프로토콜이 네트워크 정보를 교환할 때 함께 보내는 정보를 떠올려 보세요.","explanation":"Classless 프로토콜은 서브넷 마스크를 포함해 교환하므로 VLSM을 지원한다. [p.19]","source":"4장 [p.19]","difficulty":"표준"},
+  {"id":"umxec7g03ezuj","category":"자율시스템","question":"단일 기관이 관리·제어하는 하나의 네트워크 단위마다 부여되는, 전 세계에서 유일한 번호를 무엇이라 하는가? (영문 약어)","answers":["ASN","AS 번호","AS번호","AS Number","Autonomous System Number","자율시스템 번호","자율 시스템 번호"],"displayAnswer":"ASN","hint":"IGP와 EGP를 나누는 경계가 되는 네트워크 단위의 식별 번호이다.","explanation":"자율시스템(AS)에는 전 세계에서 유일한 번호인 ASN이 부여된다. [p.20]","source":"4장 [p.20]","difficulty":"기초"},
+  {"id":"umxec7g04dq9e","category":"알고리즘별 분류","question":"알고리즘별 분류에서 Distance Vector 계열로 묶이지만 Hybrid 방식으로 따로 표시되는 라우팅 프로토콜은?","answers":["EIGRP","Enhanced IGRP","Enhanced Interior Gateway Routing Protocol"],"displayAnswer":"EIGRP","hint":"관리 거리 표에서 내부 경로와 외부 경로의 값이 따로 나뉘어 있는 프로토콜이다.","explanation":"Distance Vector에는 RIP(v1·v2)·IGRP·EIGRP가 속하며, 이 중 EIGRP는 Hybrid로 표시된다. [p.16~17]","source":"4장 [p.16~17]","difficulty":"심화"},
+  {"id":"umxec7g0578od","category":"관리 거리","question":"RIP 경로의 관리 거리(AD) 값은? (숫자만)","answers":["120"],"displayAnswer":"120","hint":"OSPF(110)보다 큰 값이라 OSPF 경로가 함께 있으면 밀린다.","explanation":"주요 관리 거리 중 RIP는 120으로, OSPF(110)보다 커서 우선순위가 낮다. [p.26]","source":"4장 [p.26]","difficulty":"기초"},
+];
