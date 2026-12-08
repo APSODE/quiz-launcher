@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"8장","title":"8장 리액트 기초 OX 20문제","topic":"리액트 기초","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"8장","title":"8장 리액트 기초 OX 18문제","topic":"리액트 기초","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42g5bs5tim","category":"SPA","question":"SPA는 새 페이지를 로딩하거나 페이지 새로고침(refresh)이 일어나지 않고 동작한다.","answer":true,"explanation":"SPA는 하나의 페이지로 구성되어 새 페이지 로딩이나 refresh 없이 동작해 Seamless한 서비스의 핵심이 된다. [p.2]","source":"8장 [p.2]","difficulty":"기초"},
@@ -8,7 +8,6 @@ const QUESTIONS = [
   {"id":"umx42g5bvcowf","category":"React 프로젝트 실행","question":"React 프로젝트는 생성된 프로젝트 폴더가 아니라 그 상위 작업 폴더에서 npm run dev로 실행한다.","answer":false,"explanation":"상위 폴더가 아니라 생성된 프로젝트 폴더로 이동한 뒤 npm run dev를 실행해야 한다. [p.17]","source":"8장 [p.17]","difficulty":"표준"},
   {"id":"umx42g5bwiau0","category":"AJAX","question":"AJAX만으로 SPA를 구현하면 앱이 커질수록 DOM 요소 선택과 데이터 바인딩이 단순해진다.","answer":false,"explanation":"AJAX만으로 SPA를 구현하면 앱이 커질수록 DOM 요소 선택·HTML 조작·데이터 바인딩이 복잡해진다. [p.3]","source":"8장 [p.3]","difficulty":"표준"},
   {"id":"umx42g5bxa65r","category":"DOM 성능","question":"잦은 DOM 변화는 CSS 연산, 레이아웃 구성, repaint를 유발해 성능을 느리게 할 수 있다.","answer":true,"explanation":"DOM이 자주 바뀌면 CSS 연산·레이아웃 구성·repaint가 반복되어 성능이 느려질 수 있다. [p.3]","source":"8장 [p.3]","difficulty":"기초"},
-  {"id":"umx42g5byah44","category":"ReactJS","question":"ReactJS는 페이스북에서 개발한 사용자 인터페이스 라이브러리이다.","answer":true,"explanation":"ReactJS는 페이스북이 개발한, 재사용 가능한 UI 컴포넌트를 만드는 사용자 인터페이스 라이브러리이다. [p.5]","source":"8장 [p.5]","difficulty":"기초"},
   {"id":"umx42g5bz7ua8","category":"Virtual DOM","question":"Virtual DOM은 실제 DOM을 직접 조작하는 것보다 항상 빠른 실행을 보장한다.","answer":false,"explanation":"Virtual DOM은 렌더링을 최적화하지만 무조건 빠른 실행을 보장하는 것은 아니다. [p.5]","source":"8장 [p.5]","difficulty":"표준"},
   {"id":"umx42g5c0120w","category":"Virtual DOM","question":"Browser DOM은 입력·상태·이벤트(Input, status and events)를 React Virtual DOM으로 전달한다.","answer":true,"explanation":"Browser DOM은 입력·상태·이벤트를 Virtual DOM으로 보내고, Virtual DOM은 최소한의 최적화 업데이트를 Browser DOM에 전달한다. [p.5]","source":"8장 [p.5]","difficulty":"표준"},
   {"id":"umx42g5c1gced","category":"Virtual DOM","question":"React에서 데이터가 변경되면 실제 DOM 전체를 먼저 다시 그린 뒤 그 결과를 Virtual DOM에 반영한다.","answer":false,"explanation":"데이터가 변경되면 Virtual DOM을 리렌더링한 뒤 실제 DOM과 달라진 부분만 반영한다(방향과 범위가 반대). [p.5]","source":"8장 [p.5]","difficulty":"심화"},
@@ -18,7 +17,6 @@ const QUESTIONS = [
   {"id":"umx42g5c50swb","category":"React 특징","question":"React는 모든 기능이 내장된 대형 프레임워크라서 서드파티 라이브러리가 필요 없다.","answer":false,"explanation":"React는 핵심 기능만으로 구성된 작은 라이브러리여서 필요하면 Redux, React Router 같은 서드파티 라이브러리를 쓴다. [p.7]","source":"8장 [p.7]","difficulty":"표준"},
   {"id":"umx42g5c6yinf","category":"React 특징","question":"React는 재사용 가능한 UI 컴포넌트를 통해 개발 시간을 단축할 수 있다.","answer":true,"explanation":"재사용 가능한 UI 컴포넌트 덕분에 개발 시간이 줄고 유지보수성이 높아진다. [p.7]","source":"8장 [p.7]","difficulty":"기초"},
   {"id":"umx42g5c7o9qf","category":"SEO","question":"Googlebot이 JavaScript 실행 결과까지 검색할 수 있게 되었으므로, SSR은 SEO에 더 이상 유리할 것이 없다.","answer":false,"explanation":"JS 렌더링에는 추가 처리가 필요하고 모든 크롤러가 구글처럼 JS를 처리하지는 않으므로 SSR이 여전히 SEO에 유리할 수 있다. [p.9]","source":"8장 [p.9]","difficulty":"심화"},
-  {"id":"umx42g5c8vrfw","category":"JS 엔진","question":"Chakra는 모질라의 JavaScript 해석 엔진이다.","answer":false,"explanation":"Chakra는 인터넷 익스플로러의 엔진이고, 모질라의 엔진은 SpiderMonkey이다. [p.11]","source":"8장 [p.11]","difficulty":"표준"},
   {"id":"umx42g5c9iggp","category":"Node.js","question":"Node.js를 통해 JavaScript가 웹 프론트엔드 구현을 넘어 범용적인 프로그래밍 언어로 확장되었다.","answer":true,"explanation":"Node.js는 브라우저 밖에서도 JavaScript를 실행하게 해 JavaScript를 범용 언어로 확장했다. [p.11]","source":"8장 [p.11]","difficulty":"기초"},
   {"id":"umx42g5cakoxk","category":"프로젝트 폴더 구조","question":"React 프로젝트에서 public 폴더는 실제 소스코드를 두는 폴더이다.","answer":false,"explanation":"public은 이미지·index.html 같은 정적(static) 파일 경로이고, 실제 소스코드는 src에 둔다. [p.19]","source":"8장 [p.19]","difficulty":"표준"},
   {"id":"umx42g5cbsw9l","category":"컴포넌트","question":"리액트 컴포넌트 이름은 소문자로 시작해도 무방하다.","answer":false,"explanation":"리액트 컴포넌트 이름은 항상 대문자로 시작해야 한다. [p.21]","source":"8장 [p.21]","difficulty":"표준"},

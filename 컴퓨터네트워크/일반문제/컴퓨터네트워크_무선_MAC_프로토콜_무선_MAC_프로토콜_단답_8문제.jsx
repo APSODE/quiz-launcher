@@ -1,8 +1,7 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-04
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 무선 MAC 프로토콜 단답 8문제","topic":"무선 MAC 프로토콜","scopeRev":8,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"6장 무선 MAC 프로토콜 단답 7문제","topic":"무선 MAC 프로토콜","uploader":"apsode"};
 
 const QUESTIONS = [
-  {"id":"umx8pes9llz4q","category":"무선 통신 문제","question":"산·건물 같은 장애물 때문에 두 단말이 서로의 신호를 수신하지 못해 충돌 감지가 불가능해지는 무선 환경의 문제는?","answers":["숨은 단말 문제","숨은단말문제","숨은 단말","숨은단말","Hidden Terminal Problem","Hidden Terminal","히든 터미널 문제","히든 터미널","히든터미널","히든터미널문제","히든 터미널 문제","숨겨진 단말 문제","숨겨진 단말","숨겨진단말문제"],"displayAnswer":"숨은 단말 문제","hint":"거리 때문에 생기는 신호 세기 감소 문제와 원인이 다른, 무선랜이 CSMA/CD를 못 쓰는 또 하나의 이유이다.","explanation":"장애물로 인해 두 단말(A, C)이 서로의 신호를 받지 못하는 것이 숨은 단말 문제이다. [p.10]","source":"무선 MAC 프로토콜 [p.10]","difficulty":"기초"},
   {"id":"umx8pes9myj9w","category":"무선 통신 특징","question":"송신 신호가 건물 등에 반사되어, 같은 신호가 서로 다른 시간에 목적지에 도착하는 무선 통신 현상은?","answers":["멀티 패스","멀티패스","Multi-Path","Multipath","Multi Path","다중 경로","다중경로"],"displayAnswer":"멀티 패스","hint":"무선 통신의 3가지 물리적 특징 중 신호 세기 감소, 간섭 및 충돌이 아닌 나머지 하나이다.","explanation":"반사로 여러 경로의 신호가 서로 다른 시간에 도착하는 현상을 멀티 패스라 한다. [p.8]","source":"무선 MAC 프로토콜 [p.8]","difficulty":"기초"},
   {"id":"umx8pes9nl0hg","category":"Wi-Fi 동작 모드","question":"제어 장치 없이 경쟁 기반 접속으로 최선형 서비스를 제공하는 Wi-Fi의 기본(필수) 동작 모드는? (약어로)","answers":["DCF","Distributed Coordination Function"],"displayAnswer":"DCF","hint":"AP가 제어하는 선택 모드인 PCF와 짝을 이루는 모드이다.","explanation":"DCF는 CSMA/CA 기반의 경쟁 접속 기본 모드이고, PCF는 AP가 제어하는 선택 모드이다. [p.11]","source":"무선 MAC 프로토콜 [p.11]","difficulty":"기초"},
   {"id":"umx8pes9o9zw2","category":"CSMA/CA 충돌 회피","question":"CSMA/CA 충돌 회피 1단계에서, 전파지연 시간 차이로 채널 사용을 놓치지 않도록 여러 번 채널을 감지하며 기다리는 일정 시간은? (약어로)","answers":["DIFS","DCF Inter Frame Space","DCF InterFrame Space","DCF Interframe Space"],"displayAnswer":"DIFS","hint":"충돌 회피 2단계인 백오프 타이머 대기보다 앞서 거치는 1단계 대기 시간으로, 802.11 표준마다 값이 정해져 있다.","explanation":"DIFS 동안 여러 번 채널을 감지하는 것은 전파지연 시간 차이로 인한 채널 사용 미감지를 피하기 위함이다. [p.13]","source":"무선 MAC 프로토콜 [p.13]","difficulty":"기초"},
