@@ -1,0 +1,22 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"9장","title":"9장 재귀·상속 OX 17문제","topic":"재귀·상속","scopeRev":7,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxeuih62agot","category":"재귀 기본","question":"성공적인 재귀 함수는 재귀 경우와 별도로 하나 이상의 기반 경우(정지 경우)를 가져야 한다.","answer":true,"explanation":"성공적인 재귀 함수는 하나 이상의 재귀 경우와 하나 이상의 기반 경우를 모두 가져야 한다. [재귀 p.4]","source":"9장 [재귀 p.4]","difficulty":"기초"},
+  {"id":"umxeuih63z0pn","category":"함수 스택","question":"무한 재귀라도 메모리가 넉넉하면 스택 오버플로우 없이 계속 실행될 수 있다.","answer":false,"explanation":"메모리는 유한해 스택 크기에 제한이 있으므로 무한 재귀는 항상 스택 오버플로우를 일으킨다. [재귀 p.5]","source":"9장 [재귀 p.5]","difficulty":"표준"},
+  {"id":"umxeuih64hh22","category":"재귀와 반복","question":"재귀를 허용하지 않는 프로그래밍 언어도 있다.","answer":true,"explanation":"재귀는 항상 필요한 것은 아니며 재귀를 허용하지 않는 언어도 있다. [재귀 p.6]","source":"9장 [재귀 p.6]","difficulty":"기초"},
+  {"id":"umxeuih65717v","category":"재귀 설계","question":"재귀 함수를 설계할 때 점검할 속성에는 각 정지 경우가 맞는 값을 반환하는지가 포함된다.","answer":true,"explanation":"재귀 설계 점검 속성은 무한 재귀가 없을 것, 각 정지 경우가 맞는 값을 반환할 것, 재귀 경우가 맞는 값을 반환할 것의 3가지이다. [재귀 p.9]","source":"9장 [재귀 p.9]","difficulty":"기초"},
+  {"id":"umxeuih66u91x","category":"상속 기본","question":"파생 클래스 정의에는 기반 클래스에서 물려받는 멤버를 모두 다시 나열해야 한다.","answer":false,"explanation":"기반 클래스 멤버는 자동으로 상속되므로 파생 클래스 정의에는 새로운 멤버나 재정의할 멤버만 나열한다. [상속 p.6, p.14]","source":"9장 [상속 p.6, p.14]","difficulty":"표준"},
+  {"id":"umxeuih67j40r","category":"파생 클래스 생성자","question":"파생 클래스 생성자는 자신의 본문을 먼저 실행한 뒤 기반 클래스 생성자를 호출한다.","answer":false,"explanation":"파생 클래스 생성자가 가장 먼저 하는 일은 기반 클래스 생성자를 호출해 기반 클래스의 멤버 변수를 초기화하는 것이다. [상속 p.9]","source":"9장 [상속 p.9]","difficulty":"표준"},
+  {"id":"umxeuih68msgj","category":"private 멤버 상속","question":"파생 클래스는 기반 클래스의 private 멤버 변수도 상속받는다.","answer":true,"explanation":"private 멤버 변수는 상속되지만 파생 클래스 멤버 함수에서도 이름으로 직접 접근할 수 없을 뿐이다(상속되지 않는 것은 private 멤버 함수). [상속 p.11, p.28]","source":"9장 [상속 p.11, p.28]","difficulty":"심화"},
+  {"id":"umxeuih691phb","category":"protected","question":"public 상속이 여러 단계 이어질 때, 추가로 파생된 클래스에서도 최초 기반 클래스의 protected 멤버에 이름으로 직접 접근할 수 있다.","answer":true,"explanation":"protected 멤버는 파생 클래스뿐 아니라 추가적인 파생에서도 이름으로 접근을 허용한다. [상속 p.13]","source":"9장 [상속 p.13]","difficulty":"표준"},
+  {"id":"umxeuih6abhi0","category":"protected","question":"protected 멤버의 사용은 정보 은닉을 위반한다는 견해가 있다.","answer":true,"explanation":"protected 멤버는 파생 클래스와 그 이후 파생에서도 직접 접근을 허용하므로 정보 은닉을 위반한다는 견해가 있다. [상속 p.13]","source":"9장 [상속 p.13]","difficulty":"기초"},
+  {"id":"umxeuih6bopml","category":"멤버 함수 재정의","question":"파생 클래스에서 멤버 함수를 재정의하면 파생 클래스 객체로는 기반 클래스 버전의 그 함수를 더 이상 호출할 수 없다.","answer":false,"explanation":"재정의해도 기반 클래스의 정의는 사라지지 않으며 `객체.기반클래스::함수()` 형태로 호출할 수 있다. [상속 p.16]","source":"9장 [상속 p.16]","difficulty":"표준"},
+  {"id":"umxeuih6co1ai","category":"재정의와 오버로딩","question":"파생 클래스에서 기반 클래스 멤버 함수와 이름은 같지만 매개변수 목록이 다른 함수를 정의하는 것은 재정의에 해당한다.","answer":false,"explanation":"재정의는 같은 매개변수 목록으로 다시 작성하는 것이고, 다른 매개변수 목록(다른 시그니처)으로 정의하는 것은 오버로딩이다. [상속 p.14~15]","source":"9장 [상속 p.14~15]","difficulty":"표준"},
+  {"id":"umxeuih6dfj14","category":"시그니처","question":"이름과 매개변수 목록이 같고 반환형만 다른 두 함수는 시그니처가 서로 다르다.","answer":false,"explanation":"시그니처는 함수 이름과 매개변수 목록의 형만 포함하며 반환형은 포함하지 않으므로 두 함수의 시그니처는 같다. [상속 p.15]","source":"9장 [상속 p.15]","difficulty":"심화"},
+  {"id":"umxeuih6eft81","category":"시그니처","question":"이름이 같고 매개변수의 형과 개수가 같아도 매개변수의 순서가 다르면 시그니처가 다르다.","answer":true,"explanation":"시그니처는 매개변수 목록의 형을 순서·수·형까지 포함해 구분한다. [상속 p.15]","source":"9장 [상속 p.15]","difficulty":"표준"},
+  {"id":"umxeuih6fyqf8","category":"소멸자","question":"파생 클래스 소멸자 본문에서는 기반 클래스 소멸자를 명시적으로 호출해야 한다.","answer":false,"explanation":"파생 클래스 소멸자가 호출되면 기반 클래스 소멸자가 자동으로 호출되므로 명시적으로 호출할 필요가 없다. [상속 p.19]","source":"9장 [상속 p.19]","difficulty":"표준"},
+  {"id":"umxeuih6gj64d","category":"상속 방식과 접근","question":"public 상속을 하면 기반 클래스의 protected 멤버는 파생 클래스에서 public 멤버가 된다.","answer":false,"explanation":"public 상속에서는 기반 클래스의 public은 public, protected는 protected 그대로 상속된다. [상속 p.20~21]","source":"9장 [상속 p.20~21]","difficulty":"표준"},
+  {"id":"umxeuih6h8kbp","category":"상속 방식과 접근","question":"protected 상속을 하면 기반 클래스의 private 멤버도 파생 클래스에서 이름으로 직접 접근할 수 있다.","answer":false,"explanation":"기반 클래스의 private 멤버는 public·protected·private 어느 방식으로 상속해도 숨겨져 직접 접근할 수 없다. [상속 p.20~21]","source":"9장 [상속 p.20~21]","difficulty":"심화"},
+  {"id":"umxeuih6iihbk","category":"다중 상속","question":"C++에서 다중 상속은 모호성이 크고 위험하므로 권장되지 않는다.","answer":true,"explanation":"C++은 다중 상속을 지원하지만 모호성이 크고 위험하여 권장하지 않는다. [상속 p.3, p.22]","source":"9장 [상속 p.3, p.22]","difficulty":"기초"},
+];
