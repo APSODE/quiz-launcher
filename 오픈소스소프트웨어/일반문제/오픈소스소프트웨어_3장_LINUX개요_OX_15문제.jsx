@@ -1,8 +1,7 @@
-// 업로드: 445 나무젓가락 도둑(ronaldo) · 2026-11-24
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 LINUX개요 OX 15문제","topic":"리눅스 구조 · 터미널 · 기초 명령","uploader":"ronaldo"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 LINUX개요 OX 14문제","topic":"리눅스 구조 · 터미널 · 기초 명령","uploader":"ronaldo"};
 
 const QUESTIONS = [
-  {"id":"umwux1lrt23q9","category":"리눅스 역사","question":"리누스 토르발스가 뉴스 그룹에 리눅스 개발 소식을 포스팅한 1991년 8월 26일이 리눅스 탄생일이다.","answer":true,"explanation":"1991년 8월 26일 토르발스가 뉴스 그룹에 리눅스 개발 소식을 포스팅한 날을 리눅스 탄생일로 본다. [p.2]","source":"3장 p.2","difficulty":"기초"},
   {"id":"umwux1lruhte0","category":"리눅스 특징","question":"리눅스는 다중 처리(Multi-Tasking) 시스템이다.","answer":true,"explanation":"리눅스는 다중 사용자(Multi-User)이면서 다중 처리(Multi-Tasking)를 지원하는 시스템이다. [p.5]","source":"3장 p.5","difficulty":"기초"},
   {"id":"umwux1lrvv2gq","category":"터미널","question":"터미널을 열었을 때의 기본 디렉터리는 루트 디렉터리(/)이다.","answer":false,"explanation":"터미널의 기본 디렉터리는 루트(/)가 아니라 사용자의 홈 디렉터리이다. [p.14]","source":"3장 p.14","difficulty":"표준"},
   {"id":"umwux1lrwnwh9","category":"리눅스 특징","question":"리눅스는 대부분 C언어로 작성되어 있다.","answer":true,"explanation":"리눅스는 대부분 C언어로 작성되어 있어 이식성이 뛰어나다. [p.5]","source":"3장 p.5","difficulty":"기초"},

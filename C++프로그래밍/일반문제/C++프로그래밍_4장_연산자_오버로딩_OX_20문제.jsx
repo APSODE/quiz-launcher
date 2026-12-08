@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"4장","title":"4장 연산자 오버로딩 OX 20문제","topic":"연산자 오버로딩","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"4장","title":"4장 연산자 오버로딩 OX 18문제","topic":"연산자 오버로딩","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42n4vs89fk","category":"const와 익명 객체","question":"생성자는 리턴형이 없는 void 함수이다.","answer":false,"explanation":"생성자는 void 함수가 아니며, 호출 시 해당 클래스의 임시 객체(익명 객체)를 리턴한다. [p.8]","source":"4장 p.8","difficulty":"기초"},
@@ -13,10 +13,8 @@ const QUESTIONS = [
   {"id":"umx42n4w096on","category":"연산자 오버로딩 기초","question":"&&, ||, , 연산자를 오버로딩해도 기존의 단락 평가(short-circuit evaluation)가 그대로 유지된다.","answer":false,"explanation":"&&, ||, , 연산자를 오버로딩하면 단락 평가가 사라지고 완전 평가로 동작하므로 일반적으로 오버로딩하지 않는다. [p.18]","source":"4장 p.18","difficulty":"심화"},
   {"id":"umx42n4w17xru","category":"프렌드 함수와 클래스","question":"클래스 C 내부에 friend class F;를 선언하면 C도 F의 private 멤버에 접근할 수 있다.","answer":false,"explanation":"프렌드 클래스 관계는 단방향이므로 F만 C의 private 멤버에 접근할 수 있고, C는 F의 프렌드가 아니다. [p.22]","source":"4장 p.22","difficulty":"표준"},
   {"id":"umx42n4w21qp0","category":"입출력 · 특수 연산자","question":"입력 연산자 >>는 객체의 값을 변경해야 하므로 두 번째 매개변수에 const를 붙이지 않는다.","answer":true,"explanation":"입력 연산자 >>는 입력받은 데이터를 객체에 저장해야 하므로 두 번째 매개변수를 비-const 참조(예: Money& amount)로 받는다. [p.24]","source":"4장 p.24","difficulty":"표준"},
-  {"id":"umx42n4w3bncd","category":"입출력 · 특수 연산자","question":"할당 연산자 =는 비멤버 프렌드 함수로 오버로딩할 수 있다.","answer":false,"explanation":"할당 연산자 =는 언어 규칙상 반드시 멤버 함수로만 오버로딩해야 한다. [p.25]","source":"4장 p.25","difficulty":"표준"},
   {"id":"umx42n4w48gmw","category":"입출력 · 특수 연산자","question":"클래스에 포인터 멤버가 포함된 경우 디폴트 할당 연산자만으로는 부족하므로 = 연산자를 직접 오버로딩해야 한다.","answer":true,"explanation":"컴파일러가 제공하는 디폴트 할당 연산자는 멤버 간 단순 복사만 수행하므로 포인터 멤버가 있으면 직접 오버로딩해야 한다. [p.25]","source":"4장 p.25","difficulty":"표준"},
   {"id":"umx42n4w5coir","category":"증감 연산자","question":"후위 증가 연산자 operator++(int)의 int 매개변수는 증가시킬 크기를 전달받기 위한 것이다.","answer":false,"explanation":"후위 버전의 int 매개변수는 전위 버전과 구분하기 위한 컴파일러 마커 역할이며 실제로 사용하지 않는다. [p.26~27]","source":"4장 p.26~27","difficulty":"심화"},
-  {"id":"umx42n4w6o0ae","category":"입출력 · 특수 연산자","question":"배열 연산자 []는 비멤버 프렌드 함수로 오버로딩할 수 있다.","answer":false,"explanation":"배열 연산자 []는 반드시 멤버 함수로만 오버로딩해야 한다. [p.28]","source":"4장 p.28","difficulty":"표준"},
   {"id":"umx42n4w7bxgb","category":"멤버 · 비멤버 오버로딩","question":"Fraction 클래스에 operator+를 멤버 함수로 오버로딩하면 3.4 + f1도 자동 형 변환되어 정상 컴파일된다.","answer":false,"explanation":"3.4는 Fraction 객체가 아니므로 멤버 함수의 호출 객체가 될 수 없어 컴파일되지 않으며, 비멤버 함수로 오버로딩해야 한다. [p.30]","source":"4장 p.30","difficulty":"심화"},
   {"id":"umx42n4w8kvap","category":"멤버 · 비멤버 오버로딩","question":"비멤버 함수로 오버로딩한 연산자는 클래스의 private 멤버에 직접 접근할 수 없다.","answer":true,"explanation":"일반 비멤버 함수는 캡슐화 규칙에 따라 private 멤버에 직접 접근할 수 없으므로 접근자 함수를 호출해야 한다. [p.7, p.19]","source":"4장 p.7, p.19","difficulty":"기초"},
   {"id":"umx42n4w9un4g","category":"입출력 · 특수 연산자","question":"입출력 연산자 <<와 >>는 연쇄 호출을 지원하기 위해 첫 번째 인자인 스트림 객체를 참조로 리턴해야 한다.","answer":true,"explanation":"cout << \"I have \" << amount << endl; 같은 연쇄 호출을 위해 ostream& 또는 istream&을 리턴해야 한다. [p.23~24, p.29]","source":"4장 p.23~24, p.29","difficulty":"표준"},

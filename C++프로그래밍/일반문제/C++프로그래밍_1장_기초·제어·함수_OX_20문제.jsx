@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"1장","title":"1장 기초·제어·함수 OX 20문제","topic":"기초·제어·함수","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"1장","title":"1장 기초·제어·함수 OX 19문제","topic":"기초·제어·함수","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42omni7qrg","category":"자료형","question":"C++에는 `byte` 자료형이 없다.","answer":true,"explanation":"C++에는 `byte` 자료형이 존재하지 않는다. [기초+제어 p.8~9]","difficulty":"기초","source":"1장 기초+제어 p.8~9"},
@@ -21,5 +21,4 @@ const QUESTIONS = [
   {"id":"umx42omny57z7","category":"Call-by-Value","question":"Call-by-Value 매개변수로 작성한 `swap` 함수는 호출한 쪽의 두 변수 값을 서로 바꾼다.","answer":false,"explanation":"Call-by-Value는 실제 인자의 복사본을 전달하므로 원본을 수정할 수 없어 `swap`이 동작하지 않는다. [함수 p.19]","difficulty":"표준","source":"1장 함수 p.19"},
   {"id":"umx42omnzagvl","category":"매개변수 전달","question":"하나의 함수 매개변수 리스트에는 Call-by-Value와 Call-by-Reference를 혼합해 사용할 수 없다.","answer":false,"explanation":"한 함수의 매개변수 리스트에 두 방식을 혼합하여 사용할 수 있다. [함수 p.26]","difficulty":"표준","source":"1장 함수 p.26"},
   {"id":"umx42omo0px5f","category":"디폴트 인자","question":"디폴트 인자는 함수 선언부와 함수 정의부 모두에 동일하게 표기해야 한다.","answer":false,"explanation":"디폴트 인자는 함수 선언(프로토타입)에만 명시하며 정의부에 중복 표기하지 않는다. [함수 p.31~32]","difficulty":"표준","source":"1장 함수 p.31~32"},
-  {"id":"umx42omo1mt02","category":"assert","question":"`#include <cassert>` 이전에 `#define NDEBUG`를 추가하면 프로그램 전체의 `assert`가 비활성화된다.","answer":true,"explanation":"`#define NDEBUG`는 반드시 `#include <cassert>` 앞에 있어야 프로그램 전체의 `assert`를 끌 수 있다. [함수 p.37]","difficulty":"표준","source":"1장 함수 p.37"},
 ];

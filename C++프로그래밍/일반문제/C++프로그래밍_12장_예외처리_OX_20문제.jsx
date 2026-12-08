@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"12장","title":"12장 예외처리 OX 20문제","topic":"예외처리","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"12장","title":"12장 예외처리 OX 19문제","topic":"예외처리","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42oi0ukoll","category":"고전적 오류 처리","question":"`assert(false)`를 이용한 런타임 중단 방식은 모든 반복 작업이 중단되는 문제가 있다.","answer":true,"explanation":"`assert(false)`는 오류 발생 시 프로그램을 즉시 중단시키므로 모든 반복 작업이 멈추는 문제가 있다. [p.4]","source":"12장 p.4","difficulty":"기초"},
@@ -18,7 +18,6 @@ const QUESTIONS = [
   {"id":"umx42oi17aa2y","category":"예외 전파와 전달","question":"`catch` 블록에서 잡은 예외를 상위 호출 함수로 다시 전달할 때는 `return;`을 사용한다.","answer":false,"explanation":"`catch` 블록 내부에서 예외를 상위 호출 함수로 재전달할 때는 `return;`이 아니라 피연산자 없이 `throw;`를 실행한다. [p.20]","source":"12장 p.20","difficulty":"표준"},
   {"id":"umx42oi18cvhu","category":"생성자 예외와 메모리","question":"C++에서 생성자 내부에서 예외가 발생해 객체 생성이 완료되지 못하면 소멸자가 호출되지 않는다.","answer":true,"explanation":"생성자 내부에서 예외가 발생해 객체가 완전하게 생성되지 못하면 해당 객체의 소멸자는 호출되지 않는다. [p.23]","source":"12장 p.23","difficulty":"표준"},
   {"id":"umx42oi1925zq","category":"예외 클래스","question":"기반 예외 클래스의 `catch` 블록은 그로부터 파생된 예외 클래스의 예외도 잡을 수 있다.","answer":true,"explanation":"예외 클래스도 상속 계층을 가질 수 있어, 기반 예외 클래스의 `catch` 블록이 파생 예외 클래스의 예외까지 잡을 수 있다. [p.18]","source":"12장 p.18","difficulty":"심화"},
-  {"id":"umx42oi1a9wj6","category":"표준 예외","question":"`bad_cast`와 `bad_typeid`는 `<stdexcept>` 헤더에 정의되어 있다.","answer":false,"explanation":"`bad_cast`와 `bad_typeid`는 `<stdexcept>`가 아니라 `<typeinfo>` 헤더에 정의되어 있다. [p.18]","source":"12장 p.18","difficulty":"심화"},
   {"id":"umx42oi1bqfp3","category":"예외 처리 패턴","question":"예외 처리 패턴 3에서는 피호출 함수의 `try` 블록과 `catch` 블록 모두에 `throw`가 하나씩 존재한다.","answer":true,"explanation":"패턴 3에서는 호출 함수와 피호출 함수 모두에 `try-catch`를 두며, 피호출 함수의 `try`와 `catch` 구문 모두에 `throw`가 하나씩 있다. [p.11]","source":"12장 p.11","difficulty":"심화"},
   {"id":"umx42oi1cxnul","category":"생성자 예외와 메모리","question":"생성자 내부에서 `new`로 힙 메모리를 할당한 뒤 예외가 발생하면 소멸자가 자동으로 호출되어 힙 메모리를 해제한다.","answer":false,"explanation":"생성자가 완료되지 못하면 소멸자가 호출되지 않으므로 생성자에서 `new`로 할당한 힙 메모리는 해제되지 않아 누수가 발생한다. [p.25]","source":"12장 p.25","difficulty":"심화"},
   {"id":"umx42oi1d7bo2","category":"생성자 예외와 메모리","question":"스택에 생성되는 객체의 생성자 내부에서 예외가 발생하면 스택에 할당된 메모리도 해제되지 않고 누수된다.","answer":false,"explanation":"스택 객체의 생성자에서 예외가 발생하면 소멸자는 호출되지 않지만, 스택에 할당된 메모리는 자동으로 해제된다. [p.23]","source":"12장 p.23","difficulty":"심화"},

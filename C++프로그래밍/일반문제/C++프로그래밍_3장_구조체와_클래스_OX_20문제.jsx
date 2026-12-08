@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"3장","title":"3장 구조체와 클래스 OX 20문제","topic":"구조체와 클래스","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"3장","title":"3장 구조체와 클래스 OX 19문제","topic":"구조체와 클래스","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42n2kgtbqm","category":"구조체","question":"구조체 정의를 작성하면 즉시 메모리에 공간이 할당된다.","answer":false,"explanation":"구조체 정의는 새로운 자료형을 선언하는 의미이며, 정의 자체만으로는 메모리에 할당되지 않는다. [p.3~4]","source":"3장 p.3~4","difficulty":"기초"},
@@ -20,6 +20,5 @@ const QUESTIONS = [
   {"id":"umx42n2kv8jj9","category":"const와 인라인","question":"클래스 멤버 함수의 구현 코드를 클래스 정의 내부에 작성하면 자동으로 인라인(inline) 처리된다.","answer":true,"explanation":"일반 함수는 inline 키워드를 붙여야 하지만, 클래스 멤버 함수는 클래스 정의 내부에 구현하면 자동으로 인라인 처리된다. [p.41]","source":"3장 p.41","difficulty":"표준"},
   {"id":"umx42n2kwspdx","category":"정적 멤버","question":"정적(static) 멤버 함수 내부에서도 클래스의 일반(비정적) 멤버 변수에 접근할 수 있다.","answer":false,"explanation":"정적 멤버 함수는 객체의 데이터를 참조하지 않으므로 내부에서는 오직 정적 데이터만 사용할 수 있다. [p.43]","source":"3장 p.43","difficulty":"표준"},
   {"id":"umx42n2kx22k0","category":"분리 컴파일","question":"사용자가 직접 만든 헤더 파일은 #include <파일명.h> 형식으로 현재 디렉토리에서 검색한다.","answer":false,"explanation":"사용자 생성 헤더 파일은 큰따옴표를 사용한 #include \"클래스이름.h\" 형식으로 현재 디렉토리에서 검색한다. [p.49]","source":"3장 p.49","difficulty":"표준"},
-  {"id":"umx42n2kysmn0","category":"벡터","question":"벡터의 capacity()는 항상 현재 원소 개수인 size() 이상의 값을 리턴한다.","answer":true,"explanation":"capacity()는 현재 할당된 메모리 용량을 리턴하며, 항상 현재 원소 개수인 size() 이상을 유지한다. [p.56]","source":"3장 p.56","difficulty":"표준"},
   {"id":"umx42n2kz3c7k","category":"생성자","question":"C++의 생성자에서는 Java의 this() 생성자를 그대로 사용할 수 있다.","answer":false,"explanation":"C++에서는 Java의 this() 생성자를 사용할 수 없다. [p.31, p.33]","source":"3장 p.31, p.33","difficulty":"심화"},
 ];

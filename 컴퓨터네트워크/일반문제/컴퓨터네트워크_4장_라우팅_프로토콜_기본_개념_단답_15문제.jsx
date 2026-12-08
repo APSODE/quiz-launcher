@@ -1,10 +1,9 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 단답 15문제","topic":"라우팅 프로토콜 기본 개념","scopeRev":5,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"4장 라우팅 프로토콜 기본 개념 단답 14문제","topic":"라우팅 프로토콜 기본 개념","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umwuu6mjagnig","category":"IGP·EGP","question":"한 AS 내부에 포함된 라우터들 간에 정보를 교환하여 경로를 설정하는 프로토콜 범주를 무엇이라 하는가? (영문 약어 또는 풀네임)","answers":["IGP","Interior Gateway Protocol","내부 게이트웨이 프로토콜","내부게이트웨이프로토콜"],"displayAnswer":"IGP","hint":"RIP·OSPF가 이 범주에 속한다.","explanation":"IGP는 한 AS 내부 라우터 간 경로를 설정하며 RIP·IGRP·OSPF·EIGRP·IS-IS가 속한다. [p.22]","difficulty":"기초","source":"4장 [p.22]"},
   {"id":"umwuu6mjb2buv","category":"동적 라우팅","question":"동적 라우팅 프로토콜이 최적 경로를 계산할 때 사용하는 기준 값을 무엇이라 하는가?","answers":["메트릭","Metric","매트릭"],"displayAnswer":"메트릭","hint":"홉, 대역폭, Load, 안정도 등이 그 종류이다.","explanation":"메트릭은 동적 라우팅 프로토콜이 최적 경로 계산에 쓰는 기준 값이다. [p.35]","difficulty":"기초","source":"4장 [p.35]"},
-  {"id":"umwuu6mjcaus6","category":"정적 라우팅","question":"단일 경로에 의해서만 접근되는 망을 무엇이라 하는가?","answers":["스텁 네트워크","스텁네트워크","스텁","Stub Network","Stub","StubNetwork"],"displayAnswer":"스텁 네트워크","explanation":"스텁 네트워크는 단일 경로로 접근되는 네트워크이며, 일반 네트워크와 연결할 때 주로 정적 라우팅을 쓴다. [p.28]","difficulty":"기초","source":"4장 [p.28]"},
   {"id":"umwuu6mjdonan","category":"라우팅 테이블","question":"라우팅 테이블의 항목 중 패킷을 넘겨받을 바로 이웃 라우터의 주소를 나타내는 것은?","answers":["Next Hop","NextHop","Next-Hop","넥스트 홉","넥스트홉","다음 홉","다음홉"],"displayAnswer":"Next Hop","explanation":"Next Hop은 패킷을 전송할 다음 라우터의 주소이며, 라우터는 테이블을 참고해 이를 선정한다. [p.3, 5]","difficulty":"기초","source":"4장 [p.3, 5]"},
   {"id":"umwuu6mjej72e","category":"메트릭 종류","question":"최적 경로 계산 기준 값의 종류 중 링크·라우터의 활용률을 나타내는 것은?","answers":["Load","로드","부하"],"displayAnswer":"Load","explanation":"메트릭 종류는 홉(라우터 수), 대역폭(bps), Load(링크·라우터 활용률), 안정도(BER)이다. [p.35]","difficulty":"기초","source":"4장 [p.35]"},
   {"id":"umwuu6mjf27om","category":"디폴트 라우팅","question":"라우팅 테이블에 목적지 경로 정보가 없는 패킷을 보낼 경로를 관리자가 직접 입력하는 방식으로, Cisco 라우터에서 `ip route 0.0.0.0 0.0.0.0 <인접 라우터 IP>` 명령으로 설정하는 라우팅 방식은?","answers":["디폴트 라우팅","디폴트라우팅","Default Routing","DefaultRouting","기본 라우팅","기본라우팅"],"displayAnswer":"디폴트 라우팅","explanation":"목적지 경로가 없을 때 쓸 경로를 관리자가 입력하는 디폴트 라우팅이며, 경로가 없으면 패킷을 폐기하는 일반 정적 라우팅과 다르다. [p.33]","difficulty":"기초","source":"4장 [p.12, 33]"},

@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"10장","title":"10장 다형성과 가상함수 OX 20문제","topic":"다형성과 가상함수","scopeRev":1,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"10장","title":"10장 다형성과 가상함수 OX 18문제","topic":"다형성과 가상함수","uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42ode61jgm","category":"다형성과 가상함수","question":"베이스 클래스의 멤버 함수에 `virtual`을 붙이지 않으면, 베이스 포인터가 파생 객체를 가리키더라도 베이스 클래스의 함수가 호출된다.","answer":true,"explanation":"`virtual`이 없으면 정적 바인딩이 적용되어 포인터의 자료형인 베이스 클래스의 함수가 호출된다. [p.3]","source":"10장 p.3","difficulty":"기초"},
@@ -12,8 +12,6 @@ const QUESTIONS = [
   {"id":"umx42oded8fm7","category":"가상 소멸자","question":"다형성을 사용하는 경우 메모리 누수를 방지하기 위해 베이스 클래스의 소멸자를 가상 소멸자로 만들어야 한다.","answer":true,"explanation":"클래스에 가상 함수가 있거나 다형성을 사용할 때는 베이스 클래스 소멸자를 가상 소멸자로 만들어야 파생 객체가 정상적으로 해제된다. [p.14~15, p.31]","source":"10장 p.14~15","difficulty":"기초"},
   {"id":"umx42odee3qbd","category":"가상 소멸자","question":"`Person* ptr = new Student;`처럼 동적 할당한 경우, 베이스 클래스 소멸자가 가상이 아니더라도 `delete ptr;` 호출 시 파생 객체가 메모리 누수 없이 삭제된다.","answer":false,"explanation":"베이스 클래스 소멸자가 가상이 아니면 `delete ptr;` 호출 시 파생 객체의 적절한 삭제가 이루어지지 않아 메모리 누수가 발생한다. [p.15]","source":"10장 p.15","difficulty":"표준"},
   {"id":"umx42odeftd7s","category":"다형성과 가상함수","question":"베이스 클래스 포인터 배열에 베이스 객체와 파생 객체를 함께 저장하여 반복문으로 가상 함수를 일괄 호출할 수 있다.","answer":true,"explanation":"`Person* ptr[4]` 같은 베이스 포인터 배열에 베이스와 파생 객체를 함께 담아 반복문으로 가상 함수 호출 및 해제를 일괄 처리할 수 있다. [p.17]","source":"10장 p.17","difficulty":"표준"},
-  {"id":"umx42odegx3oo","category":"다형성과 가상함수","question":"자바(Java)에서는 C++과 마찬가지로 가상 함수로 동작시키려면 멤버 함수마다 `virtual` 키워드를 명시해야 한다.","answer":false,"explanation":"자바(Java)에서는 모든 멤버 함수가 기본적으로 C++의 가상 함수에 대응한다. [p.18]","source":"10장 p.18","difficulty":"표준"},
-  {"id":"umx42odehdjha","category":"순수 가상 함수와 추상 클래스","question":"자바(Java)의 `abstract method`는 함수 정의가 없어 C++의 순수 가상 함수에 해당한다.","answer":true,"explanation":"자바의 `abstract method`는 구현부가 없다는 점에서 C++의 순수 가상 함수와 대응된다. [p.18]","source":"10장 p.18","difficulty":"표준"},
   {"id":"umx42odeiy4hq","category":"순수 가상 함수와 추상 클래스","question":"추상 클래스라도 일반 멤버 함수가 포함되어 있다면 객체를 직접 생성할 수 있다.","answer":false,"explanation":"순수 가상 함수를 하나라도 가진 추상 클래스는 모든 멤버의 완벽한 정의를 가지지 않으므로 객체를 직접 생성할 수 없다. [p.20, p.31]","source":"10장 p.20","difficulty":"표준"},
   {"id":"umx42odejxuu2","category":"순수 가상 함수와 추상 클래스","question":"파생 클래스가 베이스 클래스의 모든 순수 가상 함수를 정의하지 않으면 그 파생 클래스도 추상 클래스가 된다.","answer":true,"explanation":"상속받은 순수 가상 함수 중 하나라도 정의하지 않으면 여전히 순수 가상 함수를 가지므로 추상 클래스가 된다. [p.20]","source":"10장 p.20","difficulty":"표준"},
   {"id":"umx42odeklgal","category":"업캐스트와 다운캐스트","question":"베이스 클래스 객체는 `is-a` 관계에 따라 파생 클래스 객체에 직접 대입할 수 있다.","answer":false,"explanation":"파생 클래스 객체는 베이스 클래스 객체에 대입할 수 있지만, 베이스 클래스 객체를 파생 클래스 객체에 대입할 수는 없다. [p.23~24]","source":"10장 p.23~24","difficulty":"표준"},
