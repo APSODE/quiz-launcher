@@ -1,5 +1,5 @@
 // 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"11장","title":"11장 템플릿 OX 14문제","topic":"템플릿","uploader":"apsode"};
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"11장","title":"11장 템플릿 OX 12문제","topic":"템플릿","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42ofpil7ak","category":"템플릿 기초","question":"템플릿 헤더에서는 `typename T` 대신 `class T`를 사용할 수 있다.","answer":true,"explanation":"템플릿 헤더에서 `typename T` 대신 `class T`를 사용할 수 있으며, 최근에는 `typename`이 선호된다. [p.8]","source":"11장 p.8","difficulty":"기초"},
@@ -7,13 +7,11 @@ const QUESTIONS = [
   {"id":"umx42ofplnbng","category":"함수 템플릿","question":"`string` 클래스는 `<` 연산자가 정의되어 있어 두 값을 비교하는 `smaller` 템플릿 함수에 사용할 수 있다.","answer":true,"explanation":"`string` 클래스에는 `<` 연산자가 오버로드되어 있으므로 `smaller` 템플릿 함수에 정상적으로 사용할 수 있다. [p.15]","source":"11장 p.15","difficulty":"기초"},
   {"id":"umx42ofpm3fl7","category":"클래스 템플릿","question":"클래스 템플릿의 객체를 선언할 때는 `Pair<int> score;`처럼 `< >` 안에 구체적인 자료형을 지정해야 한다.","answer":true,"explanation":"클래스 템플릿 객체를 선언할 때는 `Pair<int> score;`와 같이 실제 사용할 자료형을 꺾쇠괄호 안에 명시해야 한다. [p.19]","source":"11장 p.19","difficulty":"기초"},
   {"id":"umx42ofpnpriu","category":"클래스 템플릿","question":"클래스 템플릿은 일반 함수나 함수 템플릿의 매개변수로 기본 자료형처럼 사용할 수 있다.","answer":true,"explanation":"`int addUp(const Pair<int>& curPair)`나 `template<class T> T addUp(const Pair<T>& curPair)`처럼 클래스 템플릿을 함수 매개변수로 사용할 수 있다. [p.20]","source":"11장 p.20","difficulty":"표준"},
-  {"id":"umx42ofppue7t","category":"클래스 템플릿","question":"템플릿 클래스에서도 일반 클래스와 같은 방식으로 `friend` 함수를 선언할 수 있다.","answer":true,"explanation":"템플릿 클래스에서도 일반 클래스와 동일하게 `friend` 함수를 선언할 수 있으며, 필요한 위치에 `<T>`를 포함해야 한다. [p.24]","source":"11장 p.24","difficulty":"표준"},
   {"id":"umx42ofpqm8t9","category":"클래스 템플릿","question":"템플릿 클래스는 일반 클래스나 다른 템플릿 클래스로부터 상속받아 파생될 수 있다.","answer":true,"explanation":"템플릿 클래스는 템플릿 클래스나 일반 클래스로부터 파생될 수 있으며, 파생된 클래스 역시 템플릿 클래스가 된다. [p.26]","source":"11장 p.26","difficulty":"표준"},
   {"id":"umx42ofpr6get","category":"비타입 매개변수","question":"`template <typename T, int N> void print(T (&array)[N])`처럼 자료형이 아닌 고정된 타입의 정숫값을 템플릿 매개변수로 전달할 수 있다.","answer":true,"explanation":"`int`, `char`, `size_t`, 포인터, 레퍼런스 등 고정된 자료형의 값을 템플릿 매개변수로 전달할 수 있다. [p.27~28, p.31]","source":"11장 p.27~28, p.31","difficulty":"심화"},
   {"id":"umx42ofpstvpn","category":"함수 템플릿","question":"같은 매개변수 `T`를 쓰는 템플릿 함수에 `smaller(23, 67.2)`처럼 `int`와 `double`을 함께 전달하면 컴파일러가 자동으로 `double`로 형 변환해 호출한다.","answer":false,"explanation":"같은 매개변수 `T`에 서로 다른 두 자료형을 전달하면 컴파일 오류가 발생하며, `smaller<double>(23, 67.2)`처럼 자료형을 직접 지정해야 동작한다. [p.10]","source":"11장 p.10","difficulty":"표준"},
-  {"id":"umx42ofpulgch","category":"함수 템플릿","question":"템플릿 함수에 여러 개의 자료형 매개변수를 선언했을 때 그중 일부를 함수 정의에서 사용하지 않아도 경고만 발생하고 컴파일된다.","answer":false,"explanation":"선언된 모든 템플릿 자료형 매개변수는 정의 내에서 반드시 사용되어야 하며, 미사용 시 컴파일 에러가 발생한다. [p.12]","source":"11장 p.12","difficulty":"표준"},
   {"id":"umx42ofpvplag","category":"함수 템플릿","question":"정적 배열 `int a[10], b[10];`은 할당 연산자를 사용하는 `swapValues(a, b)` 템플릿 함수로 값을 서로 교환할 수 있다.","answer":false,"explanation":"정적 배열은 대입(`=`)이 불가능하므로 할당 연산자를 사용하는 `swapValues` 호출 시 컴파일 오류가 발생한다. [p.14]","source":"11장 p.14","difficulty":"표준"},
   {"id":"umx42ofpxg7xc","category":"클래스 템플릿","question":"클래스 템플릿의 멤버 함수를 클래스 외부에서 정의할 때는 일반 클래스와 동일하게 `T Name::get() const` 형태로 작성한다.","answer":false,"explanation":"클래스 템플릿의 멤버 함수를 외부에서 정의할 때는 `template <typename T>`와 범위 지정자 `Name<T>::`를 반드시 명시해야 한다. [p.18~19]","source":"11장 p.18~19","difficulty":"심화"},
   {"id":"umx42ofpzz1xw","category":"클래스 템플릿","question":"클래스 템플릿의 매개변수 `T`가 포인터를 포함하더라도 적절한 소멸자를 갖출 필요는 없다.","answer":false,"explanation":"클래스 템플릿의 매개변수 `T`에는 할당 연산자와 복사 생성자가 잘 작동하는 유형만 대체할 수 있으며, 포인터를 포함하면 적절한 소멸자도 가져야 한다. [p.23]","source":"11장 p.23","difficulty":"심화"},
-  {"id":"umx42ofq0avqu","category":"C++과 Java 비교","question":"C++ 템플릿에서는 `int`나 `double` 같은 기본 자료형을 직접 사용할 수 없다.","answer":false,"explanation":"기본형 대신 참조 타입(wrapper class)만 사용할 수 있는 것은 Java 제네릭의 특징이며, C++ 템플릿은 `int`, `double` 등 기본형을 직접 사용할 수 있다. [p.30]","source":"11장 p.30","difficulty":"기초"},
+  {"id":"umx42ofq0avqu","category":"템플릿 자료형 인자","question":"C++ 템플릿에서는 `int`나 `double` 같은 기본 자료형을 직접 사용할 수 없다.","answer":false,"explanation":"기본형 대신 참조 타입(wrapper class)만 사용할 수 있는 것은 Java 제네릭의 특징이며, C++ 템플릿은 `int`, `double` 등 기본형을 직접 사용할 수 있다. [p.30]","source":"11장 p.30","difficulty":"기초"},
 ];

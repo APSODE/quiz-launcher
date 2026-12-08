@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"10장","title":"10장 다형성과 가상함수 OX 14문제","topic":"다형성과 가상함수","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"10장","title":"10장 다형성과 가상함수 OX 12문제","topic":"다형성과 가상함수","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umxeuhkf3od9v","category":"다형성 변수","question":"베이스 클래스의 포인터는 다형성 변수가 될 수 있지만 베이스 클래스의 레퍼런스는 다형성 변수가 될 수 없다.","answer":false,"explanation":"다형성 변수는 베이스 클래스와 파생 클래스 객체를 모두 가리킬 수 있는 베이스 클래스의 포인터와 레퍼런스 둘 다를 말한다. [p.2]","source":"10장 [p.2]","difficulty":"표준"},
@@ -14,6 +14,4 @@ const QUESTIONS = [
   {"id":"umxeuhkfcj8n8","category":"인터페이스","question":"인터페이스는 멤버 함수 중 일부만 순수 가상 함수로 갖는 클래스이다.","answer":false,"explanation":"인터페이스는 모든 멤버 함수를 순수 가상 함수로만 갖는 클래스이며 구현 파일을 만들지 않는다. [p.20]","source":"10장 [p.20]","difficulty":"표준"},
   {"id":"umxeuhkfdtg5e","category":"가상 테이블","question":"VPTR은 클래스별 가상 테이블 안에 저장되는 포인터이다.","answer":false,"explanation":"VPTR은 객체 내부에 포함되어 해당 클래스의 가상 테이블을 가리키는 포인터이고, 가상 테이블의 항목에는 가상 함수에 대한 포인터가 저장된다. [p.5]","source":"10장 [p.5]","difficulty":"표준"},
   {"id":"umxeuhkfeslpk","category":"다중 상속","question":"다중 상속은 둘 이상의 클래스를 베이스 클래스로 삼아 하나의 파생 클래스를 만드는 상속이다.","answer":true,"explanation":"다중 상속은 여러 베이스 클래스로부터 하나의 파생 클래스를 만드는 것이다. [p.26]","source":"10장 [p.26]","difficulty":"기초"},
-  {"id":"umxeuhkff60rx","category":"믹스인 클래스","question":"믹스인 클래스는 순수 가상 함수를 가지므로 그 자체로는 객체를 생성할 수 없다.","answer":true,"explanation":"믹스인 클래스는 순수 가상 함수를 가져 인스턴스화할 수 없고, 다른 클래스에 데이터 멤버를 추가해 주는 용도로 쓰인다. [p.29]","source":"10장 [p.29]","difficulty":"기초"},
-  {"id":"umxeuhkfg4dfr","category":"믹스인 클래스","question":"믹스인 클래스 방식은 `virtual public` 상속으로 공통 베이스 클래스의 멤버를 포인터를 통해 공유하여 다중 상속의 중복을 해결한다.","answer":false,"explanation":"`virtual public` 상속으로 포인터를 통해 공유하는 것은 가상 베이스 상속이고, 믹스인 클래스 방식은 순수 가상 함수를 가진 별도 클래스로 데이터 멤버를 분리해 추가 상속한다. [p.27, p.29~30]","source":"10장 [p.29~30]","difficulty":"심화"},
 ];

@@ -1,5 +1,5 @@
 // 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"1장","title":"1장 기초·제어·함수 단답 11문제","topic":"기초·제어·함수","uploader":"apsode"};
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"1장","title":"1장 기초·제어·함수 단답 10문제","topic":"기초·제어·함수","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42onfagm1q","category":"정수 나눗셈과 형 변환","question":"C++에서 식 `1 / 2 / 3.0 / 4`의 값은? (소수점 아래 한 자리까지, 예: 1.5)","answers":["0.0","0","0.00"],"displayAnswer":"0.0","explanation":"`1 / 2`는 정수 나눗셈으로 `0`, 이후 `0 / 3.0 = 0.0`, `0.0 / 4 = 0.0`이 된다. [기초+제어 p.15]","difficulty":"심화","source":"1장 기초+제어 p.15"},
@@ -8,7 +8,6 @@ const QUESTIONS = [
   {"id":"umx42onff86mz","category":"디폴트 인자","question":"세 값의 곱(부피)을 출력하는 `void showVolume(int length, int width = 1, int height = 1);`에 대해 `showVolume(4, 6)`이 출력하는 값은? (숫자만)","answers":["24"],"displayAnswer":"24","explanation":"생략된 `height`에 디폴트 값 `1`이 쓰여 `4 * 6 * 1 = 24`이다. [함수 p.32]","difficulty":"표준","source":"1장 함수 p.32"},
   {"id":"umx42onfgkmr6","category":"자료형","question":"`double` 자료형의 저장 공간은 몇 바이트인가? (숫자만)","answers":["8","8B","8바이트"],"displayAnswer":"8","explanation":"`double`은 8B를 사용하며 정밀도는 15자리이다(시스템에 따라 다를 수 있음). [기초+제어 p.7~8]","difficulty":"기초","source":"1장 기초+제어 p.7~8"},
   {"id":"umx42onfia253","category":"함수 오버로딩","question":"오버로딩 시 각 함수 정의마다 유일해야 하는, 함수 이름과 매개변수 리스트의 조합을 무엇이라 하는가?","answers":["시그니처","함수 시그니처","함수시그니처","signature"],"displayAnswer":"시그니처","explanation":"함수 시그니처는 함수 이름과 매개변수 리스트의 조합으로, 오버로딩 시 유일해야 한다. [함수 p.28]","difficulty":"기초","source":"1장 함수 p.28"},
-  {"id":"umx42onfjgp4i","category":"할당문","question":"할당문의 왼쪽에 위치하며 반드시 변수여야 하는 값을 무엇이라 하는가?","answers":["Lvalue","L-value","L value","좌측항 값","좌측항값"],"displayAnswer":"Lvalue","explanation":"Lvalue는 할당문의 왼쪽에 오며 반드시 변수여야 하고, Rvalue는 오른쪽에 오는 식이다. [기초+제어 p.10]","difficulty":"기초","source":"1장 기초+제어 p.10"},
   {"id":"umx42onflrjwh","category":"관계 연산자 함정","question":"`int score = 50;`일 때 식 `(90 <= score <= 100)`의 값을 정수로 나타내면? (숫자만)","answers":["1"],"displayAnswer":"1","explanation":"`90 <= score`의 결과 `false`가 `0`으로 변환되어 `0 <= 100`과 비교되므로 참, 즉 `1`이 된다. [기초+제어 p.16, p.35]","difficulty":"심화","source":"1장 기초+제어 p.16, p.35"},
   {"id":"umx42onfmoith","category":"난수","question":"`rand() % 10 + 10`이 만들 수 있는 가장 큰 정수는? (숫자만)","answers":["19"],"displayAnswer":"19","explanation":"`rand() % 10`은 `0~9`이고 `+10`하면 `10~19`이므로 최댓값은 `19`이다. [함수 p.7]","difficulty":"표준","source":"1장 함수 p.7"},
   {"id":"umx42onfnjfsg","category":"콘솔 입력","question":"`string dogName; cin >> dogName;`에 `Mr. Bojangles`를 입력하면 `dogName`에 저장되는 문자열은?","answers":["Mr.","\"Mr.\""],"displayAnswer":"Mr.","explanation":"`cin >>`은 첫 번째 공백 문자를 만나면 입력을 중단하므로 `Mr.`만 저장된다. [기초+제어 p.9, p.19]","difficulty":"표준","source":"1장 기초+제어 p.9, p.19"},

@@ -1,10 +1,9 @@
-// 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"9장","title":"9장 재귀·상속 OX 18문제","topic":"재귀·상속","scopeRev":7,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"C++프로그래밍","exam":"기말고사","unit":"9장","title":"9장 재귀·상속 OX 17문제","topic":"재귀·상속","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umxeuhivjeeyf","category":"재귀 출력","question":"다음 함수에서 `f(3)`을 호출하면 `123`이 출력된다. ```cpp void f(int n) { if (n <= 0) return; f(n - 1); cout << n; } ```","answer":true,"explanation":"재귀 호출이 출력보다 먼저이므로 가장 작은 n의 호출부터 끝나며 1, 2, 3 순으로 출력된다. [재귀 p.3]","difficulty":"표준","source":"9장 [재귀 p.3]"},
   {"id":"umxeuhivk4mkr","category":"재귀 출력","question":"다음 함수에서 `f(3)`을 호출하면 `123`이 출력된다. ```cpp void f(int n) { if (n == 0) return; cout << n; f(n - 1); } ```","answer":false,"explanation":"출력이 재귀 호출보다 먼저 실행되므로 3, 2, 1 순으로 `321`이 출력된다. [재귀 p.3]","difficulty":"표준","source":"9장 [재귀 p.3]"},
-  {"id":"umxeuhivlr4dv","category":"꼬리 재귀","question":"다음 함수 `sum`은 꼬리 재귀에 해당한다. ```cpp int sum(int n, int acc) { if (n == 0) return acc; return sum(n - 1, acc + n); } ```","answer":true,"explanation":"return 문의 재귀 호출 결과를 추가 계산 없이 바로 반환하므로 꼬리 재귀이다. [재귀 p.10]","difficulty":"표준","source":"9장 [재귀 p.10]"},
   {"id":"umxeuhivmf4tv","category":"무한 재귀","question":"다음 함수에서 `f(5)`를 호출하면 정지 경우에 도달하지 못해 무한 재귀가 된다. ```cpp int f(int n) { if (n == 0) return 0; return f(n - 2) + 1; } ```","answer":true,"explanation":"n이 5, 3, 1, -1, …로 줄어 0을 건너뛰므로 정지 경우에 닿지 못하고, 무한 재귀는 스택 오버플로우로 이어진다. [재귀 p.4~5]","difficulty":"심화","source":"9장 [재귀 p.4~5]"},
   {"id":"umxeuhivnoejr","category":"함수 스택","question":"다음 함수에서 `f(3)`을 호출하면 출력 중 `-3`이 `-1`보다 먼저 나온다. ```cpp void f(int n) { cout << \"+\" << n; if (n > 1) f(n - 1); cout << \"-\" << n; } ```","answer":false,"explanation":"스택에 마지막으로 쌓인 f(1)이 먼저 완료되므로 출력은 `+3+2+1-1-2-3`이고 `-1`이 먼저 나온다. [재귀 p.5]","difficulty":"표준","source":"9장 [재귀 p.5]"},
   {"id":"umxeuhivor3a8","category":"생성자·소멸자 순서","question":"다음 코드에서 `main`을 실행하면 `ABCcba`가 출력된다. ```cpp class A { public: A() { cout << \"A\"; } ~A() { cout << \"a\"; } }; class B : public A { public: B() { cout << \"B\"; } ~B() { cout << \"b\"; } }; class C : public B { public: C() { cout << \"C\"; } ~C() { cout << \"c\"; } }; int main() { C c; } ```","answer":true,"explanation":"생성자는 기반 클래스부터 A → B → C, 소멸자는 그 역순인 C → B → A로 호출된다. [상속 p.9, p.19]","difficulty":"표준","source":"9장 [상속 p.19]"},
