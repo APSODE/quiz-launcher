@@ -1,0 +1,11 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"11장","title":"11장 useState OX 6문제","topic":"useState","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec9gbzciop","category":"캡처링과 전파 차단","question":"리액트에서 부모 요소에 `onClickCapture`, 자식 요소에 `onClick`을 등록하고 자식의 `onClick` 핸들러 안에서 `e.stopPropagation()`을 호출했다. 자식을 클릭하면 부모의 `onClickCapture` 핸들러는 실행된다.","answer":true,"explanation":"부모의 `onClickCapture`는 자식 `onClick`보다 먼저 실행되므로, 그 뒤 자식에서 호출한 `stopPropagation()`으로는 막히지 않는다. [p.7, p.8]","source":"11장 [p.7]","difficulty":"심화"},
+  {"id":"umxec9gc0itjo","category":"State 초기값","question":"`const [list, setList] = useState();`처럼 초기값 없이 만든 state에 대해 렌더링 중 바로 `list.map(...)`을 호출하면 오류가 발생한다.","answer":true,"explanation":"초기값을 생략하면 state가 `undefined`가 되어 렌더링 시점에 바로 접근하면 오류가 발생한다. [p.17]","source":"11장 [p.17]","difficulty":"표준"},
+  {"id":"umxec9gc1opam","category":"함수형 업데이트","question":"`count`가 0이고 버튼 클릭 핸들러 안에서 `setCount(prev => prev + 1)`을 연속 두 번 호출한다. 버튼을 두 번 클릭해 각 클릭이 모두 반영된 뒤 `count`는 4이다.","answer":true,"explanation":"콜백 함수를 전달하면 이전 state가 안전하게 전달되어 클릭 한 번에 2씩 누적 반영되므로 두 번 클릭하면 4가 된다. [p.22]","source":"11장 [p.22]","difficulty":"심화"},
+  {"id":"umxec9gc2b6x7","category":"배치 처리","question":"한 이벤트 핸들러 안에서 서로 다른 state의 Setter인 `setName('Kim')`과 `setAge(20)`을 차례로 호출하면, 배치 처리 때문에 마지막 호출인 `setAge(20)`만 반영되고 `name`은 바뀌지 않는다.","answer":false,"explanation":"배치 처리는 여러 `setState()` 호출을 하나의 업데이트로 묶어 처리하는 것이고, 마지막 호출만 반영되는 것은 동일한 state에 값을 직접 전달해 연속 호출할 때이다. [p.21]","source":"11장 [p.21]","difficulty":"심화"},
+  {"id":"umxec9gc3ygia","category":"배열 State 갱신","question":"배열 State `list`에 대해 `setList(list.filter(item => item.id !== 3))`처럼 `filter`의 결과를 Setter에 넘기면, 이전 state와 같은 참조로 판단되어 리렌더링되지 않는다.","answer":false,"explanation":"`filter`는 새로운 배열을 생성하므로 객체·배열 State를 올바르게 갱신하는 방식에 해당한다. [p.19, p.25]","source":"11장 [p.19]","difficulty":"표준"},
+  {"id":"umxec9gc40s8e","category":"target과 currentTarget","question":"부모 `div`에만 `onClick`을 등록하고 그 안의 자식 `button`을 클릭했을 때, 부모 핸들러 안에서 `e.target`과 `e.currentTarget`은 같은 요소를 가리킨다.","answer":false,"explanation":"`target`은 최초에 이벤트를 감지한 `button`, `currentTarget`은 현재 이벤트 처리가 적용되고 있는 `div`를 가리킨다. [p.3, p.5]","source":"11장 [p.5]","difficulty":"표준"},
+];

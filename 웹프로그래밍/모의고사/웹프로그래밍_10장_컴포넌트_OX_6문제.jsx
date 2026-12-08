@@ -1,0 +1,11 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"10장","title":"10장 컴포넌트 OX 6문제","topic":"컴포넌트","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec9ch3zx0q","category":"props.children","question":"컴포넌트 `function Card(props) { return <div>{props.children}</div>; }`를 `<Card><h2>오늘의 공지</h2></Card>`처럼 여는 태그와 닫는 태그로 감싸 내장하면, `<h2>오늘의 공지</h2>`가 div 안에 렌더링된다.","answer":true,"explanation":"여는 태그와 닫는 태그 사이의 내용은 props.children으로 전달되므로 Card가 반환하는 div 안에 h2가 출력된다. [p.15]","source":"10장 [p.15]","difficulty":"표준"},
+  {"id":"umxec9ch4tq65","category":"props 매개변수 이름","question":"컴포넌트 `function Hello(info) { return <p>{info.msg}</p>; }`를 `<Hello msg=\"반가워\" />`로 렌더링하면 화면에 \"반가워\"가 출력된다.","answer":true,"explanation":"자식 컴포넌트에서 props 객체를 받는 매개변수 이름은 반드시 props일 필요가 없으므로 info.msg로 전달값을 읽을 수 있다. [p.7]","source":"10장 [p.7]","difficulty":"표준"},
+  {"id":"umxec9ch5pfzs","category":"구조분해 할당","question":"`function Profile({ name, age }) { ... }`로 선언한 함수형 컴포넌트는 name과 age를 두 개의 파라미터로 따로 전달받는다.","answer":false,"explanation":"함수형 컴포넌트의 파라미터는 없거나 한 개(props 객체)뿐이며, `{ name, age }`는 그 한 개의 props 객체를 매개변수 자리에서 구조분해 할당한 것이다. [p.10]","source":"10장 [p.10]","difficulty":"심화"},
+  {"id":"umxec9ch6v4ar","category":"기본 파라미터","question":"컴포넌트 `function Greeting({ name = \"손님\" }) { return <p>{name}</p>; }`를 `<Greeting name=\"민수\" />`로 렌더링하면 화면에 \"손님\"이 출력된다.","answer":false,"explanation":"기본 파라미터의 기본값은 부모가 해당 props를 생략했을 때만 쓰이므로, name을 전달한 이 경우에는 \"민수\"가 출력된다. [p.11~12, p.14]","source":"10장 [p.14]","difficulty":"표준"},
+  {"id":"umxec9ch70lr7","category":"defaultProps 속성명","question":"컴포넌트 `function Greeting(props) { return <p>{props.name}</p>; }`에 기본값을 주려고 `Greeting.defaultProp = { name: \"손님\" };`(끝의 s 누락)으로 작성한 뒤 `<Greeting />`을 렌더링하면 화면에 \"손님\"이 출력된다.","answer":false,"explanation":"defaultProps는 속성명을 정확히 작성해야 동작하므로, 철자가 틀린 defaultProp으로는 기본값이 지정되지 않는다. [p.12]","source":"10장 [p.12]","difficulty":"심화"},
+  {"id":"umxec9ch8cq5p","category":"단축평가 기본값","question":"컴포넌트 `function Board(props) { const title = props.title || \"제목 없음\"; return <h1>{title}</h1>; }`를 `<Board />`로 렌더링하면 화면에 \"제목 없음\"이 출력된다.","answer":true,"explanation":"props가 생략되면 단축평가(||)의 오른쪽 값이 기본값으로 쓰인다. [p.11~12]","source":"10장 [p.11~12]","difficulty":"표준"},
+];

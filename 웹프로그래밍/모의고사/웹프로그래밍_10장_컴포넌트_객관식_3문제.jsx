@@ -1,0 +1,8 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"10장","title":"10장 컴포넌트 객관식 3문제","topic":"컴포넌트","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec9d8vjo5a","category":"Props와 State","question":"상품 카드 컴포넌트에서 부모 컴포넌트가 내려준 상품명을 그대로 표시하고, 카드 안의 '좋아요' 버튼을 누를 때마다 숫자가 늘어나게 하려 한다. 두 데이터를 다루는 방법으로 가장 알맞은 것은?","choices":["상품명은 Props, 좋아요 수는 State","상품명은 State, 좋아요 수는 Props","상품명과 좋아요 수 모두 Props","상품명과 좋아요 수 모두 State"],"answer":0,"hint":"부모에게서 받기만 하는 값과 컴포넌트 안에서 바뀌어야 하는 값의 성질을 구분한다.","explanation":"부모가 넘기는 읽기 전용 데이터는 Props이고, 사용자 상호작용으로 컴포넌트 내부에서 바뀌는 값은 State로 다뤄야 한다. [p.5, p.9]","source":"10장 [p.5, p.9]","difficulty":"표준"},
+  {"id":"umxec9d8w71je","category":"일반 Props와 children","question":"`<Card title=\"공지\"><p>내일 휴강</p></Card>`로 Card 컴포넌트를 내장했다. Card 함수(매개변수 props) 안에서 \"공지\"와 `<p>내일 휴강</p>`를 각각 꺼내는 식의 짝으로 옳은 것은?","choices":["props.children / props.title","props.title / props.children","props.title / props.p","props.content / props.title"],"answer":1,"hint":"태그의 속성으로 넘긴 값과 태그 사이에 넣은 내용이 전달되는 경로가 서로 다르다.","explanation":"태그의 속성은 같은 이름의 일반 props로, 여는 태그와 닫는 태그 사이의 내용은 props.children으로 전달된다. [p.15]","source":"10장 [p.15]","difficulty":"표준"},
+  {"id":"umxec9d8xar9a","category":"컴포넌트 분리","question":"한 페이지에 이미지·이름·가격으로 이루어진 같은 모양의 메뉴 카드가 12개 반복된다. 컴포넌트 구성 방법으로 가장 알맞은 것은?","choices":["카드 마크업 12개를 한 컴포넌트 안에 그대로 복사해 나열한다","카드마다 서로 다른 이름의 컴포넌트 12개를 만들어 나열한다","이미지·이름·가격을 각각 최대한 잘게 쪼갠 컴포넌트로 만든다","카드 하나를 컴포넌트로 분리하고 배열의 map으로 반복 렌더링한다"],"answer":3,"hint":"반복되는 HTML을 분리 기준으로 삼되, 너무 잘게 쪼갤 때의 단점도 함께 떠올린다.","explanation":"반복적인 HTML을 기준으로 컴포넌트를 적절히 나누고, 반복되는 자식 컴포넌트는 map으로 렌더링하면 간소화된다(지나치게 잘게 쪼개면 가독성과 props 관리가 나빠진다). [p.17, p.32~33]","source":"10장 [p.17, p.32~33]","difficulty":"표준"},
+];

@@ -1,0 +1,8 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"8장","title":"8장 리액트 기초 단답 3문제","topic":"리액트 기초","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec972nvw6b","category":"React 진입점","question":"React 프로젝트의 index.html에서 `/src/main.jsx`를 불러오는 `<script>` 태그의 `type` 속성 값은? (속성 값만)","answers":["module","\"module\""],"displayAnswer":"module","hint":"index.html에서 `<div id=\"root\"></div>` 아래에 진입 파일을 불러오는 줄이 어떻게 생겼는지 떠올려 본다.","explanation":"index.html은 `<div id=\"root\"></div>`와 `<script type=\"module\" src=\"/src/main.jsx\"></script>`를 포함한다. [p.20]","source":"8장 [p.20]","difficulty":"기초"},
+  {"id":"umxec972o1dcm","category":"Virtual DOM 동작 순서","question":"Virtual DOM 동작 4단계에서 마지막 단계인 실제돔 적용(DOM Change) 바로 앞에 오는 단계의 이름은? (한글 또는 영문)","answers":["가상돔 변경","가상 돔 변경","가상돔변경","가상DOM 변경","가상 DOM 변경","가상DOM변경","Re-render Virtual DOM","Rerender Virtual DOM","Re-render","Rerender","Virtual DOM 리렌더링","가상 DOM 리렌더링","가상돔 리렌더링"],"displayAnswer":"가상돔 변경","hint":"4단계 가운데 세 번째 단계로, 브라우저 화면에 반영되기 전에 자바스크립트 객체 쪽에서 먼저 일어나는 일이다.","explanation":"순서는 변경사항 발생(Change of State) → 변경 감지(Diffing) → 가상돔 변경(Re-render Virtual DOM) → 실제돔 적용(DOM Change)이다. [p.6]","source":"8장 [p.6]","difficulty":"표준"},
+  {"id":"umxec972pgb12","category":"package.json scripts","question":"Vite로 만든 React 프로젝트의 package.json `scripts`에 `\"preview\": \"vite preview\"`가 등록되어 있다. 생성된 프로젝트 폴더에서 이 명령을 실행하려면 터미널에 무엇을 입력하는가? (명령어 전체)","answers":["npm run preview"],"displayAnswer":"npm run preview","hint":"scripts에 등록한 이름은 vite를 직접 입력하지 않고 패키지 관리 도구의 실행 하위 명령을 거쳐 실행한다는 점을 떠올려 본다.","explanation":"package.json의 scripts에 등록한 명령어는 `npm run 이름` 형식의 npm 명령어로 실행하므로 `npm run preview`이다. [p.17]","source":"8장 [p.17]","difficulty":"표준"},
+];
