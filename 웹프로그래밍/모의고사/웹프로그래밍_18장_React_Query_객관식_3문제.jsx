@@ -1,0 +1,8 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"18장","title":"18장 React Query 객관식 3문제","topic":"React Query","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec8z8a6l69","category":"렌더링 결과","question":"다음 컴포넌트에서 이미 목록 데이터를 한 번 받아 둔 상태로 refetch()를 호출해 재조회가 진행 중일 때 화면에 대한 설명으로 옳은 것은? `const { data, isPending, isFetching, refetch } = useQuery({ queryKey: [\"posts\"], queryFn: fetchPosts }); if (isPending) return <p>불러오는 중</p>; return <div>{isFetching && <span>새로고침 중</span>}<PostList posts={data} /></div>;`","choices":["'불러오는 중'만 표시된다","목록과 함께 '새로고침 중'이 표시된다","'새로고침 중' 없이 목록만 표시된다","'불러오는 중'과 '새로고침 중'이 함께 표시된다"],"answer":1,"hint":"기존 데이터가 있는 상태의 재조회에서 두 요청 상태 값이 각각 어떻게 되는지부터 정한다.","explanation":"기존 데이터가 있는 상태에서 재조회하면 isPending은 false, isFetching은 true이므로 첫 return을 지나 목록과 '새로고침 중'이 함께 렌더링된다. [p.10]","source":"18장 [p.10]","difficulty":"심화"},
+  {"id":"umxec8z8bmh6e","category":"서버 상태","question":"다음 중 서버 상태(Server State)에 해당하는 데이터로 알맞은 것은?","choices":["서버 DB에서 받아 온 게시글 목록","모달 창이 열려 있는지 나타내는 값","입력창에 사용자가 입력 중인 검색어","사이드바 메뉴의 펼침 여부"],"answer":0,"hint":"그 데이터의 원본을 클라이언트와 서버 중 누가 관리하는지 따져 본다.","explanation":"서버 상태는 클라이언트가 직접 소유·관리하지 않고 서버가 원본을 관리하는 데이터이므로 서버에서 받아 온 게시글 목록이 해당한다. [p.2]","source":"18장 [p.2]","difficulty":"표준"},
+  {"id":"umxec8z8cs4nl","category":"조회와 변경 구분","question":"다음 작업 중 useQuery가 아니라 useMutation으로 처리하는 것이 알맞은 것은?","choices":["게시글 목록 조회","10번 게시글 상세 조회","검색어로 게시글 목록 검색","10번 게시글 삭제"],"answer":3,"hint":"서버 데이터를 읽기만 하는 작업인지, 바꾸는 작업인지 구분한다.","explanation":"useQuery는 서버 데이터 조회를, useMutation은 추가·수정·삭제 같은 변경 작업을 관리하므로 게시글 삭제가 useMutation 대상이다. [p.3, p.13]","source":"18장 [p.3, p.13]","difficulty":"기초"},
+];

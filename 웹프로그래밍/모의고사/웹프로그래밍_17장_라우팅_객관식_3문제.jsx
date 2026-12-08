@@ -1,0 +1,8 @@
+// 업로드: 이건보(apsode) · 2026-12-08
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"17장","title":"17장 라우팅 객관식 3문제","topic":"라우팅","scopeRev":2,"uploader":"apsode"};
+
+const QUESTIONS = [
+  {"id":"umxec8ulmn886","category":"Route 매칭","question":"다음 코드에서 URL이 `/posts`일 때 렌더링되는 것은? `<Routes><Route path=\"*\" element={<NotFound/>} /><Route path=\"/posts\" element={<PostList/>} /></Routes>`","choices":["`<NotFound/>`만 렌더링된다","`<PostList/>`만 렌더링된다","`<NotFound/>`와 `<PostList/>`가 모두 렌더링된다","아무것도 렌더링되지 않는다"],"answer":1,"hint":"React Router가 정의 순서와 경로의 구체성 중 무엇을 기준으로 Route를 고르는지 떠올린다","explanation":"React Router는 정의 순서가 아니라 경로의 구체성을 기준으로 가장 적합한 `Route`를 선택하므로 `/posts`에는 `<PostList/>`가 렌더링된다 [p.18]","difficulty":"표준","source":"17장 [p.18]"},
+  {"id":"umxec8uln47r5","category":"Link vs useNavigate","question":"다음 중 `Link`보다 `useNavigate`로 페이지를 이동하는 것이 더 적절한 경우는?","choices":["헤더의 '글 목록' 메뉴를 눌러 `/posts`로 이동","푸터의 '소개' 문구를 눌러 `/about`으로 이동","사이드바의 '홈' 항목을 눌러 `/`로 이동","글 저장이 완료된 뒤 상세 페이지로 이동"],"answer":3,"hint":"단순한 이동인지, 프로그램 실행 결과나 조건에 따른 이동인지 구분한다","explanation":"단순한 페이지 이동에는 `Link`를, 저장 완료·로그인 성공처럼 실행 결과나 조건에 따른 이동에는 `useNavigate`를 쓰는 것이 적절하다 [p.21~22]","difficulty":"표준","source":"17장 [p.22]"},
+  {"id":"umxec8uloz60v","category":"중첩 Route · 레이아웃","question":"부모 `Route`에 `MainLayout`, 자식 `Route`에 `PostList`를 지정한 중첩 Route 구조에서, 자식 페이지가 표시될 위치로 `MainLayout`의 `<main>` 안에 두어야 하는 것은?","choices":["`<Outlet />`","`{children}`","`<Navigate />`","`<Routes />`"],"answer":0,"hint":"부모가 JSX를 직접 감싸 넘기는 방식이 아니라, 라우터가 현재 URL의 자식 라우트를 채워 주는 방식이다","explanation":"`Outlet`은 부모 라우트에 매칭된 자식 라우트 컴포넌트를 렌더링할 위치를 지정하며, `children`은 부모가 직접 전달한 JSX를 출력하는 방식이다 [p.3, p.11]","difficulty":"기초","source":"17장 [p.3]"},
+];
