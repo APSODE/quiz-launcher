@@ -33,9 +33,9 @@
         "note": "vault에 출제 제외·출제 경향 없음. 1장 자료 없음(02부터)."
       },
       "기말고사": {
-        "rev": 2,
-        "updatedAt": "2026-11-27",
-        "units": [],
+        "rev": 3,
+        "updatedAt": "2026-12-10",
+        "units": ["8장", "9장", "10장", "11장", "12장", "13장", "15장", "16장", "17장", "18장"],
         "include": ["React 기말 수업자료 1~11 (7 TodoList만들기 제외)", "1 리액트 기초 · 2 모듈 시스템과 JSX · 3 컴포넌트 · 4 useState", "5 이벤트처리와 useRef · 6 유용한 Hook · 8 비동기처리", "9 Axios · 10 라우팅 · 11 React Query"],
         "exclude": ["TodoList", "투두리스트"],
         "trend": "같은 교수(김성렬) 2026 중간 형식: 20문항·부분점수 없음 — 객관식 8(옳은 것 '두 개 고르시오'·'모두 고르시오') + 단답 12(속성·Hook 이름, 코드 빈칸, 실행 결과·계산값). 기말은 이 형식을 React에 적용: JSX 규칙(단일 루트·Fragment·{} 표현식·조건부 렌더링), props vs state, useState 불변 업데이트·배치·함수형 업데이트, useRef vs state, useEffect·useMemo·useCallback 의존성 배열, map의 key, Promise·async/await, Axios·HTTP 메서드·상태 코드, Routes/Route, React Query — 코드 빈칸(전개 연산자·map/filter)과 '렌더링/출력 결과' 문항을 섞는다.",
