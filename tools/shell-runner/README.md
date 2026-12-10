@@ -55,7 +55,7 @@
       -v ~/.config/shell-runner/token:/token:ro -e TOKEN_FILE=/token \
       quiz-shell-runner:1
 
-환경 변수(기본값): `SHELL_SERVER`(wss://quiz.apsode.co.kr/api/shell/runner) · `SHELL_MAX`(20) · `SHELL_POOL`(3, 미리 띄울 컨테이너)
+환경 변수(기본값): `SHELL_SERVER`(쉼표로 여러 개, 앞에서부터 시도: ws://100.82.127.35:8788/api/shell/runner → wss://quiz.apsode.co.kr/api/shell/runner) · `SHELL_MAX`(20) · `SHELL_POOL`(3, 미리 띄울 컨테이너)
 · `SHELL_GRACE_S`(300) · `SHELL_IDLE_S`(600) · `SHELL_LIFE_S`(1800) · `SHELL_MEM_MB`(256) · `SHELL_CPUS`(0.5) · `SHELL_PIDS`(128)
 · `SHELL_IMAGE`(quiz-oss-ubuntu:1) · `SHELL_RUNTIME`(runsc-suid).
 
@@ -67,3 +67,12 @@
 
 문항(`LX_Q`)을 고치면 `check-questions.mjs`(사용법은 파일 머리말)로 모든 문항을 실제 컨테이너에서 정답 · 다른 정답 · 틀린 답으로 돌려 보는 것이 좋다(2026-12-11 runc 로 195회 전부 일치).
 gVisor 로 바꾼 뒤에도 한 번 더 돌린다(`/proc/<pid>/cwd` · `df` 처럼 커널 흉내에 기대는 검사가 있음).
+
+## Tailscale 직결 (키 입력 반응)
+
+Cloudflare 접속 지점이 도쿄라, 실행기가 Cloudflare 로 붙으면 키 하나가 도쿄를 두 번 왕복한다(약 0.2~0.3초).
+오라클에서 Tailscale 안에만 앱 포트를 열어 실행기가 직결한다(약 0.1초):
+
+    ssh oracle 'sudo tailscale serve --bg --tcp 8788 tcp://127.0.0.1:8080'   # 끄기: sudo tailscale serve --tcp 8788 off
+
+실행기는 직결 주소가 안 되면 자동으로 Cloudflare 주소로 붙는다. 직결이 다시 열려도 저절로 갈아타지 않으므로 `docker restart shell-runner`.

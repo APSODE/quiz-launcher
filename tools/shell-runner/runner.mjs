@@ -16,7 +16,8 @@ import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
 
 const env = process.env;
-const SERVER = (env.SHELL_SERVER || 'wss://quiz.apsode.co.kr/api/shell/runner').trim();
+// 앞에서부터 차례로 시도한다: Tailscale 직결(오라클 `tailscale serve --tcp 8788 tcp://127.0.0.1:8080`, WireGuard 로 암호화) → 안 되면 Cloudflare
+const SERVERS = (env.SHELL_SERVER || 'ws://100.82.127.35:8788/api/shell/runner,wss://quiz.apsode.co.kr/api/shell/runner').split(',').map((s) => s.trim()).filter(Boolean);
 const TOKEN = (env.SHELL_RUNNER_TOKEN || (env.TOKEN_FILE ? readFileSync(env.TOKEN_FILE, 'utf8') : '')).trim();
 const SOCK = env.DOCKER_SOCK || '/var/run/docker.sock';
 const IMAGE = env.SHELL_IMAGE || 'quiz-oss-ubuntu:1';
@@ -157,7 +158,7 @@ function onOut(s, d) {
   while (s.bufLen > BUF_MAX && s.buf.length > 1) s.bufLen -= s.buf.shift().length;
   if (!s.attached) return;
   s.pend.push(d);
-  if (!s.flushT) s.flushT = setTimeout(() => flush(s), 12);   // 잘게 나뉜 출력을 모아 보낸다
+  if (!s.flushT) s.flushT = setImmediate(() => flush(s));   // 같은 순간에 들어온 조각만 모아 바로 보낸다(키 입력 반응)
 }
 function flush(s) {
   s.flushT = null;
@@ -260,14 +261,16 @@ setInterval(() => {
 }, 15000).unref();
 
 // ── 서버 연결 (끊기면 다시) ──
-let link = null, backoff = 1000;
+let link = null, backoff = 1000, si = 0;
 function connect() {
-  const ws = new WebSocket(SERVER, { headers: { 'X-Shell-Token': TOKEN }, handshakeTimeout: 15000, maxPayload: 1024 * 1024 });
+  const SERVER = SERVERS[si];
+  let opened = false;
+  const ws = new WebSocket(SERVER, { headers: { 'X-Shell-Token': TOKEN }, handshakeTimeout: 5000, maxPayload: 1024 * 1024 });
   let alive = true;
   const ping = setInterval(() => { if (!alive) { ws.terminate(); return; } alive = false; try { ws.ping(); } catch { /* 무시 */ } }, 25000);
   ws.on('pong', () => { alive = true; });
   ws.on('open', () => {
-    link = ws; backoff = 1000;
+    link = ws; backoff = 1000; opened = true;
     log('서버 연결됨', SERVER);
     send({ t: 'hello', v: VERSION, max: MAX });
     stats();
@@ -277,6 +280,9 @@ function connect() {
     clearInterval(ping);
     if (link === ws) link = null;
     for (const s of sessions.values()) if (s.attached) { s.attached = false; s.detachedAt = Date.now(); }   // 서버가 다시 붙으면 브라우저가 다시 연다
+    // 열리지 못했으면 다음 주소를 바로 시도, 다 실패했거나 쓰던 연결이 끊기면 첫 주소부터 기다렸다 다시
+    if (!opened && si + 1 < SERVERS.length) { si++; log(`연결 실패 (${code}) — 다음 주소로: ${SERVERS[si]}`); setTimeout(connect, 200); return; }
+    si = 0;
     log(`서버 연결 끊김 (${code}) — ${Math.round(backoff / 1000)}초 뒤 다시`);
     setTimeout(connect, backoff);
     backoff = Math.min(backoff * 2, 30000);
