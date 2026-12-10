@@ -83,6 +83,18 @@ export const sessionMiddleware: MiddlewareHandler<Env> = async (c, next) => {
   await next();
 };
 
+/** Cookie 머리글 → 로그인한 활성 사용자 (웹소켓 연결처럼 Hono 미들웨어를 거치지 않는 곳에서 쓴다. 만료 연장은 하지 않음) */
+export function userFromCookieHeader(app: AppContext, cookie: string | undefined): UserRow | null {
+  const m = /(?:^|;\s*)qsid=([^;]+)/.exec(cookie || '');
+  if (!m) return null;
+  let token: string;
+  try { token = decodeURIComponent(m[1]); } catch { return null; }
+  const s = get<{ user_id: number; expires_at: number }>(app.db, 'SELECT user_id, expires_at FROM auth_sessions WHERE token_hash = ?', sha256(token));
+  if (!s || s.expires_at <= now()) return null;
+  const u = get<UserRow>(app.db, 'SELECT * FROM users WHERE id = ?', s.user_id);
+  return u && u.status === 'active' ? u : null;
+}
+
 // 시도 횟수 제한 (공개 대비). 앱(createApp)마다 따로 둔다
 const TEN_MIN = 10 * 60000;
 export interface Limiters { ipUser: AttemptLimiter; user: AttemptLimiter; ip: AttemptLimiter; token: AttemptLimiter }

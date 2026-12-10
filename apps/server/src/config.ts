@@ -25,6 +25,8 @@ export interface Config {
   superAdminUsername: string;
   /** 서술형 AI 채점기(집 PC tools/essay-grader) 토큰(ESSAY_GRADER_TOKEN). 비우면 채점기 연결을 받지 않음 */
   essayGraderToken: string;
+  /** 리눅스 명령 연습 실행기(집 PC tools/shell-runner) 토큰(SHELL_RUNNER_TOKEN). 비우면 터미널 연습 꺼짐 — shell.ts */
+  shellRunnerToken: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -47,5 +49,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commitWorkerToken: env.COMMIT_WORKER_TOKEN || '',
     superAdminUsername: (env.SUPER_ADMIN_USERNAME || 'apsode').toLowerCase(),
     essayGraderToken: env.ESSAY_GRADER_TOKEN || '',
+    shellRunnerToken: env.SHELL_RUNNER_TOKEN || '',
   };
 }
