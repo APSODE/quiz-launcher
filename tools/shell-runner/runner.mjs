@@ -11,6 +11,7 @@
 // 격리 (README 참고): gVisor(runsc) · 네트워크 없음 · 메모리 256MB · CPU 0.5 · 프로세스 128 · 권한 최소 · 호스트 폴더 마운트 없음.
 //   gVisor 런타임(runsc-suid = runsc --allow-suid, 컨테이너 안 sudo 용)이 없으면 시작하지 않는다(시험용 SHELL_ALLOW_RUNC=1 만 예외).
 import http from 'node:http';
+import net from 'node:net';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
@@ -309,6 +310,17 @@ async function main() {
   await fillPool();
   connect();
 }
+// 대체 주소(Cloudflare)로 붙어 있으면 5분마다 첫 주소(Tailscale 직결)가 열렸는지 TCP 로만 확인하고,
+// 쓰는 사람이 없을 때 끊어 첫 주소로 다시 붙는다(부팅 때 Tailscale 보다 먼저 떠서 Cloudflare 로 붙은 경우).
+// 웹소켓으로 확인하면 서버가 새 실행기로 보고 지금 연결을 바꿔 버리므로 TCP 연결만 본다.
+setInterval(() => {
+  if (!link || si === 0 || SERVERS.length < 2 || sessions.size) return;
+  const u = new URL(SERVERS[0]);
+  const sock = net.connect({ host: u.hostname, port: Number(u.port) || (u.protocol === 'wss:' ? 443 : 80), timeout: 3000 });
+  sock.on('connect', () => { sock.destroy(); if (link && !sessions.size) { log('첫 주소가 열려 다시 연결합니다:', SERVERS[0]); link.close(1000, 'switch'); } });
+  sock.on('timeout', () => sock.destroy()); sock.on('error', () => {});
+}, Number(env.SHELL_PROBE_MS) || 5 * 60 * 1000).unref();
+
 const bye = () => { for (const s of sessions.values()) removeContainer(s.ctr); for (const id of pool) removeContainer(id); setTimeout(() => process.exit(0), 500); };
 process.on('SIGTERM', bye); process.on('SIGINT', bye);
 main().catch((e) => { console.error(e.message); process.exit(1); });
