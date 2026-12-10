@@ -345,7 +345,7 @@ function lxMount(root) {
 
 function lxTeardown() {
   if (!LX) return;
-  LX.timers.forEach(clearInterval); clearTimeout(LX.retry);
+  LX.timers.forEach(clearInterval); clearTimeout(LX.retry); clearTimeout(LX.predT);
   if (LX.ws) { try { LX.ws.onclose = null; LX.ws.close(); } catch (e) { /* 무시 */ } }
   if (LX.term) { try { LX.term.dispose(); } catch (e) { /* 무시 */ } }
   if (LX.ro) LX.ro.disconnect();
@@ -366,7 +366,7 @@ function lxInitTerm() {
   term.open(el);
   LX.term = term; LX.fit = fit;
   try { fit.fit(); } catch (e) { /* 무시 */ }
-  term.onData(d => lxSend({ t: 'in', d }));
+  term.onData(d => { if (lxSend({ t: 'in', d })) lxPredict(d); });
   term.onTitleChange(t => { const x = LX && LX.root.querySelector('#lx-ttl'); if (x && t) x.textContent = t; });
   term.onResize(({ cols, rows }) => lxSend({ t: 'resize', cols, rows }));
   if (window.ResizeObserver) { LX.ro = new ResizeObserver(() => { try { fit.fit(); } catch (e) { /* 무시 */ } }); LX.ro.observe(el); }
@@ -432,7 +432,7 @@ function lxOnMsg(m) {
     case 'out': {
       const bin = atob(m.d), u8 = new Uint8Array(bin.length);
       for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-      LX.term.write(u8); LX.lastOut = Date.now();
+      LX.term.write(lxPredMatch(u8)); LX.lastOut = Date.now();
       break;
     }
     case 'freshed': {
@@ -449,7 +449,28 @@ function lxOnMsg(m) {
   }
 }
 /** 화면 지우기 — term.reset() 은 쓰기 대기열을 건너뛰어 화면 갱신이 꼬일 수 있어 RIS 이스케이프로 순서대로 */
-function lxClear() { LX.term.write('\x1bc'); }
+function lxClear() { lxPredDrop(); LX.term.write('\x1bc'); }
+
+/* ── 입력 글자 미리 보여주기 (mosh 방식) — 시안 ~/.local/share/quiz-tools/mockups/linux-echo-2026-12-11
+   친 글자를 서버 답(왕복 약 0.1초)을 기다리지 않고 먼저 그리고, 서버 출력이 그 글자로 시작하면 그만큼 떼고 쓴다.
+   - 한 글자 영문 · 숫자 · 기호(0x20~0x7e)만, 일반 화면일 때만(vi · less · man · top 같은 전체 화면은 끔), 줄 끝 두 칸 전까지만
+   - 서버 출력이 다르게 오면 미리 그린 칸만큼 되돌려 지우고 서버 출력을 쓴다(줄 가운데 끼워 넣기는 서버가 그 칸을 다시 그림)
+   - 1초 남짓 안에 돌아오지 않으면(passwd 같은 숨김 입력) 지운다 */
+function lxPredict(d) {
+  const t = LX.term, b = t && t.buffer.active;
+  if (!b || LX.busy || d.length !== 1 || d < ' ' || d > '~' || b.type !== 'normal' || b.cursorX >= t.cols - 2) return;
+  t.write(d); LX.pred = (LX.pred || '') + d;
+  clearTimeout(LX.predT); LX.predT = setTimeout(lxPredUndo, 1200);
+}
+function lxPredUndo() { const n = (LX && LX.pred || '').length; if (n) LX.term.write(`\x1b[${n}D\x1b[${n}X`); lxPredDrop(); }
+function lxPredDrop() { if (!LX) return; LX.pred = ''; clearTimeout(LX.predT); }
+function lxPredMatch(u8) {
+  const p = LX.pred; if (!p) return u8;
+  let i = 0; while (i < p.length && i < u8.length && u8[i] === p.charCodeAt(i)) i++;
+  LX.pred = p.slice(i); u8 = u8.subarray(i);
+  if (LX.pred && u8.length) lxPredUndo(); else if (!LX.pred) clearTimeout(LX.predT);
+  return u8;
+}
 /** 새 환경이 준비된 뒤: 안내 한 줄 + (있으면) 미리 칠 명령 */
 function lxAfterFresh(q) {
   LX.term.write(`\x1b[2m# ${LX.i + 1}번 문제 준비 완료${q.st ? ' — ' + q.st.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') : ''}\x1b[0m\r\n`);
