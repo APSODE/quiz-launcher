@@ -21,6 +21,7 @@ const SERVERS = (env.SHELL_SERVER || 'ws://100.82.127.35:8788/api/shell/runner,w
 const TOKEN = (env.SHELL_RUNNER_TOKEN || (env.TOKEN_FILE ? readFileSync(env.TOKEN_FILE, 'utf8') : '')).trim();
 const SOCK = env.DOCKER_SOCK || '/var/run/docker.sock';
 const IMAGE = env.SHELL_IMAGE || 'quiz-oss-ubuntu:1';
+const INST = (env.SHELL_INSTANCE || 'main').replace(/[^\w.-]/g, '');   // 실행기 이름 — 시작할 때 이 이름의 남은 컨테이너만 정리(시험용 실행기가 운영 것을 지우지 않게)
 const RUNTIME = env.SHELL_RUNTIME || 'runsc-suid';   // = runsc --allow-suid (README) — 기본 runsc 는 setuid 를 막아 sudo 가 안 된다
 const MAX = int(env.SHELL_MAX, 20);             // 동시 세션
 const POOL = int(env.SHELL_POOL, 3);            // 미리 띄워 둘 컨테이너
@@ -81,7 +82,7 @@ const CAPS = ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'FSETID', 'KILL', 'SETUID', 'SE
 async function createContainer() {
   const name = 'qsh-' + randomBytes(5).toString('hex');
   const r = await ok(api('POST', '/containers/create?name=' + name, {
-    Image: IMAGE, Hostname: 'Ubuntu', User: 'root', Labels: { 'quiz-shell': '1' }, StopTimeout: 1, NetworkDisabled: true,
+    Image: IMAGE, Hostname: 'Ubuntu', User: 'root', Labels: { 'quiz-shell': '1', 'quiz-shell-inst': INST }, StopTimeout: 1, NetworkDisabled: true,
     HostConfig: {
       Runtime: RUNTIME, NetworkMode: 'none', AutoRemove: true, Init: true,
       Memory: MEM, MemorySwap: MEM, NanoCpus: Math.round(CPUS * 1e9), PidsLimit: PIDS,
@@ -301,7 +302,7 @@ async function main() {
   const img = await api('GET', `/images/${encodeURIComponent(IMAGE)}/json`);
   if (img.status !== 200) { console.error(`이미지 ${IMAGE} 가 없습니다: docker build -t ${IMAGE} tools/shell-runner/image`); process.exit(1); }
   // 지난 실행에서 남은 컨테이너 정리
-  const left = await api('GET', '/containers/json?all=1&filters=' + encodeURIComponent(JSON.stringify({ label: ['quiz-shell=1'] })));
+  const left = await api('GET', '/containers/json?all=1&filters=' + encodeURIComponent(JSON.stringify({ label: ['quiz-shell=1', `quiz-shell-inst=${INST}`] })));
   for (const c of left.json || []) removeContainer(c.Id);
   if ((left.json || []).length) log(`남은 컨테이너 ${left.json.length}개 정리`);
   log(`실행기 시작 · 런타임 ${RUNTIME} · 이미지 ${IMAGE} · 동시 ${MAX} · 대기 ${POOL}`);

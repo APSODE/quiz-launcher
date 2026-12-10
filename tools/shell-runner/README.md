@@ -57,7 +57,7 @@
 
 환경 변수(기본값): `SHELL_SERVER`(쉼표로 여러 개, 앞에서부터 시도: ws://100.82.127.35:8788/api/shell/runner → wss://quiz.apsode.co.kr/api/shell/runner) · `SHELL_MAX`(20) · `SHELL_POOL`(3, 미리 띄울 컨테이너)
 · `SHELL_GRACE_S`(300) · `SHELL_IDLE_S`(600) · `SHELL_LIFE_S`(1800) · `SHELL_MEM_MB`(256) · `SHELL_CPUS`(0.5) · `SHELL_PIDS`(128)
-· `SHELL_IMAGE`(quiz-oss-ubuntu:1) · `SHELL_RUNTIME`(runsc-suid).
+· `SHELL_INSTANCE`(main — 시작할 때 이 이름의 남은 컨테이너만 정리, 시험용 실행기는 다른 이름으로) · `SHELL_IMAGE`(quiz-oss-ubuntu:1) · `SHELL_RUNTIME`(runsc-suid).
 
 - 실행기가 꺼지면 학생 화면에 '실행 서버 꺼짐'이 뜨고 빈칸은 글자 비교로 채점된다. 다시 켜지면 10초 안에 저절로 연결된다.
 - 시작할 때 지난 실행에서 남은 컨테이너(`label quiz-shell=1`)를 지운다.

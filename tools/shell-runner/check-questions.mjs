@@ -1,7 +1,7 @@
 // 문항 확인: 가짜 서버 역할을 하며 실행기를 붙여, 모든 문항을 정답 · 다른 정답 · 틀린 답(zzwrong)으로 플러그인과 같은 순서로 돌린다.
 // 사용 (레포 루트):
 //   docker run -d --name qcheck --network host -v "$PWD:/repo:ro" quiz-shell-runner:1 node check-questions.mjs
-//   docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock -e SHELL_SERVER=ws://127.0.0.1:18899 -e SHELL_RUNNER_TOKEN=x \
+//   docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock -e SHELL_SERVER=ws://127.0.0.1:18899 -e SHELL_RUNNER_TOKEN=x -e SHELL_INSTANCE=test \
 //     [-e SHELL_RUNTIME=runc -e SHELL_ALLOW_RUNC=1] quiz-shell-runner:1      → docker logs -f qcheck   (ONLY=id1,id2 로 일부만)
 import { WebSocketServer } from 'ws';
 import { readFileSync } from 'node:fs';
