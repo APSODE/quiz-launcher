@@ -1,4 +1,4 @@
-// 7_디스크스케줄링.js — quiz_launcher 플러그인: 디스크 스케줄링 연습 (FCFS · SSTF · Block SSTF · SCAN · LOOK · C-SCAN · C-LOOK) + 디스크 접근시간
+// 7_디스크스케줄링.js — quiz_launcher 플러그인: 디스크 스케줄링 연습 (FCFS · SSTF · Block SSTF · SCAN · LOOK · C-SCAN · C-LOOK) (디스크 접근시간은 10_디스크접근시간.js)
 // 실행기가 일반 <script>로 실행한다. 실행기 공통 함수(escHtml, prRand, registerPractice 등)를 전역으로 쓴다.
 // 문항 데이터 없이 문제를 무작위로 만든다. 최상위 이름은 모두 dk / DK 접두어.
 // 규칙은 강의 11장(디스크 스케줄링) 기준:
@@ -14,11 +14,10 @@
 //  계산 (순수 함수)
 //   dkSim(q) → { path: [트랙...](시작 헤드 포함, 끝 · 복귀 지점은 {v, edge:true}), order: [처리한 요청], legs: [거리], total }
 //     q = { max, head, dir: 'up'|'down', reqs, alg, tie: 'low'|'high', block }
-//   dkAccess(p) → 디스크 접근시간 (임의 섹터 · 연속 섹터)
 //   DK_EXAMPLE  강의 예제
 // ════════════════════════════════════════════════════════
 const DK_ALGS = [
-  ['fcfs', 'FCFS'], ['sstf', 'SSTF'], ['bsstf', 'Block SSTF'], ['scan', 'SCAN'], ['look', 'LOOK'], ['cscan', 'C-SCAN'], ['clook', 'C-LOOK'], ['access', '접근시간 계산'],
+  ['fcfs', 'FCFS'], ['sstf', 'SSTF'], ['bsstf', 'Block SSTF'], ['scan', 'SCAN'], ['look', 'LOOK'], ['cscan', 'C-SCAN'], ['clook', 'C-LOOK'],
 ];
 const DK_RULES = {
   fcfs: '요청이 들어온 순서대로 처리합니다.',
@@ -31,7 +30,6 @@ const DK_RULES = {
 };
 const DK_EXAMPLE = { max: 29, head: 5, dir: 'up', reqs: [5, 9, 18, 3, 12, 14, 24, 6, 22], tie: 'low', block: 3,
   totals: { fcfs: 83, sstf: 25, sstf_high: 40, bsstf: 49, scan: 50, look: 40, cscan: 56, clook: 40 } };
-const DK_ACCESS_EX = { block: 500, gap: 0, spt: 50, tps: 50, rpm: 6000, seek: 10, k: 5, ans: { rand: 76, seq: 16 } };
 
 function dkSstfPick(cur, pend, tie) {
   let best = -1;
@@ -75,15 +73,6 @@ function dkSim(q) {
   const legs = pts.slice(1).map((v, i) => Math.abs(v - pts[i]));
   return { path, order, legs, total: legs.reduce((s, x) => s + x, 0) };
 }
-function dkAccess(p) {
-  const rot = 60000 / p.rpm, lat = rot / 2, xfer = rot / p.spt;
-  const r3 = x => Math.round(x * 1000) / 1000;
-  return { rot: r3(rot), lat: r3(lat), xfer: r3(xfer), rand: r3((p.seek + lat + xfer) * p.k), seq: r3(p.seek + lat + xfer * p.k) };
-}
-function dkNumOk(v, ans) {
-  const s = String(v || '').replace(/\s|msec|ms/gi, '');
-  return /^-?\d+(\.\d+)?$/.test(s) && Math.abs(+s - ans) < 0.0051;
-}
 function dkListOk(v, list) {
   const got = String(v || '').split(/[\s,→>·-]+/).filter(Boolean);
   return got.length === list.length && got.every((x, i) => /^\d+$/.test(x) && +x === list[i]);
@@ -92,7 +81,6 @@ function dkListOk(v, list) {
 // ── 문제 만들기 ──
 function dkMake(ex) {
   const alg = DK.opt.alg;
-  if (alg === 'access') return dkMakeAccess(ex);
   let q;
   if (ex) {
     q = { max: DK_EXAMPLE.max, head: DK_EXAMPLE.head, dir: DK_EXAMPLE.dir, reqs: DK_EXAMPLE.reqs.slice(), tie: DK.opt.tie, block: DK_EXAMPLE.block, name: '강의 예제' };
@@ -114,18 +102,6 @@ function dkMake(ex) {
   q.run = dkSim(q);
   return Object.assign(q, { vals: {}, marks: null, revealed: false });
 }
-function dkMakeAccess(ex) {
-  let p;
-  if (ex) p = Object.assign({}, DK_ACCESS_EX, { name: '강의 예제' });
-  else {
-    p = { block: [512, 500, 1024][prRand(0, 2)], gap: 0, spt: [20, 25, 40, 50, 100][prRand(0, 4)], tps: [50, 100, 200][prRand(0, 2)],
-      rpm: [3000, 6000, 7500, 12000][prRand(0, 3)], seek: [4, 5, 8, 10, 12][prRand(0, 4)], k: prRand(3, 8) };
-  }
-  p.alg = 'access';
-  p.run = dkAccess(p);
-  return Object.assign(p, { vals: {}, marks: null, revealed: false });
-}
-
 // ── 화면 ──
 let DK = null;
 const DK_CSS = `
@@ -144,7 +120,11 @@ const DK_CSS = `
 `;
 function dkLoadOpt() {
   const d = { alg: 'fcfs', tie: 'low' };
-  try { return Object.assign(d, JSON.parse(localStorage.getItem('dkOpt') || '{}')); } catch (e) { return d; }
+  try {
+    const o = Object.assign(d, JSON.parse(localStorage.getItem('dkOpt') || '{}'));
+    if (!DK_ALGS.some(a => a[0] === o.alg)) o.alg = 'fcfs';   // 예전 '접근시간 계산'(access) 모드는 10_디스크접근시간.js 로 옮겼다
+    return o;
+  } catch (e) { return d; }
 }
 function dkSaveOpt() { try { localStorage.setItem('dkOpt', JSON.stringify(DK.opt)); } catch (e) { /* 무시 */ } }
 function dkMount(root) {
@@ -158,7 +138,7 @@ function dkMount(root) {
           <option value="low">낮은 번호 우선</option><option value="high">높은 번호 우선</option></select></label>
       </div>
       <div class="pr-sub" style="margin-top:8px">처리 순서는 요청 트랙만 공백(또는 쉼표 · →)으로 구분해 쓰세요. 디스크 끝이나 복귀 지점(0 · 최대 트랙)은 쓰지 않습니다.
-        이동 거리는 트랙 수 합계, 접근시간은 msec 숫자입니다. 입력칸에서 Enter = 채점.</div>
+        이동 거리는 트랙 수 합계입니다. 입력칸에서 Enter = 채점.</div>
     </div>
     <div id="dk-main"></div>`;
   document.getElementById('dk-tie').value = DK.opt.tie;
@@ -172,15 +152,15 @@ function dkDrawAlgs() {
 function dkSetAlg(a) {
   const prev = DK.st;
   DK.opt.alg = a; dkSaveOpt(); dkDrawAlgs();
-  // 같은 문제로 알고리즘만 바꿔 비교할 수 있게(접근시간 모드와 오갈 때는 새 문제)
-  if (prev && prev.alg !== 'access' && a !== 'access') {
+  // 같은 문제로 알고리즘만 바꿔 비교할 수 있게
+  if (prev) {
     prev.alg = a; prev.run = dkSim(prev); Object.assign(prev, { vals: {}, marks: null, revealed: false }); dkRender();
   } else dkNext();
 }
 function dkSetTie(t) {
   DK.opt.tie = t; dkSaveOpt();
   const S = DK.st;
-  if (S && S.alg !== 'access') { S.tie = t; S.run = dkSim(S); Object.assign(S, { vals: {}, marks: null, revealed: false }); dkRender(); }
+  if (S) { S.tie = t; S.run = dkSim(S); Object.assign(S, { vals: {}, marks: null, revealed: false }); dkRender(); }
 }
 function dkMain() { return document.getElementById('dk-main'); }
 function dkNext() { DK.st = dkMake(false); dkRender(); }
@@ -188,13 +168,6 @@ function dkExample() { DK.st = dkMake(true); dkRender(); }
 
 function dkFields(S) {
   const R = S.run;
-  if (S.alg === 'access') return [
-    ['rot', '1회전 시간 (msec)', R.rot, v => dkNumOk(v, R.rot)],
-    ['lat', '평균 회전지연시간 (msec)', R.lat, v => dkNumOk(v, R.lat)],
-    ['xfer', '1블록 전송시간 (msec)', R.xfer, v => dkNumOk(v, R.xfer)],
-    ['rand', `임의 섹터 ${S.k}개 접근시간 (msec)`, R.rand, v => dkNumOk(v, R.rand)],
-    ['seq', `연속 섹터 ${S.k}개 접근시간 (msec)`, R.seq, v => dkNumOk(v, R.seq)],
-  ];
   return [
     // 헤드 위치와 같은 요청(거리 0)은 맨 앞에 써도 · 빼도 정답 (강의 풀이가 '5 → 9 → …' 처럼 시작 위치부터 적는다)
     ['order', '처리 순서 (요청 트랙)', R.order.join(' '), v => dkListOk(v, R.order) || (R.order[0] === S.head && dkListOk(v, R.order.slice(1))), 'wide'],
@@ -225,15 +198,6 @@ function dkChart(S) {
 }
 function dkExplain(S) {
   const R = S.run;
-  if (S.alg === 'access') {
-    return `<div class="dk-mono" style="line-height:1.9">
-      (1) 1회전 시간 = 60 / ${S.rpm} sec = <b>${R.rot} msec</b><br>
-      (2) 평균 회전지연시간 = ${R.rot} / 2 = <b>${R.lat} msec</b><br>
-      (3) 1블록 전송시간 = ${R.rot} / ${S.spt} = <b>${R.xfer} msec</b><br>
-      (4) 임의 섹터 ${S.k}개 = (${S.seek} + ${R.lat} + ${R.xfer}) × ${S.k} = <b>${R.rand} msec</b><br>
-      (5) 연속 섹터 ${S.k}개 = ${S.seek} + ${R.lat} + (${R.xfer} × ${S.k}) = <b>${R.seq} msec</b></div>
-      <div class="pr-sub">연속 섹터는 탐색 · 회전지연이 처음 한 번만 들고 전송만 개수만큼 늘어납니다.</div>`;
-  }
   const pathStr = R.path.map(p => (typeof p === 'object' ? `(${p.v})` : p)).join(' → ');
   return `<div><b>규칙</b> ${escHtml(DK_RULES[S.alg])}${S.alg === 'sstf' || S.alg === 'bsstf' ? ` 동점이면 ${S.tie === 'low' ? '낮은' : '높은'} 번호 우선.` : ''}</div>
     <div class="dk-mono" style="margin-top:6px">${pathStr}</div>
@@ -246,11 +210,7 @@ function dkBlocks(S) { const b = []; for (let i = 0; i < S.reqs.length; i += S.b
 function dkRender() {
   const S = DK.st, F = dkFields(S), algName = DK_ALGS.find(a => a[0] === S.alg)[1], done = S.marks || S.revealed;
   let given, rule;
-  if (S.alg === 'access') {
-    given = `블록(=섹터) 크기 ${S.block} Bytes, 갭 ${S.gap} Bytes, ${S.spt} 블록/트랙, ${S.tps} 트랙/표면, 이중 표면 플래터 1개<br>
-      회전속도 <b>${S.rpm} rpm</b>, 평균탐색시간 <b>${S.seek} msec</b>, 읽을 섹터 <b>${S.k}개</b>`;
-    rule = '접근시간 = 탐색시간 + 회전지연시간 + 전송시간. 평균 회전지연은 1회전의 절반입니다.';
-  } else {
+  {
     given = `트랙 <b>0 ~ ${S.max}</b> · 초기 헤드 위치 <b>${S.head}</b> · 진행 방향 <b>${S.dir === 'up' ? `바깥쪽(${S.max}번 방향)` : '안쪽(0번 방향)'}</b><br>
       요청 순서: <span class="dk-mono"><b>${S.reqs.join(', ')}</b></span>${S.alg === 'bsstf' ? `<br>블록 크기: <b>${S.block}</b>` : ''}${S.alg === 'sstf' || S.alg === 'bsstf' ? `<br>거리가 같으면 <b>${S.tie === 'low' ? '낮은' : '높은'} 번호</b> 우선` : ''}`;
     rule = DK_RULES[S.alg];
@@ -276,7 +236,7 @@ function dkRender() {
 
 registerPractice({
   id: 'diskched', subject: '운영체제', exams: ['기말고사'], icon: '💽', title: '디스크 스케줄링 연습',
-  desc: 'FCFS · SSTF · Block SSTF · SCAN · LOOK · C-SCAN · C-LOOK의 처리 순서와 헤드 총 이동 거리, 디스크 접근시간(임의 vs 연속 섹터)을 무작위 문제로 풀고 이동 경로 그림으로 확인하세요 (강의 11장 규칙)',
+  desc: 'FCFS · SSTF · Block SSTF · SCAN · LOOK · C-SCAN · C-LOOK의 처리 순서와 헤드 총 이동 거리를 무작위 문제로 풀고 이동 경로 그림으로 확인하세요 (강의 11장 규칙)',
   mount: dkMount,
   onEnter(e) { if (DK && DK.st && (DK.st.marks || DK.st.revealed)) { e.preventDefault(); dkNext(); } },
 });

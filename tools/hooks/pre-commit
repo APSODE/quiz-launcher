@@ -40,6 +40,13 @@ if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그�
     exit 1
   fi
 fi
+# 운영체제 디스크 접근시간 계산 엔진(임의 · 연속 섹터)을 고친 커밋이면 참조 구현과 비교
+if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그인/운영체제/10_' || git -c core.quotepath=false diff --cached --name-only | grep -q '^tools/os-disk-calc.js'; then
+  if ! node tools/os-disk-calc.js --self-test 500; then
+    echo "[pre-commit] 디스크 접근시간 계산 엔진이 참조 구현과 다르게 계산합니다. 커밋을 멈췄습니다." >&2
+    exit 1
+  fi
+fi
 # 새로 추가한 문제 파일은 비슷한 문제를 보여 준다(경고만, 커밋은 진행)
 NEW=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=A -- '*.jsx' | grep -v '/연습/' | grep -v '^플러그인/')
 if [ -n "$NEW" ]; then
