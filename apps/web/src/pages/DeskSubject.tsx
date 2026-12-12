@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Manifest, SetSummary } from '@quiz/core';
 import { hiddenSet } from '../state.ts';
-import { qs } from '../lib/router.ts';
+import { navigate, qs, route } from '../lib/router.ts';
 import { visibleSubjects, type NavPos } from '../lib/nav.ts';
 import { lsGet, lsSet, unitSort } from '../lib/util.ts';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
@@ -159,7 +159,9 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const { subject, exam, node, quizSets, vocab, review, practices, scope, ctx } = d;
   const subs = visibleSubjects(m, hiddenSet.value);
   const kinds = KIND_ORDER.filter((k) => quizSets.some((s) => s.kind === k));
-  const [kindPick, setKind] = useState<string | null>(null);
+  // 고른 분류 탭은 주소(?kind=)에 둔다 — 문제를 풀고 나오거나 뒤로 가도 보던 탭이 열린다
+  const kindPick = route.value.query.get('kind');
+  const setKind = (k: string) => navigate(location.pathname + qs({ ...Object.fromEntries(route.value.query), kind: k }), true);
   const kind = kindPick && kinds.includes(kindPick as typeof kinds[number]) ? kindPick : kinds[0];
   const list = quizSets.filter((s) => s.kind === kind);
   useEffect(() => { void loadSetStats(); }, []);

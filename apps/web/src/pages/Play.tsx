@@ -5,7 +5,7 @@ import { DIFFICULTIES, effective3, EXAM_KINDS, matchProgress, REVIEW_COUNTS } fr
 import { api } from '../api.ts';
 import { manifest, toast } from '../state.ts';
 import { loadSetStats, setStats } from '../lib/setStats.ts';
-import { navigate } from '../lib/router.ts';
+import { navigate, qs } from '../lib/router.ts';
 import { subjectHome } from '../lib/nav.ts';
 import { Player, type PlayItem, type SessionCtx } from '../components/Player.tsx';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
@@ -81,7 +81,7 @@ export function PlaySet({ path }: { path: string }) {
   }, [s, o, all, path]);
   if (r.loading || (!r.error && s && o?.path !== path)) return <Spinner />;
   if (r.error || !s || !o) return <Page><ErrorBox error={r.error || '세트를 찾을 수 없습니다.'} onRetry={r.reload} /></Page>;
-  const back = subjectHome(manifest.value, s.subject, s.exam), backLabel = `${s.subject} ${s.exam}`;
+  const back = subjectHome(manifest.value, s.subject, s.exam) + qs({ kind: s.kind }), backLabel = `${s.subject} ${s.exam}`;
 
   if (resume && resume.changed > 0 && !o.changedOk) return (
     <Page narrow back={{ href: back, label: backLabel }} title="그사이 문제가 바뀌었어요" lead={s.title}>
