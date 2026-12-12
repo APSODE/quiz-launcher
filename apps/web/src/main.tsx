@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/legacy-practice.css';
 import './styles/app.css';
 import './styles/solve-helpers.css';
+import './styles/ask.css';
 import { api, setUnauthorizedHandler, flushPending, ApiError } from './api.ts';
 import { me, booted, loadManifest, loadPrefs, watchUpdates } from './state.ts';
 import { route, navigate, segments } from './lib/router.ts';

@@ -160,7 +160,7 @@ describe('마이그레이션 7 → 8', () => {
       run(db, "INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct) VALUES (1, 1, 'x#a', 0, 'true', 1)");
       db.close();
       db = openDb(path);
-      expect(get(db, 'PRAGMA user_version')).toEqual({ user_version: 8 });
+      expect(get(db, 'PRAGMA user_version')).toEqual({ user_version: 9 });
       expect(all(db, 'SELECT item_id, raw_answer, correct, guessed FROM session_answers')).toEqual([{ item_id: 'x#a', raw_answer: 'true', correct: 1, guessed: 0 }]);
       expect(all(db, 'SELECT * FROM set_progress')).toEqual([]);
       db.close();

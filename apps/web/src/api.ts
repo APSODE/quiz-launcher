@@ -8,6 +8,7 @@ import type {
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
   EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView, LiveSummary,
   ProgressState, ProgressSummary, SetProgress,
+  AskAdminView, AskItemView, AskJobView, AskKind, RawAnswer,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -87,6 +88,11 @@ export const api = {
   essayStatus: () => req<EssayStatus>('GET', '/essay/status'),
   essayGrade: (itemId: string, answer: string) => req<EssayJobView>('POST', '/essay/grade', { itemId, answer }),
   essayGiveup: (itemId: string) => req<EssayJobView>('POST', '/essay/giveup', { itemId }),
+  // AI에게 물어보기
+  askItem: (itemId: string, raw: RawAnswer) => req<AskItemView>('POST', '/ask/item', { itemId, raw }),
+  ask: (b: { itemId: string; raw: RawAnswer; kind: AskKind; question?: string; prev?: number[] }) => req<AskJobView>('POST', '/ask', b),
+  askJob: (id: number) => req<AskJobView>('GET', `/ask/jobs/${id}`),
+  askReport: (id: number) => req<AskJobView>('POST', `/ask/jobs/${id}/report`, {}),
   essayJob: (id: number) => req<EssayJobView>('GET', `/essay/jobs/${id}`),
   essayAppeal: (id: number, body: string) => req<EssayJobView>('POST', `/essay/jobs/${id}/appeal`, { body }),
   essayStats: () => req<EssaySetStat[]>('GET', '/me/essay-stats'),
@@ -154,6 +160,11 @@ export const api = {
     /** 전역 출제 규칙 저장 (커밋 · push). baseRev 가 현재 rev 와 다르면 409 */
     saveRules: (b: RulesSaveRequest) => req<RulesSaveResult>('PUT', '/admin/rules', b),
     /** 서술형 AI 채점 (최고 관리자만) */
+    ask: () => req<AskAdminView>('GET', '/admin/ask'),
+    setAsk: (enabled: boolean) => req<unknown>('PUT', '/admin/ask', { enabled }),
+    askResume: () => req<unknown>('POST', '/admin/ask/resume', {}),
+    askUser: (id: number, canOwn: boolean) => req<unknown>('PUT', `/admin/ask/users/${id}`, { canOwn }),
+    askAnswer: (id: number, action: 'keep' | 'delete' | 'again') => req<unknown>('POST', `/admin/ask/jobs/${id}`, { action }),
     essay: () => req<EssayAdminView>('GET', '/admin/essay'),
     essayGpu: (range: number) => req<GpuView>('GET', `/admin/essay/gpu?range=${range}`),
     setEssay: (enabled: boolean) => req<EssayStatus>('PUT', '/admin/essay', { enabled }),

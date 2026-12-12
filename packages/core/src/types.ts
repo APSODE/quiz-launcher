@@ -409,3 +409,35 @@ export interface PracticeUploadJson {
   cats?: { id: string | number; name: string }[];
   items: Record<string, unknown>[];
 }
+
+// ── AI에게 물어보기 (설계 5.5) ──
+/** 버튼 질문. own = 직접 입력한 질문(권한이 있는 사람만, 답을 공유하지 않음) */
+export type AskKind = 'why_wrong' | 'why_right' | 'easier' | 'example' | 'others' | 'own';
+export const ASK_LABELS: Record<Exclude<AskKind, 'own'>, string> = {
+  why_wrong: '왜 틀렸어?', why_right: '왜 이게 정답이야?', easier: '더 쉽게 설명해 줘', example: '예시로 설명해 줘', others: '다른 보기는 왜 틀려?',
+};
+export const ASK_MAX_QUESTION = 300;
+/** on = 물어볼 수 있음 · busy = 집 PC가 다른 작업 중(기다리면 됨) · rest = 잇따라 실패해 쉬는 중 · stopped = 관리자가 다시 켜야 함 · offline = 집 PC 꺼짐 · off = 관리자가 끔 */
+export type AskState = 'on' | 'busy' | 'rest' | 'stopped' | 'offline' | 'off';
+export interface AskStatus { state: AskState; available: boolean; until: number | null; canOwn: boolean }
+export type AskJobStatus = 'pending' | 'working' | 'done' | 'error' | 'deleted';
+export interface AskJobView {
+  id: number; itemId: string; kind: AskKind; question: string; status: AskJobStatus;
+  answer: string | null; error: string | null;
+  ahead: number;             // 앞에서 기다리는 질문 수
+  waiting: boolean;          // 집 PC가 다른 작업이 끝나기를 기다리는 중
+  createdAt: number;
+  reported: boolean;         // 내가 '이 답 이상해요'를 눌렀는가
+}
+/** 문항을 열었을 때: 누를 수 있는 버튼 · 저장된 답이 있는지 · 이 문항에서 내가 직접 물어본 것 */
+export interface AskItemView { status: AskStatus; options: { kind: Exclude<AskKind, 'own'>; label: string; ready: boolean }[]; own: AskJobView[] }
+export interface AskReportView { id: number; itemId: string; subject: string; item: string; wrong: string; kind: AskKind; question: string; answer: string; reporters: string[]; createdAt: number; own: boolean }
+export interface AskAdminView {
+  status: AskStatus; enabled: boolean; online: boolean; lastSeen: number | null; host: string | null;
+  fails: number;             // 잇따라 실패한 수
+  lastError: { reason: string; at: number } | null;
+  ok24: number; bad24: number; avgSec: number | null; pending: number; saved: number;
+  reports: AskReportView[];
+  users: { id: number; nickname: string; username: string; superAdmin: boolean; canOwn: boolean }[];
+  updatedAt: number | null; updatedBy: string | null;
+}

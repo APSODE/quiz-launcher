@@ -27,6 +27,8 @@ export interface Config {
   essayGraderToken: string;
   /** 리눅스 명령 연습 실행기(집 PC tools/shell-runner) 토큰(SHELL_RUNNER_TOKEN). 비우면 터미널 연습 꺼짐 — shell.ts */
   shellRunnerToken: string;
+  /** AI에게 물어보기 연결 프로그램(집 PC tools/ask-relay) 토큰(ASK_RELAY_TOKEN). 비우면 연결을 받지 않음 — ask.ts */
+  askRelayToken: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -50,5 +52,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     superAdminUsername: (env.SUPER_ADMIN_USERNAME || 'apsode').toLowerCase(),
     essayGraderToken: env.ESSAY_GRADER_TOKEN || '',
     shellRunnerToken: env.SHELL_RUNNER_TOKEN || '',
+    askRelayToken: env.ASK_RELAY_TOKEN || '',
   };
 }

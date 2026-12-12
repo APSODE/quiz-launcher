@@ -126,6 +126,19 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     db.exec(`CREATE TABLE IF NOT EXISTS set_progress (user_id INTEGER NOT NULL, set_path TEXT NOT NULL, run_id TEXT NOT NULL,
       data TEXT, saved_at INTEGER NOT NULL, PRIMARY KEY (user_id, set_path))`);
   },
+  // 9: AI에게 물어보기(ask.ts). cache_key 가 있으면 모두가 같이 쓰는 버튼 질문, NULL 이면 직접 질문(물어본 사람만).
+  // 살아 있는 작업 · 답은 키마다 하나만(같은 질문 합치기). prev = 이어 물은 앞 질문의 id 배열(JSON)
+  `
+  CREATE TABLE IF NOT EXISTS ask_jobs (id INTEGER PRIMARY KEY, cache_key TEXT, item_id TEXT NOT NULL, item_hash TEXT NOT NULL,
+    kind TEXT NOT NULL, wrong TEXT NOT NULL DEFAULT '', question TEXT NOT NULL DEFAULT '', prev TEXT NOT NULL DEFAULT '[]',
+    user_id INTEGER NOT NULL, status TEXT NOT NULL, answer TEXT, thinking INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0,
+    waiting INTEGER NOT NULL DEFAULT 0, claimed_at INTEGER, created_at INTEGER NOT NULL, done_at INTEGER, sec REAL, error TEXT);
+  CREATE UNIQUE INDEX IF NOT EXISTS ask_jobs_key ON ask_jobs (cache_key) WHERE cache_key IS NOT NULL AND status IN ('pending', 'working', 'done');
+  CREATE INDEX IF NOT EXISTS ask_jobs_status ON ask_jobs (status, id);
+  CREATE INDEX IF NOT EXISTS ask_jobs_own ON ask_jobs (user_id, item_id, kind);
+  CREATE TABLE IF NOT EXISTS ask_reports (job_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (job_id, user_id));
+  CREATE TABLE IF NOT EXISTS ask_access (user_id INTEGER PRIMARY KEY, granted_by INTEGER NOT NULL, created_at INTEGER NOT NULL);
+  `,
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

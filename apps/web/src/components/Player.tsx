@@ -18,6 +18,7 @@ import { essayOffText, essayStatus, loadEssayStats, watchEssayStatus } from '../
 import type { EssayJobView } from '@quiz/core';
 import { agoAt, clearProgress, saveProgress } from '../lib/progress.ts';
 import { Dialog } from './Dialog.tsx';
+import { AskChat, AskSheet, IconAsk, useWide } from './AskChat.tsx';
 
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
@@ -170,6 +171,11 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const [rank, setRank] = useState<RankInfo | null>(null);
   const [rankSheet, setRankSheet] = useState(false);
   const rankSheetRef = useRef(false); rankSheetRef.current = rankSheet;
+  // AI에게 물어보기: 열어 둔 문항 번호. 풀이 화면은 지금 문항, 결과 화면은 고른 문항
+  const [askAt, setAskAt] = useState<number | null>(null);
+  const askAtRef = useRef<number | null>(null); askAtRef.current = askAt;
+  const wide = useWide(), wideRef = useRef(wide); wideRef.current = wide;
+  useEffect(() => { setAskAt(null); }, [run.id, st.idx, st.finished]);
   useEffect(() => {
     setRank(null); setRankSheet(false);
     if (!run.session) return;
@@ -353,6 +359,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       const s = stRef.current, cur = runRef.current.items[s.idx];
       if (rankSheetRef.current) { if (e.key === 'Escape') { e.preventDefault(); setRankSheet(false); } return; }
       if (askRef.current) return;
+      if (askAtRef.current != null) {
+        if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); setAskAt(null); return; }
+        if (!wideRef.current) return;   // 아래 시트가 화면을 덮고 있는 동안
+      }
       if (e.key === 'Enter') {
         if (!enterUsable(e)) return;
         if (s.finished) { e.preventDefault(); againRef.current(); }
@@ -433,7 +443,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         {it.source && <span class="source-line">출처 {it.source}</span>}
         {flagCtl(it)}
         <ItemExtras itemId={it.itemId} setPath={it.setPath} disabled={!run.session}
-          lead={run.session ? <button class={pinned?.has(it.itemId) ? 'on' : ''} onClick={() => togglePin(it.itemId)}>{pinned?.has(it.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button> : null} />
+          lead={run.session ? <>
+            <button class={askAt === i ? 'on' : ''} aria-expanded={askAt === i} disabled={saved.state === 'saving'} onClick={() => setAskAt(askAt === i ? null : i)}>{askAt === i ? 'AI 닫기' : 'AI에게 물어보기'}</button>
+            <button class={pinned?.has(it.itemId) ? 'on' : ''} onClick={() => togglePin(it.itemId)}>{pinned?.has(it.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button>
+          </> : null} />
+        {askAt === i && run.session && (wide
+          ? <AskChat key={i} itemId={it.itemId} raw={st.raws[i] ?? null} onClose={() => setAskAt(null)} />
+          : <AskSheet onClose={() => setAskAt(null)}><AskChat key={i} itemId={it.itemId} raw={st.raws[i] ?? null} onClose={() => setAskAt(null)} /></AskSheet>)}
       </div>
     );
     // 번호 칸 → 그 문항으로 (맞힌 문항은 펼침)
@@ -558,6 +574,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const er = essays[st.idx];
   const erScore = essayScore(er);
   // 정답 확인 뒤 해설 카드: 데스크톱에서는 남은 높이를 채운다(H안). 단답은 인정하는 답, 모든 유형에 첫 풀이 정답률
+  const asking = askAt === st.idx && st.revealed && !!run.session && !isEssay;
+  const askChat = asking ? <AskChat key={q.itemId} itemId={q.itemId} raw={st.raws[st.idx] ?? null} onClose={() => setAskAt(null)} /> : null;
   const alts = q.type === 'short' ? [...new Set((q.answers || []).map((a) => String(a).trim()).filter(Boolean))] : [];
   const firstN = q.stats?.n ?? 0, firstRate = firstN ? Math.round(((q.stats?.correct ?? 0) / firstN) * 100) : 0;
   const explain = (
@@ -571,6 +589,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       {run.session && <div class="mark-row">
         {ok && run.session.kind !== 'partial' && <button type="button" class={'mark' + (guessed ? ' on' : '')} aria-pressed={guessed} onClick={(e) => { release(e); toggleGuess(); }}><IconDice />찍었어요</button>}
         <button type="button" class={'mark' + (pinnedNow ? ' on' : '')} aria-pressed={pinnedNow} disabled={!pinned} onClick={(e) => { release(e); void togglePin(q.itemId); }}><IconBook fill={pinnedNow} />{pinnedNow ? '목록에 담음' : '다시 풀 목록에 담기'}</button>
+        <button type="button" class={'mark' + (asking ? ' on' : '')} aria-expanded={asking} onClick={(e) => { release(e); setAskAt(asking ? null : st.idx); }}><IconAsk />AI에게 물어보기</button>
         {ok && guessed && <span class="mark-note">점수는 그대로예요. 복습에는 틀린 문제처럼 빨리 다시 나와요.</span>}
       </div>}
     </div>
@@ -697,8 +716,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
                 : <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">오답 처리</span></button>} />
           </div>
         </div>
-        <aside class="paside">
-          <div class="side-card">
+        <aside class={'paside' + (asking && wide ? ' asking' : '')}>
+          {asking && wide ? askChat : <div class="side-card">
             <div class="rank-head">문항<span class="m">{total}</span></div>
             <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
             <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
@@ -708,10 +727,11 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               <p class="rank-note">{essayIdx.length ? <>서술형 <b class="m">{essaySum}/{essayMaxSum}</b>점 · </> : null}보통 몇 초 안에 끝나요. 서술형 점수는 리더보드 · 정답률에 들어가지 않아요.</p>
             </div>}
             {run.session && rank && objTotal > 0 && <RankPanel info={rank} items={run.items} answered={st.oks.length} kind={run.session.kind} />}
-          </div>
+          </div>}
         </aside>
       </div>
       {askRestart && onRestart && <RestartDialog n={st.raws.length} onKeep={() => setAskRestart(false)} onWipe={onRestart} />}
+      {asking && !wide && <AskSheet onClose={() => setAskAt(null)}>{askChat}</AskSheet>}
       {rankSheet && run.session && rank && <div class="rank-sheet-wrap" onClick={() => setRankSheet(false)}>
         <div class="rank-sheet" role="dialog" aria-modal="true" aria-label="리더보드 순위 안내" onClick={(e) => e.stopPropagation()}>
           <div class="grab" aria-hidden="true" />
