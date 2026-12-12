@@ -8,7 +8,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends unminimize \
  && yes | unminimize \
  && apt-get install -y --no-install-recommends man-db manpages \
-      sudo locales language-pack-ko tzdata bash-completion vim less procps psmisc file netbase adduser \
+      sudo locales language-pack-ko tzdata bash-completion vim less procps psmisc file bc netbase adduser \
       passwd util-linux findutils grep sed gawk tar gzip bzip2 xz-utils tree nano ncurses-term \
  && locale-gen ko_KR.UTF-8 \
  && ln -sf /usr/share/zoneinfo/Asia/Seoul /etc/localtime && echo Asia/Seoul > /etc/timezone \
