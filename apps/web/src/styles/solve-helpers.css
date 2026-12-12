@@ -1,0 +1,74 @@
+/* 풀이 편의 기능 (시안 solve-helpers-2026-12-12): 이어서 풀기 · 복습 나눠 풀기 · 시험 모드 · 찍었어요 · 다시 풀 목록 담기 */
+/* A */
+.setcard .rec.going { flex-direction: column; align-items: stretch; gap: 6px; }
+.setcard .rec.going .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.setcard .meter > i, .resume .meter > i { background: var(--ok); }
+.resume .meter { background: var(--band-line); margin-top: 8px; }
+.resume .meter > i { background: var(--sage); }
+.tag.going { background: var(--band); color: var(--band-ink); }
+.tag.wait { background: var(--wait-bg); color: var(--wait-ink); }
+.rowlink .meter { max-width: 180px; margin-top: 8px; }
+.rowlink .meter > i { background: var(--ok); }
+.resline { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.resline .links button { min-height: 28px; }
+/* 묻는 창 */
+.dlg-wrap { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.42); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.dlg { width: 100%; max-width: 440px; background: var(--card); border-radius: 22px; padding: 24px; }
+.dlg h2 { font-size: 20px; line-height: 1.4; }
+.dlg p { font-size: 14px; color: var(--sub); line-height: 1.7; margin-top: 6px; word-break: keep-all; }
+.dlg .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.dlg .primary-btn.ghost, .panel .primary-btn.ghost { background: var(--bg); box-shadow: none; }
+.dlg .numgrid { margin-top: 14px; }
+@media (max-width: 600px) { .dlg-wrap { align-items: flex-end; padding: 0; } .dlg { max-width: none; border-radius: 22px 22px 0 0; } }
+/* B */
+.count-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.count-pick button { min-height: 44px; border-radius: 12px; border: 1px solid var(--off-line); background: var(--card); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.count-pick button.on { background: var(--band); border-color: var(--band); color: var(--band-ink); }
+.resume .count-pick, .revbox .count-pick { margin-top: 12px; }
+.resume .count-pick button, .revbox .count-pick button { background: transparent; border-color: #4a4944; color: var(--band-ink); }
+.resume .count-pick button.on, .revbox .count-pick button.on { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
+.resume .go, .revbox .go { margin-top: 8px; min-height: 48px; border: 0; border-radius: 12px; background: var(--sage); color: #16281d; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; }
+.revbox { background: var(--band); color: var(--band-ink); border-radius: 18px; padding: 16px 18px 18px; margin-bottom: 10px; }
+.revbox .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.revbox .v { font-size: 16px; font-weight: 700; } .revbox .k { font-size: 12px; color: var(--band-sub); }
+.revbox .num { font-family: var(--mono); color: var(--sage); font-weight: 600; white-space: nowrap; }
+/* C */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.mode { text-align: left; border: 1px solid var(--off-line); background: var(--card); border-radius: 18px; padding: 18px; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px; word-break: keep-all; }
+.mode b { font-size: 18px; } .mode span { font-size: 13px; color: var(--sub); line-height: 1.6; }
+.mode.on { border: 2px solid var(--ink); padding: 17px; background: #F4F3EF; }
+@media (max-width: 600px) { .modes { grid-template-columns: 1fr; } }
+.lab2 { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block; }
+.clock { font-family: var(--mono); font-weight: 600; }
+.clock.low { color: var(--bad-band); }
+.side-card .bigclock { font-family: var(--mono); font-size: 34px; font-weight: 600; letter-spacing: -1px; line-height: 1.15; }
+.side-card .bigclock.low { color: var(--bad); }
+.numgrid button { font: inherit; background: none; padding: 0; cursor: pointer; position: relative; height: 32px; font-family: var(--mono); font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #CFCFCF; color: var(--sub); }
+.numgrid button:hover { border-color: var(--ink); }
+.numgrid button.c { background: var(--band); border-color: var(--band); color: var(--band-ink); font-weight: 600; }
+.seg .a { background: #8b8983; }
+.choice.picked { font-weight: 700; }
+.choice.picked .num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--band); color: var(--band-ink); align-self: center; }
+.numgrid button.a { background: var(--wait-bg); border-color: var(--off-line); color: var(--ink); font-weight: 600; }
+.numgrid .l::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #E0301E; }
+.side-btn.later { color: var(--bad); border-color: var(--bad); }
+.no-btn { display: none; }
+@media (max-width: 960px) { .no-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #4a4944; background: none; color: var(--band-ink); border-radius: 999px; min-height: 34px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; } }
+.rank-sheet .numgrid button, .dlg .numgrid button { height: 44px; font-size: 14px; }
+.ovr { background: var(--bad-bg); color: var(--bad-tag); }
+/* D · E */
+.mark-row { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line2); padding-top: 12px; margin-top: 14px; }
+.mark { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--off-line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.mark:hover { border-color: var(--ink); }
+.mark.on { background: var(--band); color: var(--band-ink); border-color: var(--band); }
+.mark-note { font-size: 12.5px; color: var(--sub); line-height: 1.6; flex-basis: 100%; }
+@media (max-width: 400px) { .mark { padding: 0 11px; font-size: 13.5px; } }
+.mark:disabled { opacity: .45; cursor: default; }
+.mark-note { word-break: keep-all; }
+/* 복습 진행 (결과 화면) */
+.rev-left .r { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.rev-left .meter > i { background: var(--ok); }
+.rev-left .note { font-size: 12px; margin: 6px 0 2px; }
+.rhist .over { color: var(--bad-band); }
+button:is(.mode, .mark, .go, .no-btn):focus-visible, .numgrid button:focus-visible, .count-pick button:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+.explain-card .explain { margin-bottom: 14px; }

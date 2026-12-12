@@ -118,6 +118,14 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
   CREATE INDEX IF NOT EXISTS essay_jobs_status ON essay_jobs (status, created_at);
   CREATE INDEX IF NOT EXISTS essay_jobs_cache ON essay_jobs (item_id, answer_hash, prompt_ver, status);
   `,
+  // 8: 찍었어요 표시(session_answers.guessed) · 풀던 세트(set_progress, progress.ts).
+  // set_progress.data = SetProgress JSON, NULL 이면 끝냈거나 지운 기록(다른 기기의 옛 기록이 되살아나지 않게 자리만 남긴다)
+  (db) => {
+    const cols = new Set((db.prepare('PRAGMA table_info(session_answers)').all() as { name: string }[]).map((c) => c.name));
+    if (!cols.has('guessed')) db.exec('ALTER TABLE session_answers ADD COLUMN guessed INTEGER NOT NULL DEFAULT 0');
+    db.exec(`CREATE TABLE IF NOT EXISTS set_progress (user_id INTEGER NOT NULL, set_path TEXT NOT NULL, run_id TEXT NOT NULL,
+      data TEXT, saved_at INTEGER NOT NULL, PRIMARY KEY (user_id, set_path))`);
+  },
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

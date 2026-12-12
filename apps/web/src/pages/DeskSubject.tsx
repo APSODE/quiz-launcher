@@ -11,6 +11,8 @@ import { RulesDownload } from '../components/RulesDownload.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay } from '../lib/essay.ts';
 import { live, useLive } from '../lib/live.ts';
 import { SetFaces, StudyingPanel, hotSet } from '../components/Live.tsx';
+import { progressList, progressOf } from '../lib/progress.ts';
+import { GoingRec, ResumeCard, ReviewBox } from '../components/Resume.tsx';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
@@ -32,6 +34,7 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
   const kind = setKindLabel(s);
   const st = statOf(s.path);
   const loaded = setStats.value != null;
+  const going = progressOf(s.path);
   // 서술형만 있는 세트: 채점기가 꺼지면(PC 꺼짐 · 관리자가 멈춤) 카드를 흐리고 기록 줄 자리에 이유를 적는다(시안 A-3)
   const off = essayOnly(s) && essayStatus.value != null && !essayStatus.value.available;
   const es = hasEssay(s) ? essayStats.value?.get(s.path) : undefined;
@@ -61,7 +64,7 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
     <a class={'setcard' + (st || es ? ' solved' : '') + (hotSet(live.value, s.path) ? ' hot' : '')} href={'/q' + qs({ path: s.path })} title={s.title}>
       {inner}
       {hotSet(live.value, s.path) && <span class="rec live-rec"><SetFaces live={live.value} setPath={s.path} /></span>}
-      {essayOnly(s) ? <span class="rec">
+      {going ? <GoingRec p={going} /> : essayOnly(s) ? <span class="rec">
         {es
           ? <><span class="tag ok">{es.graded}/{s.questionCount} 채점</span><span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></>
           : <span class="tag wait">안 풀었음</span>}
@@ -161,6 +164,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const list = quizSets.filter((s) => s.kind === kind);
   useEffect(() => { void loadSetStats(); }, []);
   const solved = solvedCount(quizSets);
+  const latest = progressList.value?.find((p) => p.subject === subject && p.exam === exam);
   const lv = useLive();
 
   return <>
@@ -189,11 +193,8 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
         {!quizSets.length && <p class="note" style={{ paddingTop: 12 }}>아직 문제 세트가 없어요. <a href="/upload">업로드</a>로 올릴 수 있어요.</p>}
       </div>
       <aside class="desk-side">
-        <a class="resume" href={'/review' + ctx}>
-          <span class="k">오늘의 복습</span>
-          <span class="v">{review.data ? <>{review.data.due}<small> 문항</small></> : review.error ? '불러오지 못함' : '…'}</span>
-          <span class="k">복습할 때가 된 문항을 골라 줘요</span>
-        </a>
+        {latest && <ResumeCard p={latest} wide />}
+        <ReviewBox subject={subject} exam={exam} due={review.data?.due ?? null} error={review.error} wide />
         <StudyingPanel live={lv} m={m} subject={subject} exam={exam} />
         <div class="panel side-card">
           <div class="sec">공부 도구</div>

@@ -1,7 +1,7 @@
 // 콘텐츠 조회 · 풀이 세션 · 오답 분석 · 복습 · 리더보드 · 과목 표시 설정 (설계 3 · 5 · 6 · 7 · 10.4장)
 import { Hono } from 'hono';
 import {
-  gradeAnswer, publicItem, newCardState, reviewCard, EXAMS,
+  gradeAnswer, publicItem, newCardState, reviewCard, EXAMS, REVIEW_COUNTS,
   type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
@@ -9,6 +9,7 @@ import type { AppContext } from './context.ts';
 import { all, get, run, tx, UPSERT_FIRST_ATTEMPT } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
 import { withEtag } from './tokens.ts';
+import { finishProgress, progressRoutes } from './progress.ts';
 import { body, fail, int, now, str } from './util.ts';
 
 const KINDS_S: SessionKind[] = ['set', 'review', 'partial'];
@@ -44,7 +45,7 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
   if (dup) return storedResult(app, dup.id, true);
   const subject = s.subject.normalize('NFC');
   // 재채점: 현재 콘텐츠에 없는 문항의 답은 버린다
-  const graded: { itemId: string; raw: RawAnswer; correct: boolean; elapsedMs: number | null }[] = [];
+  const graded: { itemId: string; raw: RawAnswer; correct: boolean; guessed: boolean; elapsedMs: number | null }[] = [];
   const seen = new Set<string>();
   for (const a of s.answers) {
     if (!a || typeof a.itemId !== 'string' || seen.has(a.itemId)) continue;
@@ -53,7 +54,8 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     if (!q) continue;
     if (q.type === 'essay') continue;   // 서술형: AI 채점 기록(essay_jobs)에만 — 풀이 기록 · 첫 풀이 통계 · 리더보드 · 복습에 넣지 않는다
     seen.add(a.itemId);
-    graded.push({ itemId: a.itemId, raw: a.raw ?? null, correct: gradeAnswer(q, a.raw ?? null), elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
+    const correct = gradeAnswer(q, a.raw ?? null);
+    graded.push({ itemId: a.itemId, raw: a.raw ?? null, correct, guessed: correct && a.guess === true, elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
   }
   let counted = false;
   let batch: { id: number; item_ids: string; completed_at: number | null; user_id: number; subject: string; exam: string } | undefined;
@@ -78,8 +80,8 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
       started_at, finished_at, score, total, counted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       userId, s.clientSessionId, s.kind, subject, s.exam, s.setPath?.normalize('NFC') ?? null, s.reviewBatchId ?? null, app.content.data.contentVersion,
       Number(s.startedAt) || finishedAt, finishedAt, score, graded.length, counted, t).id;
-    graded.forEach((g, seq) => run(app.db, 'INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct, elapsed_ms) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      id, userId, g.itemId, seq, JSON.stringify(g.raw), g.correct, g.elapsedMs));
+    graded.forEach((g, seq) => run(app.db, 'INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct, elapsed_ms, guessed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      id, userId, g.itemId, seq, JSON.stringify(g.raw), g.correct, g.elapsedMs, g.guessed));
     // 첫 풀이 통계: 세션 종류 상관없이, 별칭 해소한 ID 로 사용자당 가장 이른 답
     for (const g of graded) run(app.db, UPSERT_FIRST_ATTEMPT, app.resolve(g.itemId), userId, g.correct, finishedAt);
     if (batch && counted) run(app.db, 'UPDATE review_batches SET completed_at = ? WHERE id = ?', t, batch.id);
@@ -89,9 +91,10 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
         const ref = app.content.data.items.get(g.itemId);
         const cur = getCard(app, userId, fid);
         const state = cur ? cardState(cur) : newCardState(finishedAt);
-        putCard(app, userId, fid, ref?.subject ?? subject, reviewCard(state, g.correct, finishedAt));
+        putCard(app, userId, fid, ref?.subject ?? subject, reviewCard(state, g.correct && !g.guessed, finishedAt));   // 찍어서 맞힌 답은 틀린 것처럼 빨리 다시
       }
     }
+    if (s.kind === 'set' && s.setPath) finishProgress(app, userId, s.setPath, s.clientSessionId);
     return id;
   });
   app.markStatsDirty();
@@ -324,16 +327,22 @@ export function recordRoutes(): Hono<Env> {
     const app = c.get('app');
     const b = await body(c);
     const subject = str(b.subject, 'subject'), exam = examOf(b.exam);
-    const cards = dueCards(app, u.id, subject, exam);
-    if (!cards.length) return c.json({ batchId: 0, subject, exam, items: [] } satisfies ReviewBatch);   // 복습할 문항 없음 = 빈 목록
+    // limit 없음 = 전부. 오래 밀린 것부터 고른 만큼만 목록으로 만들고, 그 목록을 다 풀면 완료
+    if (b.limit != null && !(REVIEW_COUNTS as readonly unknown[]).includes(b.limit)) fail(400, `limit 은 ${REVIEW_COUNTS.join(' · ')} 중 하나(전부면 비움)`);
+    const all_ = dueCards(app, u.id, subject, exam), due = all_.length;
+    const cards = b.limit != null ? all_.slice(0, b.limit as number) : all_;
+    if (!cards.length) return c.json({ batchId: 0, subject, exam, due, items: [] } satisfies ReviewBatch);   // 복습할 문항 없음 = 빈 목록
     const ids = cards.map((x) => x.item_id);
     const id = run(app.db, 'INSERT INTO review_batches (user_id, subject, exam, item_ids, created_at) VALUES (?, ?, ?, ?, ?)', u.id, subject, exam, JSON.stringify(ids), now()).id;
     const out: ReviewBatch = {
-      batchId: id, subject, exam,
+      batchId: id, subject, exam, due,
       items: ids.map((iid) => ({ ...app.withStats(publicItem(app.content.item(iid)!)), setPath: app.content.data.items.get(iid)!.setPath })),
     };
     return c.json(out);
   });
+
+  // ── 풀던 세트 ──
+  r.route('/', progressRoutes());
 
   // ── 리더보드 ──
   r.get('/leaderboard', (c) => { requireUser(c); return c.json(leaderboard(c.get('app'))); });

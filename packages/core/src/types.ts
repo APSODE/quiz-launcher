@@ -144,7 +144,8 @@ export interface SessionSubmit {
   reviewBatchId?: number;    // kind = review
   startedAt: number;
   finishedAt: number;
-  answers: { itemId: string; raw: RawAnswer; elapsedMs?: number }[];
+  /** guess = '찍었어요'. 맞은 답에서만 뜻이 있다: 점수는 그대로, 복습 일정만 틀린 것처럼 (서버가 틀린 답의 표시는 버린다) */
+  answers: { itemId: string; raw: RawAnswer; elapsedMs?: number; guess?: boolean }[];
 }
 export interface SessionResult {
   sessionId: number;
@@ -182,7 +183,8 @@ export interface SetStat {
   lastScore: number; lastTotal: number;
   bestScore: number; bestTotal: number;
 }
-export interface ReviewBatch { batchId: number; subject: string; exam: Exam; items: (Item & { setPath: string })[] }
+/** due = 이 목록을 만들 때 밀려 있던 전체 문항 수 (items 는 그중 고른 만큼, 오래 밀린 것부터) */
+export interface ReviewBatch { batchId: number; subject: string; exam: Exam; due: number; items: (Item & { setPath: string })[] }
 
 // ── 리더보드 ──
 export interface LeaderboardRow { nickname: string; solved: number; accuracy: number; attempts: number; correct: number }

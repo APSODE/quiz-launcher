@@ -7,6 +7,7 @@ import type {
   ReviewFileView, UploadVoteInput, VoteResult, ItemFlag, ApiTokenView, ApiTokenCreated,
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
   EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView, LiveSummary,
+  ProgressState, ProgressSummary, SetProgress,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -19,8 +20,8 @@ export class ApiError extends Error {
 let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(f: () => void) { onUnauthorized = f; }
 
-async function req<T>(method: string, path: string, body?: unknown, opts: { raw?: boolean; quiet401?: boolean } = {}): Promise<T> {
-  const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
+async function req<T>(method: string, path: string, body?: unknown, opts: { raw?: boolean; quiet401?: boolean; keepalive?: boolean } = {}): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin', headers: {}, ...(opts.keepalive ? { keepalive: true } : {}) };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) { init.body = JSON.stringify(body); (init.headers as Record<string, string>)['Content-Type'] = 'application/json'; }
   const r = await fetch('/api' + path, init);
@@ -69,7 +70,13 @@ export const api = {
   reviewSummary: (subject: string, exam: Exam) => req<ReviewSummary>('GET', '/review/summary' + q({ subject, exam })),
   home: () => req<HomeSummary>('GET', '/me/home'),
   setStats: (subject?: string) => req<SetStat[]>('GET', '/me/set-stats' + (subject ? q({ subject }) : '')),
-  reviewBatch: (subject: string, exam: Exam) => req<ReviewBatch>('POST', '/review/batches', { subject, exam }),
+  /** limit 없음 = 전부 */
+  reviewBatch: (subject: string, exam: Exam, limit?: number) => req<ReviewBatch>('POST', '/review/batches', { subject, exam, limit }),
+  // 이어서 풀기 (lib/progress.ts 로만 쓴다)
+  progressList: () => req<ProgressSummary[]>('GET', '/me/progress'),
+  progress: (path: string) => req<ProgressState>('GET', '/me/progress/set' + q({ path })),
+  saveProgress: (p: SetProgress & { userId: number; base?: number }, keepalive = false) => req<{ saved: boolean; savedAt: number; conflict: boolean }>('PUT', '/me/progress/set', p, { keepalive }),
+  clearProgress: (b: { userId: number; setPath: string; runId: string; savedAt: number }) => req<unknown>('POST', '/me/progress/clear', b),
   leaderboard: () => req<LeaderboardRow[]>('GET', '/leaderboard'),
   rank: (itemIds: string[]) => req<RankInfo>('POST', '/me/rank', { itemIds }),
   // 지금 공부 중 · 이번 주 열공

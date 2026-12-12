@@ -7,6 +7,7 @@ export * from './catalog.ts';
 export * from './validate.ts';
 export * from './upload.ts';
 export * from './srs.ts';
+export * from './progress.ts';
 export * from './scope.ts';
 export * from './difficulty.ts';
 export * from './rules.ts';

@@ -5,6 +5,7 @@ import { EXAMS } from '@quiz/core';
 import './styles/base.css';
 import './styles/legacy-practice.css';
 import './styles/app.css';
+import './styles/solve-helpers.css';
 import { api, setUnauthorizedHandler, flushPending, ApiError } from './api.ts';
 import { me, booted, loadManifest, loadPrefs, watchUpdates } from './state.ts';
 import { route, navigate, segments } from './lib/router.ts';
@@ -62,7 +63,7 @@ function Routes() {
   if (!me.value) return <Spinner />;
   switch (segs[0]) {
     case 'q': { const p = query.get('path'); return p ? <PlaySet path={p} /> : <NotFound />; }
-    case 'review': { const c = subjExam(query); return c ? <PlayReview {...c} /> : <NotFound />; }
+    case 'review': { const c = subjExam(query); const n = query.get('n'); return c ? <PlayReview {...c} n={n != null && /^\d+$/.test(n) ? Number(n) : null} /> : <NotFound />; }
     case 'analysis': { const c = subjExam(query); return c ? <AnalysisPage {...c} /> : <NotFound />; }
     case 'vocab': { const c = subjExam(query); return c ? <VocabPage {...c} /> : <NotFound />; }
     case 'terms': { const c = subjExam(query); return c ? <TermsPage {...c} /> : <NotFound />; }

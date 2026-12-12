@@ -14,6 +14,8 @@ import { DeskSubject } from './DeskSubject.tsx';
 import { useLive } from '../lib/live.ts';
 import { LiveInline, LiveLine, StudyingPanel, WeekPanel, WeekTopLine, nowIn } from '../components/Live.tsx';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
+import { loadProgressList, progressList, progressOf } from '../lib/progress.ts';
+import { GoingMeta, GoingMeter, ResumeCard, ReviewBox, Unfinished } from '../components/Resume.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 
 const LAST_KEY = 'quizV2.lastSubject';
@@ -39,7 +41,7 @@ export function Crumbs({ pos, subs }: { pos: NavPos; subs: SubjectNode[] }) {
 
 export function Explore({ pos }: { pos: NavPos }) {
   const m = manifest.value;
-  useEffect(() => { void loadManifest(); }, [JSON.stringify(pos)]);
+  useEffect(() => { void loadManifest(); void loadProgressList(); }, [JSON.stringify(pos)]);
   if (!m) return manifestError.value ? <Page><ErrorBox error={manifestError.value} onRetry={() => loadManifest(true)} /></Page> : <Spinner />;
   if (pos.subject && pos.exam) return <Subject m={m} pos={pos} />;
   return <ExploreHome m={m} pos={pos} />;
@@ -73,6 +75,9 @@ function lastPos(): NavPos | null {
   if (!last) return null;
   try { return parseExplore(last.path.split('/').filter(Boolean).map(decodeURIComponent)); } catch { return null; }
 }
+
+/** 홈에 보일 풀다 만 세트(숨긴 과목 빼고, 최근 순) */
+const homeProgress = () => (progressList.value ?? []).filter((p) => !hiddenSet.value.has(p.subject));
 
 /** "오늘" · "어제" · "N일 전" · "MM.DD" */
 function ago(t: number): string {
@@ -127,6 +132,7 @@ function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
   const list = termSubs.filter((s) => s.exams.includes(exam)).sort((a, b) => a.subject.localeCompare(b.subject, 'ko'));
   const tPos: NavPos = { grade: term.grade, semester: term.semester };
 
+  const going = homeProgress();
   const h = home.data;
   const dueOf = (subject: string) => h?.due.find((x) => x.subject === subject && x.exam === exam)?.due ?? 0;
   const lastOf = (subject: string) => h?.last.find((x) => x.subject === subject && x.exam === exam)?.at;
@@ -192,13 +198,14 @@ function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
         {hiddenSet.value.size > 0 && <p class="note" style={{ padding: '4px 4px 0' }}>숨긴 과목 {hiddenSet.value.size}개는 여기 안 보여요. <a href="/settings">설정</a>에서 다시 표시할 수 있어요.</p>}
       </div>
       <aside class="desk-side">
-        {lastInfo && (
+        {going[0] ? <ResumeCard p={going[0]} wide /> : lastInfo && (
           <a class="resume" href={lastInfo.path}>
             <span class="k">이어서</span>
             <span class="v">{findSubject(m, last?.subject ?? '')?.subject ?? lastInfo.label}</span>
             {last?.exam && <span class="k">{last.grade == null ? '미분류' : `${last.grade}학년 ${last.semester}학기`} · {last.exam}</span>}
           </a>
         )}
+        <Unfinished list={going.slice(1)} wide />
         <WeekPanel live={lv} />
         <div class="panel side-card">
           <div class="sec">오늘의 복습<span class="m">{h ? `${dueTotal}문항` : ''}</span></div>
@@ -233,12 +240,14 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
   if (changed) return <Spinner />;
   const lv = nextLevel(subs, pos);
   const last = lsGet<LastLoc | null>(LAST_KEY, null);
+  const going = homeProgress();
   const heading = !lv ? '' : lv.kind === 'grade' ? '학년을 고르세요' : lv.kind === 'semester' ? '학기를 고르세요' : lv.kind === 'exam' ? '시험을 고르세요' : '과목을 고르세요';
   return (
     <Page crumbs={<Crumbs pos={pos} subs={subs} />} title={lv && lv.options.length > 0 ? heading : '문제 실행기'}
       lead={lv && lv.options.length > 0 ? '선택지가 하나뿐인 단계는 자동으로 건너뜁니다. 회색은 건너뛴 단계.' : undefined}>
       <WeekTopLine live={live} />
-      {last && <a class="bigbtn" href={last.path}><span><span class="k">이어서</span><span class="v">{last.label}</span></span><span class="arr">→</span></a>}
+      {going[0] ? <ResumeCard p={going[0]} wide={false} /> : last && <a class="bigbtn" href={last.path}><span><span class="k">이어서</span><span class="v">{last.label}</span></span><span class="arr">→</span></a>}
+      <Unfinished list={going.slice(1)} wide={false} />
       {!subs.length && <div class="banner">보이는 과목이 없습니다. {m.subjects.length ? <><a href="/settings">설정</a>에서 숨긴 과목을 다시 표시할 수 있어요.</> : '아직 콘텐츠가 없습니다.'}</div>}
       {lv && lv.options.length > 0 && <>
         <div class="sec">{lv.kind === 'grade' ? '학년' : lv.kind === 'semester' ? '학기' : lv.kind === 'exam' ? '시험' : '과목'}<span class="m">{lv.options.length}</span></div>
@@ -275,6 +284,7 @@ function SetRow({ s, scopeRev, live }: { s: SetSummary; scopeRev?: number; live:
   const oldScope = scopeRev != null && s.scopeRev != null && s.scopeRev < scopeRev;
   const who = s.uploader ? s.uploader.nickname ?? s.uploader.username : null;
   const st = statOf(s.path);
+  const going = progressOf(s.path);
   const off = essayOnly(s) && essayStatus.value != null && !essayStatus.value.available;
   const es = hasEssay(s) ? essayStats.value?.get(s.path) : undefined;
   if (off) return (
@@ -294,12 +304,13 @@ function SetRow({ s, scopeRev, live }: { s: SetSummary; scopeRev?: number; live:
           {setKindLabel(s)} · <span class="m">{s.questionCount}</span>문제{who ? ` · 올린 사람 ${who}` : ''}
           {oldScope && <span title={`이 세트는 범위 rev ${s.scopeRev} 기준으로 출제됐습니다 (현재 rev ${scopeRev})`}> · 이전 범위 기준(rev {s.scopeRev})</span>}
           {suspects > 0 && <span class="warn"> · 범위 밖 의심 {suspects}</span>}
-          {essayOnly(s) ? (es ? <> · <b class="okc">{es.graded}/{s.questionCount} 채점</b> · <span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></> : <> · <span class="faint">안 풀었음</span></>)
+          {going ? <GoingMeta p={going} /> : essayOnly(s) ? (es ? <> · <b class="okc">{es.graded}/{s.questionCount} 채점</b> · <span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></> : <> · <span class="faint">안 풀었음</span></>)
           : setStats.value && (st
             ? <> · <b class="okc">{st.count}회</b> · <span class={lowScore(st.lastScore, st.lastTotal) ? 'lo' : 'okc'}>최근 <span class="m">{st.lastScore}/{st.lastTotal}</span></span></>
             : <> · <span class="faint">안 풀었음</span></>)}
           <LiveInline n={live?.now.filter((p) => p.setPath === s.path).length ?? 0} text="푸는 중" />
         </span>
+        {going && <GoingMeter p={going} />}
       </div>
       <span class="arr">→</span>
     </a>
@@ -382,16 +393,15 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const { subject, exam, node, hidden, sets, quizSets, termN, review, practices, scope, suspectTotal, ctx } = d;
   const subs = visibleSubjects(m, hiddenSet.value);
   const qTotal = quizSets.reduce((a, s) => a + s.questionCount, 0);
+  const latest = progressList.value?.find((p) => p.subject === subject && p.exam === exam);
   return (
     <Page crumbs={<Crumbs pos={pos} subs={subs} />} title={<>{subject}<span class="aside">{exam}</span></>}
       lead={<><span class="m">{quizSets.length}</span>세트 · <span class="m">{qTotal}</span>문제{termN ? <> · 용어 <span class="m">{termN}</span>개</> : ''}{setStats.value && quizSets.length ? <> · 푼 세트 <span class="m">{solvedCount(quizSets)}/{quizSets.length}</span></> : null}</>}>
       {!node && <div class="banner warn">이 과목을 찾을 수 없습니다. <a href="/">처음으로</a></div>}
       {hidden && <div class="banner warn">숨긴 과목이에요. 홈 목록엔 안 보입니다. <a href="/settings">설정에서 표시</a></div>}
 
-      <a class="bigbtn" href={'/review' + ctx}>
-        <span><span class="v" style={{ fontSize: 16 }}>오늘의 복습</span><span class="k">{review.error ? '복습 정보를 불러오지 못했습니다' : '복습할 때가 된 문항을 골라 줘요'}</span></span>
-        <span class="arr sage">{review.data ? `${review.data.due} →` : '→'}</span>
-      </a>
+      {latest && <ResumeCard p={latest} wide={false} />}
+      <ReviewBox subject={subject} exam={exam} due={review.data?.due ?? null} error={review.error} wide={false} />
       <StudyingPanel live={live} m={m} subject={subject} exam={exam} fold />
       <div class="rows">
         <a class="rowlink" href={'/analysis' + ctx}><div><span class="t">오답 분석</span><span class="d">장별 · 범위별 오답률, 자주 틀린 문제, 다시 풀 목록</span></div><span class="arr">→</span></a>
