@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 OX 20문제","topic":"페이지 교체 알고리즘","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 OX 19문제","topic":"페이지 교체 알고리즘","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42jaohi1wu","category":"요구 페이징","question":"요구 페이징은 초기 상태에서 프로세스의 모든 페이지가 디스크에 저장된 상태로 시작한다.","answer":true,"explanation":"요구 페이징은 모든 페이지가 디스크에 있는 상태에서 시작해 페이지 폴트가 날 때만 적재한다. [p.5]","source":"9장 [p.5]","difficulty":"기초"},
@@ -18,7 +18,6 @@ const QUESTIONS = [
   {"id":"umx42jaoue9k5","category":"OPT","question":"OPT 알고리즘은 성능이 가장 좋아 실제 운영체제에서 표준으로 구현된다.","answer":false,"explanation":"OPT는 이론적 최적이지만 미래 요청 예측이 어려워 실제 구현이 어렵다. [p.36]","source":"9장 [p.36]","difficulty":"표준"},
   {"id":"umx42jaovkb2q","category":"LRU","question":"LRU는 참조 횟수가 가장 적은 페이지를 교체한다.","answer":false,"explanation":"LRU는 접근 시간 기준(가장 오랫동안 사용되지 않은 페이지)으로 교체하며, 참조 횟수 기준은 LFU이다. [p.26, p.39]","source":"9장 [p.26]","difficulty":"표준"},
   {"id":"umx42jaowzcx6","category":"LRU","question":"LRU는 카운터나 참조 비트를 활용하여 구현할 수 있다.","answer":true,"explanation":"LRU는 카운터나 참조 비트를 활용해 구현할 수 있다. [p.40]","source":"9장 [p.40]","difficulty":"기초"},
-  {"id":"umx42jaoxiyte","category":"NUR","question":"NUR에서 (참조 비트, 수정 비트)가 (1, 0)인 페이지는 (0, 1)인 페이지보다 먼저 교체된다.","answer":false,"explanation":"NUR 교체 우선순위는 (0, 0) → (0, 1) → (1, 0) → (1, 1) 순이라 (0, 1)이 먼저 교체된다. [p.45]","source":"9장 [p.45]","difficulty":"표준"},
   {"id":"umx42jaoyqwgy","category":"Clock","question":"Clock 알고리즘은 교체 위치의 참조 비트가 1이면 0으로 바꾼 뒤 다음 프레임으로 이동한다.","answer":true,"explanation":"Clock은 참조 비트가 0인 페이지를 교체하고, 1이면 0으로 바꾼 뒤 다음 프레임으로 교체 위치를 옮긴다. [p.49]","source":"9장 [p.49]","difficulty":"표준"},
   {"id":"umx42jaoz6jhh","category":"Clock","question":"Clock 알고리즘은 LRU 수준의 최적화를 달성한다.","answer":false,"explanation":"Clock은 하드웨어 비용이 낮지만 LRU 수준의 최적화는 어렵다. [p.49]","source":"9장 [p.49]","difficulty":"표준"},
   {"id":"umx768fr5chs0","category":"2차 기회 · Clock","question":"2차 기회(Second Chance) 알고리즘은 원형 큐와 참조 비트를 사용해 참조 비트가 0인 페이지를 찾아 교체한다.","answer":false,"explanation":"원형 큐와 참조 비트를 순회하며 참조 비트가 0인 페이지를 교체하는 것은 Clock 알고리즘이며, 2차 기회 알고리즘은 FIFO 방식에서 페이지 접근에 성공(Hit)하면 큐의 제일 뒤로 이동시킨다. [p.46~49]","difficulty":"표준","source":"9장 [p.46~49]"},

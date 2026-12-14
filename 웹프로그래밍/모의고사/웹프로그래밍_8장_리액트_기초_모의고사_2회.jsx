@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"8장","title":"8장 리액트 기초 모의고사 2회","topic":"객관식 6 · OX 4 · 단답 6","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"웹프로그래밍","exam":"기말고사","unit":"8장","title":"8장 리액트 기초 모의고사 2회","topic":"객관식 6 · OX 4 · 단답 6","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx422tgfvf57","category":"Virtual DOM","question":"Virtual DOM의 동작 순서가 올바르게 나열된 것은?","choices":["변경 감지(Diffing) → 변경사항 발생 → 가상돔 변경 → 실제돔 적용","변경사항 발생 → 변경 감지(Diffing) → 가상돔 변경 → 실제돔 적용","변경사항 발생 → 가상돔 변경 → 변경 감지(Diffing) → 실제돔 적용","가상돔 변경 → 변경사항 발생 → 변경 감지(Diffing) → 실제돔 적용"],"answer":1,"explanation":"Virtual DOM은 변경사항 발생(Change of State) → 변경 감지(Diffing) → 가상돔 변경(Re-render Virtual DOM) → 실제돔 적용(DOM Change) 순서로 동작한다. [p.6]","source":"8장 p.6","difficulty":"표준"},
@@ -13,7 +13,7 @@ const QUESTIONS = [
   {"id":"umx422tgn4u91","category":"컴포넌트와 JSX","question":"리액트 컴포넌트는 하나의 컴포넌트를 반환해야 한다.","answer":true,"explanation":"리액트 컴포넌트는 하나의 컴포넌트를 반환하며 이름은 항상 대문자로 시작해야 한다. [p.21]","source":"8장 p.21","difficulty":"표준"},
   {"id":"umx422tgott4k","category":"Virtual DOM","question":"React Virtual DOM은 Browser DOM에 전체 DOM 트리를 매번 통째로 덮어쓰는 방식으로 동기화한다.","answer":false,"explanation":"React Virtual DOM은 Browser DOM에 동기화를 위한 최소한의 최적화 업데이트(Optimized minimal updates)만 전달한다. [p.5]","source":"8장 p.5","difficulty":"심화"},
   {"id":"umx422tgp08se","category":"SPA","question":"서버와 데이터만 교환하여 페이지의 일부만 갱신하는 방식을 뜻하는 영문 약어는?","answers":["AJAX","Ajax","Asynchronous JavaScript and XML"],"displayAnswer":"AJAX","explanation":"AJAX(Asynchronous JavaScript and XML)는 서버와 데이터만 주고받아 페이지 일부만 갱신하는 방식이다. [p.3]","source":"8장 p.3","difficulty":"기초"},
-  {"id":"umx422tgq45nt","category":"Node.js","question":"터미널에서 Node.js가 설치되었는지 버전을 확인할 때 입력하는 명령어는?","answers":["node -v"],"displayAnswer":"node -v","hint":"node 뒤에 버전 옵션을 붙여요","explanation":"Node.js 설치 여부는 터미널에서 `node -v` 명령어로 확인한다. [p.12]","source":"8장 p.12","difficulty":"기초"},
+  {"id":"umx422tgq45nt","category":"Node.js","question":"터미널에서 Node.js가 설치되었는지 버전을 확인할 때 입력하는 명령어는?","answers":["node -v","node --version"],"displayAnswer":"node -v","hint":"node 뒤에 버전 옵션을 붙여요","explanation":"Node.js 설치 여부는 터미널에서 `node -v` 명령어로 확인한다. [p.12]","source":"8장 p.12","difficulty":"기초"},
   {"id":"umx422tgr9h75","category":"Node.js","question":"인터넷 익스플로러에서 사용하는 JavaScript 해석 엔진 이름은?","answers":["Chakra","차크라"],"displayAnswer":"Chakra","explanation":"크롬은 V8, 인터넷 익스플로러는 Chakra, 모질라는 SpiderMonkey 엔진을 사용한다. [p.11]","source":"8장 p.11","difficulty":"표준"},
   {"id":"umx422tgsy036","category":"프로젝트 구조","question":"생성된 React 프로젝트 폴더로 이동한 뒤 개발 서버를 실행할 때 입력하는 명령어는?","answers":["npm run dev"],"displayAnswer":"npm run dev","explanation":"React 프로젝트 실행 시 생성된 프로젝트 폴더로 이동해 `npm run dev`를 실행한다. [p.17]","source":"8장 p.17","difficulty":"표준"},
   {"id":"umx422tgtmahu","category":"프로젝트 구조","question":"React 프로젝트의 `index.html`에서 React 앱이 마운트되는 `<div id=\"____\"></div>`의 id 속성값은?","answers":["root"],"displayAnswer":"root","explanation":"`index.html`에는 React 컴포넌트가 렌더링될 `<div id=\"root\"></div>` 요소가 포함된다. [p.20]","source":"8장 p.20","difficulty":"표준"},

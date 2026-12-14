@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","title":"기말 종합 모의고사 3회 (7~11장)","topic":"OX 12 · 단답 13","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","title":"기말 종합 모의고사 3회 (7~11장)","topic":"OX 11 · 단답 13","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7683ytobnn","category":"메모리 오버레이","question":"메모리 오버레이(Memory Overlay)의 동작 방식은 프로그램 분할, 오버레이 관리, 오버레이 스케줄링과 무엇으로 이루어지는가?","answers":["컨트롤 구조","컨트롤구조","Control Structure"],"displayAnswer":"컨트롤 구조","explanation":"메모리 오버레이의 동작 방식은 프로그램 분할, 오버레이 관리, 오버레이 스케줄링, 컨트롤 구조로 이루어진다. [p.24]","difficulty":"표준","source":"7장 p.24"},
@@ -16,7 +16,6 @@ const QUESTIONS = [
   {"id":"umx41e2n9rff4","category":"TLB","question":"TLB가 없는 가상 메모리 환경에서는 데이터에 접근할 때 메모리 접근이 총 2회 발생한다.","answer":true,"explanation":"TLB가 없으면 매핑 테이블 접근과 물리 주소 프로세스 접근으로 메모리 접근이 총 2회 발생하여 시스템 속도가 저하된다. [p.40]","source":"8장 p.40","difficulty":"표준"},
   {"id":"umx41e2nasbs4","category":"페이지 교체","question":"OPT 알고리즘에서 교체 우선순위가 동일한 페이지가 여러 개일 때는 FIFO 적용 등 추가 정책이 필요하다.","answer":true,"explanation":"OPT에서 미래 미사용 기간이 같은 동순위 페이지가 발생하면 FIFO 우선순위 적용, 최근 추가 페이지 교체 등의 추가 정책을 사용한다. [p.36]","source":"9장 p.36","difficulty":"표준"},
   {"id":"umx41e2nb940w","category":"인터럽트","question":"단일 스레드 환경에서 인터럽트가 발생했을 때는 문맥 교환이 필요하지 않다.","answer":true,"explanation":"단순 ISR 호출, 커널 모드 ISR, 단일 스레드 환경에서는 인터럽트가 발생해도 문맥 교환이 불필요하다. [p.26]","source":"10장 p.26","difficulty":"표준"},
-  {"id":"umx41e2ncxlt3","category":"디스크 스케줄링","question":"FSCAN은 디스크 요청을 일정한 크기(N)로 나누어 처리하는 알고리즘이다.","answer":false,"explanation":"요청을 일정한 크기(N)로 나누어 처리하는 것은 N-Step SCAN이며, FSCAN은 현재 요청을 처리하는 동안 새로 들어온 요청을 다음 스캔 주기에 처리한다. [p.16]","source":"11장 p.16","difficulty":"표준"},
   {"id":"umx41e2ndirvd","category":"단순 메모리 보호","question":"논리 주소에 기준 주소를 더해 물리 주소로 변환하고 프로세스 이동을 지원하는 레지스터는?","answers":["재배치 레지스터","재배치레지스터","Relocation Register"],"displayAnswer":"재배치 레지스터","explanation":"재배치 레지스터는 논리 주소에 기준 주소를 더해 물리 주소로 변환하고 프로세스 이동을 지원한다. [p.16]","source":"7장 p.16","difficulty":"표준"},
   {"id":"umx41e2ne6det","category":"메모리 분할","question":"프로세스가 들어갈 수 있는 빈 메모리 공간 중 남는 공간이 최소인 영역에 할당하는 배치 전략은?","answers":["최적 적합","최적적합","Best Fit","Best-Fit"],"displayAnswer":"최적 적합","explanation":"최적 적합(Best Fit)은 들어갈 수 있는 빈 공간 중 잔여 공간이 가장 작은 영역에 할당하는 전략이다. [p.41]","source":"7장 p.41","difficulty":"표준"},
   {"id":"umx41e2nfuq4y","category":"가상 메모리 개요","question":"MMU에서 가상 주소를 실제 물리 주소로 변환하는 과정은?","answers":["동적 주소 변환","동적주소변환","DAT","Dynamic Address Translation"],"displayAnswer":"동적 주소 변환(DAT)","explanation":"동적 주소 변환(DAT)은 MMU에서 가상 주소를 실제 물리 주소로 변환하는 과정이다. [p.8]","source":"8장 p.8","difficulty":"표준"},

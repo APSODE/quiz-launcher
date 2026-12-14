@@ -1,9 +1,8 @@
-// 업로드: 이건보(apsode) · 2026-12-07
-const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 단답 12문제","topic":"페이지 교체 알고리즘","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 단답 11문제","topic":"페이지 교체 알고리즘","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umxdb6ibmdyen","category":"PTE 비트","question":"PTE에서 해당 페이지가 물리 메모리에 있는지(1), 스왑 공간에 있는지(0)를 나타내는 비트는?","answers":["유효 비트","유효비트","Valid Bit","ValidBit","Valid","유효","밸리드 비트","밸리드비트"],"displayAnswer":"유효 비트","hint":"이 비트가 0인 페이지에 접근하면 페이지 폴트가 발생한다.","explanation":"유효 비트가 1이면 메모리에 존재하고, 0이면 스왑 공간에 있어 페이지 폴트가 발생한다. [p.14]","difficulty":"기초","source":"9장 [p.14]"},
-  {"id":"umxdb6ibno462","category":"NUR 응용","question":"프레임에 있는 페이지의 (참조 비트, 수정 비트)가 A(1, 0), B(0, 1), C(1, 1), D(1, 0)일 때, NUR 알고리즘이 교체하는 페이지는? (A~D 중 하나, 알파벳만)","answers":["B","페이지 B","B 페이지"],"displayAnswer":"B","hint":"교체 우선순위에서 두 비트 중 어느 쪽이 먼저 판단 기준이 되는지 떠올린다.","explanation":"NUR 우선순위는 (0, 0) → (0, 1) → (1, 0) → (1, 1)이며, (0, 0)이 없으므로 (0, 1)인 B가 교체된다. [p.45]","difficulty":"표준","source":"9장 [p.45]"},
   {"id":"umxdb6ibo7ttx","category":"페이지 폴트율 계산","question":"전체 메모리 접근 20회 중 페이지 폴트가 12회 발생했다면 페이지 폴트율(Miss Ratio)은 몇 %인가? (숫자만)","answers":["60","60%","60.0","60.0%"],"displayAnswer":"60","hint":"분모는 전체 메모리 접근 횟수이다.","explanation":"페이지 폴트율 = 페이지 폴트 수 / 전체 메모리 접근 횟수 = 12 / 20 = 60%이다. [p.30]","difficulty":"표준","source":"9장 [p.30]"},
   {"id":"umxdb6ibpin8d","category":"페이지 폴트율 계산","question":"전체 메모리 접근 20회에서 Hit Ratio가 45%였다면 페이지 폴트는 몇 회 발생했는가? (숫자만)","answers":["11","11회","11번"],"displayAnswer":"11","hint":"먼저 Hit 횟수를 구한 뒤 전체 접근 횟수에서 뺀다.","explanation":"Hit는 20 × 0.45 = 9회이므로 페이지 폴트는 20 − 9 = 11회이다. [p.30]","difficulty":"표준","source":"9장 [p.30]"},
   {"id":"umxdb6ibqfkuo","category":"PTE 관리 기법","question":"프로세스별 가상 페이지가 아니라 물리적 프레임 중심으로 페이지 정보를 관리하여 페이지 테이블의 메모리 사용량을 절감하는 기법은?","answers":["역페이지 테이블","역페이지테이블","역 페이지 테이블","Inverted Page Table","InvertedPageTable"],"displayAnswer":"역페이지 테이블","hint":"가상 페이지 번호 대신 물리 프레임 번호를 기준으로 관리하는 방식이다.","explanation":"역페이지 테이블은 물리적 프레임 중심으로 페이지 정보를 관리하여 페이지 테이블의 메모리 사용량을 절감한다. [p.18]","difficulty":"표준","source":"9장 [p.18]"},

@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 모의고사 2회","topic":"OX 8 · 단답 8","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 모의고사 2회","topic":"OX 7 · 단답 8","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7681nhgkuh","category":"페이징 기법","question":"선 페이징(Pre-Paging)은 사용 패턴이 명확하고 참조 예측이 가능한 환경에 적합한 기법이다.","answer":true,"explanation":"선 페이징은 사용 패턴이 명확하고 참조 예측이 가능한 환경에 적합하며, 메모리가 제한적이고 디스크 접근이 빠른 환경에는 요구 페이징이 적합하다. [p.6, 8]","difficulty":"표준","source":"9장 p.6, 8"},
@@ -10,7 +10,6 @@ const QUESTIONS = [
   {"id":"umx7681nm1vcj","category":"교체 알고리즘","question":"초기 모든 프레임이 비어 있고 페이지 참조열이 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5(12회)일 때, FIFO 알고리즘에서 프레임 수를 3개에서 4개로 늘리면 페이지 폴트 횟수는 몇 회 증가하는가? (숫자만)","answers":["1","1회"],"displayAnswer":"1","explanation":"벨라디 이상현상으로 인해 FIFO 알고리즘에서 프레임이 3개일 때는 페이지 폴트가 9회 발생하지만, 4개로 늘리면 10회 발생하여 페이지 폴트가 1회 증가한다. [p.35]","difficulty":"심화","source":"9장 p.35"},
   {"id":"umx41e0bso663","category":"페이징 기법","question":"선 페이징은 페이지 폴트를 감소시키는 장점이 있다.","answer":true,"explanation":"선 페이징은 필요한 페이지를 미리 예측해 메모리에 로드하므로 페이지 폴트를 줄이고 일관된 실행 성능을 유지할 수 있다. [p.8]","source":"9장 p.8","difficulty":"기초"},
   {"id":"umx41e0btzoms","category":"교체 알고리즘","question":"무작위(Random) 알고리즘은 지역성을 고려하여 교체할 페이지를 선정한다.","answer":false,"explanation":"무작위 알고리즘은 지역성을 고려하지 않고 대상 페이지를 무작위로 선정하므로 자주 쓰는 페이지가 교체될 수 있어 성능이 좋지 않다. [p.31]","source":"9장 p.31","difficulty":"기초"},
-  {"id":"umx41e0bubobk","category":"교체 알고리즘","question":"NUR 알고리즘에서는 (R, M) 비트가 모두 0인 페이지의 교체 우선순위가 가장 높다.","answer":true,"explanation":"NUR의 교체 우선순위는 (참조 비트, 수정 비트) 기준으로 (0, 0) → (0, 1) → (1, 0) → (1, 1) 순으로 높다. [p.45]","source":"9장 p.45","difficulty":"표준"},
   {"id":"umx41e0bveo53","category":"교체 알고리즘","question":"시계(Clock) 알고리즘은 하드웨어 비용이 매우 높아 구현이 어렵다.","answer":false,"explanation":"시계 알고리즘은 원형 큐와 참조 비트를 사용해 하드웨어 비용이 낮으며, 대신 LRU 수준의 최적화는 어렵다. [p.49]","source":"9장 p.49","difficulty":"표준"},
   {"id":"umx41e0bw75md","category":"페이징 기법","question":"초기 실행 시에는 선 페이징을, 실행 중에는 요구 페이징을 결합해 사용하는 현대 운영체제의 페이징 방식은?","answers":["하이브리드 페이징","하이브리드페이징","Hybrid Paging","하이브리드"],"displayAnswer":"하이브리드 페이징","explanation":"현대 운영체제는 초기 실행 시 선 페이징과 실행 중 요구 페이징을 결합한 하이브리드 페이징을 사용한다. [p.10]","source":"9장 p.10","difficulty":"기초"},
   {"id":"umx41e0bxnukt","category":"PTE","question":"페이지가 최근에 접근되었는지 여부를 나타내어 교체 알고리즘에서 활용하는 페이지 테이블 엔트리(PTE)의 비트는?","answers":["참조 비트","참조비트","사용 비트","사용비트","Accessed Bit","Usage Bit"],"displayAnswer":"참조 비트","explanation":"참조 비트(Accessed/Usage Bit)는 페이지의 최근 참조 여부를 표시하며 페이지 교체 알고리즘에서 활용된다. [p.15]","source":"9장 p.15","difficulty":"기초"},

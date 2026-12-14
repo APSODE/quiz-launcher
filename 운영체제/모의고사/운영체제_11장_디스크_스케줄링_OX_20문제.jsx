@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-07
-const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 20문제","topic":"디스크 스케줄링","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 19문제","topic":"디스크 스케줄링","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umxdb6nq22710","category":"회전 지연 시간","question":"회전 지연 시간은 디스크 플래터의 회전 속도에 영향을 받으며 주로 밀리초(ms) 단위로 측정한다.","answer":true,"explanation":"회전 지연 시간은 회전 속도(RPM)가 빨라질수록 감소하며, 단위는 밀리초(ms)를 사용한다. [p.6]","source":"11장 [p.6]","difficulty":"기초"},
@@ -10,7 +10,6 @@ const QUESTIONS = [
   {"id":"umxdb6nq7q67r","category":"C-SCAN","question":"C-SCAN은 헤드가 양방향으로 왕복 이동하면서 두 방향 모두에서 디스크 요청을 처리한다.","answer":false,"explanation":"C-SCAN은 한 방향으로만 이동하며 요청을 처리하고, 마지막 트랙에 도달한 뒤 처음 트랙으로 복귀해 다시 같은 방향으로 처리한다. [p.15]","source":"11장 [p.15]","difficulty":"기초"},
   {"id":"umxdb6nq8sssm","category":"SCAN","question":"SCAN은 모든 요청을 균등하게 처리한다는 장점이 있다.","answer":true,"explanation":"SCAN(엘리베이터 알고리즘)은 모든 요청을 균등하게 처리하지만 끝부분 요청의 대기 시간이 길어질 수 있다. [p.15, p.17]","source":"11장 [p.15]","difficulty":"기초"},
   {"id":"umxdb6nq9sjhc","category":"C-LOOK","question":"C-LOOK은 LOOK의 변형 알고리즘이다.","answer":true,"explanation":"C-LOOK(Circular LOOK)은 LOOK의 변형으로, 한 방향의 마지막 요청까지 처리한 뒤 반대쪽 시작 위치에 가장 가까운 요청으로 이동한다. [p.16]","source":"11장 [p.16]","difficulty":"기초"},
-  {"id":"umxdb6nqav94q","category":"N-Step SCAN","question":"N-Step SCAN은 SSTF의 변형 알고리즘이다.","answer":false,"explanation":"N-Step SCAN은 SCAN의 변형으로, 디스크 요청을 일정한 크기(N)로 나누어 처리한다. [p.16]","source":"11장 [p.16]","difficulty":"기초"},
   {"id":"umxdb6nqb4to6","category":"회전 지연 시간","question":"회전 지연 시간은 읽기/쓰기 헤드가 목표 트랙에 위치한 뒤 원하는 섹터가 헤드 아래로 회전해 올 때까지 기다리는 시간이다.","answer":true,"explanation":"원하는 데이터가 저장된 섹터가 읽기/쓰기 헤드 아래로 지나올 때까지 기다리는 시간이 회전 지연 시간이다. [p.6]","source":"11장 [p.6]","difficulty":"기초"},
   {"id":"umxdb6nqcboqy","category":"디스크 접근시간 개선","question":"디스크의 회전 속도(RPM)를 높이면 헤드가 원하는 트랙으로 이동하는 탐색 시간이 줄어든다.","answer":false,"explanation":"RPM이 빨라질수록 줄어드는 것은 회전 지연 시간이며, 탐색 시간은 헤드가 트랙으로 이동하는 시간이다. [p.5, p.6]","source":"11장 [p.6]","difficulty":"표준"},
   {"id":"umxdb6nqd30fk","category":"C-SCAN","question":"트랙(실린더) 수가 40개인 디스크에서 C-SCAN의 총 헤드 이동 거리를 계산할 때, 마지막 트랙에서 처음 트랙으로 복귀하는 거리로 39를 더한다.","answer":true,"explanation":"트랙 번호는 0~39이므로 39번에서 0번까지 39를 이동하며, C-SCAN은 이 복귀 거리도 총 이동 거리에 포함한다. [p.18, p.34~35]","source":"11장 [p.34]","difficulty":"표준"},

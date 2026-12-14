@@ -1,9 +1,9 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 단답 15문제","topic":"디스크 스케줄링","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 단답 15문제","topic":"디스크 스케줄링","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42j6tla7py","category":"디스크 접근시간","question":"읽기/쓰기 헤드가 원하는 트랙으로 이동하는 데 걸리는 시간은?","answers":["탐색 시간","탐색시간","Seek Time","SeekTime"],"displayAnswer":"탐색 시간","hint":"ㅌㅅ ㅅㄱ / S로 시작하는 영문 용어","explanation":"탐색 시간(Seek Time)은 읽기/쓰기 헤드가 목표 트랙으로 이동하는 데 소요되는 시간이다. [p.5]","source":"11장 p.5","difficulty":"기초"},
-  {"id":"umx42j6tmmqbe","category":"디스크 접근시간","question":"원하는 데이터가 저장된 섹터가 읽기/쓰기 헤드 아래로 지나올 때까지 기다리는 시간은?","answers":["회전 지연 시간","회전지연시간","Rotational Latency","RotationalLatency"],"displayAnswer":"회전 지연 시간","hint":"ㅎㅈ ㅈㅇ ㅅㄱ / R로 시작하는 영문 용어","explanation":"회전 지연 시간(Rotational Latency)은 목표 섹터가 헤드 아래로 회전해 올 때까지 대기하는 시간이다. [p.6]","source":"11장 p.6","difficulty":"기초"},
+  {"id":"umx42j6tmmqbe","category":"디스크 접근시간","question":"원하는 데이터가 저장된 섹터가 읽기/쓰기 헤드 아래로 지나올 때까지 기다리는 시간은?","answers":["회전 지연 시간","회전지연시간","Rotational Latency","RotationalLatency","회전 지연","회전지연","회전 지연시간","회전 대기 시간","회전대기시간","Rotational Delay","Rotational Latency Time"],"displayAnswer":"회전 지연 시간","hint":"ㅎㅈ ㅈㅇ ㅅㄱ / R로 시작하는 영문 용어","explanation":"회전 지연 시간(Rotational Latency)은 목표 섹터가 헤드 아래로 회전해 올 때까지 대기하는 시간이다. [p.6]","source":"11장 p.6","difficulty":"기초"},
   {"id":"umx42j6tnol9r","category":"디스크 물리 구조","question":"디스크에서 연속된 여러 섹터를 하나로 묶은 단위는?","answers":["클러스터","Cluster"],"displayAnswer":"클러스터","hint":"ㅋㄹㅅㅌ / C로 시작하는 영문 용어","explanation":"클러스터(Cluster)는 연속된 여러 섹터를 묶어 관리하는 단위이다. [p.9]","source":"11장 p.9","difficulty":"기초"},
   {"id":"umx42j6to4k1t","category":"디스크 접근시간","question":"헤드가 디스크의 처음부터 끝까지 이동할 때 걸리는 시간을 무엇이라고 하는가?","answers":["선형 탐색 시간","선형탐색시간"],"displayAnswer":"선형 탐색 시간","hint":"ㅅㅎ ㅌㅅ ㅅㄱ","explanation":"선형 탐색 시간은 헤드가 디스크의 처음부터 끝까지 전체를 이동할 때 걸리는 시간이다. [p.5]","source":"11장 p.5","difficulty":"표준"},
   {"id":"umx42j6tpo8y0","category":"디스크 스케줄링","question":"요청이 들어온 순서대로 먼저 서비스를 제공하는 디스크 스케줄링 알고리즘은?","answers":["FCFS","First-Come, First-Served","First Come First Served","선입선출"],"displayAnswer":"FCFS","hint":"영문 4글자 약어 (F로 시작)","explanation":"FCFS(First-Come, First-Served)는 디스크 I/O 요청이 도착한 순서대로 처리하는 알고리즘이다. [p.14, p.20]","source":"11장 p.14, p.20","difficulty":"표준"},

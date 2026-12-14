@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-07
-const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 13문제","topic":"디스크 스케줄링","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 11문제","topic":"디스크 스케줄링","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umxdb6m6iznuu","category":"회전 지연 시간","question":"디스크의 회전 속도(RPM)가 빨라질수록 원하는 섹터가 헤드 아래로 회전해 올 때까지 기다리는 회전 지연 시간은 길어진다.","answer":false,"explanation":"디스크의 회전 속도(RPM)가 빨라질수록 원판이 더 빨리 회전하므로 회전 지연 시간은 감소한다. [p.6]","difficulty":"표준","source":"11장 [p.5, p.6]"},
@@ -13,6 +13,4 @@ const QUESTIONS = [
   {"id":"umxdb6m6qpc49","category":"SCAN vs C-SCAN","question":"SCAN은 디스크 마지막 트랙에 도달한 뒤 반대 방향으로 이동할 때에도 요청을 처리한다.","answer":true,"explanation":"SCAN은 양방향 모두 이동하며 요청을 서비스하고, 한 방향으로만 서비스하는 것은 C-SCAN이다. [p.15, p.28]","difficulty":"표준","source":"11장 [p.15, p.28]"},
   {"id":"umxdb6m6r4r32","category":"LOOK vs C-LOOK","question":"LOOK은 C-LOOK처럼 한 방향으로만 요청을 서비스한다.","answer":false,"explanation":"LOOK은 SCAN과 유사하게 해당 방향의 마지막 요청까지 간 뒤 즉시 방향을 전환해 반대 방향의 요청도 처리한다. [p.16, p.31]","difficulty":"표준","source":"11장 [p.16, p.31]"},
   {"id":"umxdb6m6sajmc","category":"C-LOOK 단점","question":"C-LOOK은 디스크 끝 트랙까지 가는 불필요한 이동을 제거했으므로, 한 방향 서비스를 마친 뒤 시작점 쪽 첫 요청으로 되돌아가는 이동 시간이 전혀 필요 없다.","answer":false,"explanation":"C-LOOK은 불필요한 이동을 제거하지만 헤드가 시작점 쪽 첫 요청으로 돌아가는 시간이 추가될 수 있다. [p.16, p.17]","difficulty":"심화","source":"11장 [p.16, p.17]"},
-  {"id":"umxdb6m6tf72a","category":"N-Step SCAN","question":"N-Step SCAN은 요청이 많은 경우에도 안정적인 성능을 제공한다.","answer":true,"explanation":"N-Step SCAN은 요청을 일정한 크기(N)로 나누어 처리해 요청이 많은 경우에도 안정적인 성능을 제공한다. [p.16]","difficulty":"기초","source":"11장 [p.16]"},
-  {"id":"umxdb6m6u4qs0","category":"FSCAN","question":"FSCAN은 현재 요청을 처리하는 도중 새로 도착한 요청도 진행 중인 스캔에 바로 포함해 처리한다.","answer":false,"explanation":"FSCAN은 처리 중 새로 들어온 요청을 다음 스캔 주기에 처리한다. [p.16]","difficulty":"표준","source":"11장 [p.16]"},
 ];

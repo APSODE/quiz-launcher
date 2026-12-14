@@ -1,8 +1,8 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","unit":"8장","title":"8장 가상 메모리 단답 15문제","topic":"가상 메모리","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"8장","title":"8장 가상 메모리 단답 15문제","topic":"가상 메모리","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
-  {"id":"umx768ezd454g","category":"가상 메모리","question":"가상 메모리 시스템에서 '시스템 지원 메모리 크기'는 물리 메모리 크기와 디스크에 위치한 어떤 영역의 크기를 합한 것인가?","answers":["스왑 영역","스왑영역","스왑 공간","스왑공간","Swap Space","swap space","Swap space","Swap 영역","Swap 공간"],"displayAnswer":"스왑 영역","explanation":"시스템 지원 메모리 크기는 물리 메모리 크기와 디스크에 위치한 스왑 영역(스왑 공간) 크기의 합으로 결정된다. [p.8]","difficulty":"기초","source":"8장 [p.8]"},
+  {"id":"umx768ezd454g","category":"가상 메모리","question":"가상 메모리 시스템에서 '시스템 지원 메모리 크기'는 물리 메모리 크기와 디스크에 위치한 어떤 영역의 크기를 합한 것인가?","answers":["스왑 영역","스왑영역","스왑 공간","스왑공간","Swap Space","swap space","Swap space","Swap 영역","Swap 공간","스왑","Swap","스왑 파티션","swap partition"],"displayAnswer":"스왑 영역","explanation":"시스템 지원 메모리 크기는 물리 메모리 크기와 디스크에 위치한 스왑 영역(스왑 공간) 크기의 합으로 결정된다. [p.8]","difficulty":"기초","source":"8장 [p.8]","hint":"디스크의 일부를 메모리처럼 쓰기 위해 떼어 둔 공간입니다."},
   {"id":"umx42qsq17ury","category":"주소 변환","question":"운영체제와 협력하여 가상 주소를 물리 주소로 변환하는 하드웨어 장치는? (영문 약어)","answers":["MMU","Memory Management Unit","메모리 관리 장치"],"displayAnswer":"MMU","explanation":"MMU는 페이지 테이블을 참조해 가상 주소를 물리 주소로 변환하는 하드웨어 장치이다. [p.5~6]","difficulty":"기초","source":"8장 [p.5~6]"},
   {"id":"umx42qsq2o0hz","category":"가상 메모리","question":"접근하려는 대상이 물리 메모리에 없어 디스크(스왑 공간)에서 불러와야 하는 현상은?","answers":["페이지 폴트","페이지폴트","Page Fault","PageFault","페이지 부재","페이지부재"],"displayAnswer":"페이지 폴트","explanation":"페이지 폴트는 접근하려는 페이지가 물리 메모리에 없어 스왑 공간에서 불러와야 하는 현상이다. [p.12]","difficulty":"기초","source":"8장 [p.12]"},
   {"id":"umx42qsq30fv3","category":"스레싱","question":"멀티 프로그래밍 정도를 높이다가 메모리 부족으로 폴트가 급증해, CPU가 디스크 입출력에 대부분의 시간을 쓰며 CPU 이용률이 급락하는 상태는?","answers":["스레싱","쓰레싱","Thrashing"],"displayAnswer":"스레싱","explanation":"스레싱은 페이지 폴트가 빈번해 CPU가 디스크 입출력에 대부분의 시간을 소비하는 상태이다. [p.12~13]","difficulty":"기초","source":"8장 [p.12~13]"},

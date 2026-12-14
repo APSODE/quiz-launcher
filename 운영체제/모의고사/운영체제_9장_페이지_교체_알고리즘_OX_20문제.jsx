@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-07
-const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 OX 20문제","topic":"페이지 교체 알고리즘","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"9장","title":"9장 페이지 교체 알고리즘 OX 18문제","topic":"페이지 교체 알고리즘","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umxdb6hju4xy8","category":"선 페이징","question":"선 페이징은 페이지 폴트가 발생했을 때 해당 페이지의 인접 페이지를 함께 메모리에 로드할 수 있다.","answer":true,"explanation":"선 페이징은 필요한 페이지를 미리 예측해 실행 전 또는 폴트 시 인접 페이지와 함께 로드하는 기법이다. [p.4, 7]","difficulty":"기초","source":"9장 [p.4, 7]"},
@@ -17,8 +17,6 @@ const QUESTIONS = [
   {"id":"umxdb6hk6oxx5","category":"Clock 응용","question":"프레임 A, B, C의 참조 비트가 각각 1, 0, 1이고 포인터가 A를 가리킬 때 페이지 폴트가 발생하면, Clock 알고리즘은 A를 교체한다.","answer":false,"explanation":"A는 참조 비트가 1이므로 0으로 바꾸고 다음 프레임으로 이동하며, 참조 비트가 0인 B가 교체된다. [p.49]","difficulty":"표준","source":"9장 [p.49]"},
   {"id":"umxdb6hk74m0c","category":"Clock 응용","question":"프레임 A, B, C의 참조 비트가 모두 1이고 포인터가 A를 가리킬 때 페이지 폴트가 발생하면, Clock 알고리즘은 A를 교체한다.","answer":true,"explanation":"A·B·C를 차례로 1→0으로 바꾸며 한 바퀴 돈 뒤 다시 A에 도달하면 참조 비트가 0이므로 A가 교체된다. [p.49~50]","difficulty":"심화","source":"9장 [p.49~50]"},
   {"id":"umxdb6hk8g83y","category":"LFU 응용","question":"LFU 알고리즘(동순위 시 FIFO 정책, 적재 시점부터 참조 횟수 계산)에서 2회 참조된 뒤 교체되었다가 다시 적재되어 1회 참조 상태인 페이지 A와, 1회 참조 상태인 기존 페이지 B가 동순위이면 먼저 적재된 B가 교체된다.","answer":true,"explanation":"LFU는 현재 프레임에 적재된 시점부터 참조 횟수를 세므로 재적재된 A는 1회로 계산되며, 1회로 동순위인 B와 A 중 먼저 적재된 B가 FIFO 정책으로 교체된다. [p.44]","difficulty":"심화","source":"9장 [p.44]"},
-  {"id":"umxdb6hk9uplz","category":"MFU 응용","question":"프레임에 있는 페이지 A, B, C의 참조 횟수가 각각 5, 2, 1일 때 MFU 알고리즘은 C를 교체한다.","answer":false,"explanation":"MFU는 참조 횟수가 가장 많은 페이지를 교체하므로 A가 교체된다(가장 적은 C를 교체하는 것은 LFU). [p.51]","difficulty":"표준","source":"9장 [p.51]"},
-  {"id":"umxdb6hkatadg","category":"NUR","question":"NUR 알고리즘은 참조 비트 하나만 사용해 교체할 페이지를 고른다.","answer":false,"explanation":"NUR은 참조 1비트와 수정 1비트를 함께 사용해 최근에 참조하지 않은 페이지를 교체한다. [p.29, 45]","difficulty":"기초","source":"9장 [p.45]"},
   {"id":"umxdb6hkbohe7","category":"스래싱","question":"스래싱은 페이지 교체가 너무 드물게 일어날 때 발생하는 현상이다.","answer":false,"explanation":"스래싱은 페이지 교체가 과도하게 발생해 CPU가 대부분 시간을 페이지 교체에 소비하는 현상이다. [p.6, 27]","difficulty":"기초","source":"9장 [p.27]"},
   {"id":"umxdb6hkck563","category":"페이지 부재 처리","question":"페이지 부재 처리 과정에서 페이지 테이블 확인은 페이지 폴트 발생보다 먼저 이루어진다.","answer":true,"explanation":"처리 과정은 프로그램 실행 → 페이지 테이블 확인 → 페이지 폴트 발생 → 스와핑 → PTE 업데이트 → 실행 재개 순이다. [p.21]","difficulty":"기초","source":"9장 [p.21]"},
   {"id":"umxdb6hkdhqdy","category":"FIFO 응용","question":"초기 프레임 3개가 비어 있고 참조열이 1, 2, 3, 4, 1, 3, 2, 1, 2, 3, 4, 5일 때, FIFO 알고리즘에서 5번째 요청(1)은 Page Hit이다.","answer":false,"explanation":"4번째 요청(4)에서 가장 먼저 적재된 1이 교체되었으므로 5번째 요청(1)은 페이지 폴트이다. [p.33~34]","difficulty":"표준","source":"9장 [p.33~34]"},

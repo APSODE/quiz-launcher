@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 20문제","topic":"디스크 스케줄링","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"11장","title":"11장 디스크 스케줄링 OX 19문제","topic":"디스크 스케줄링","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42j61t9fup","category":"디스크 접근시간","question":"디스크 접근시간은 탐색 시간, 회전 지연 시간, 데이터 전송 시간의 합으로 계산된다.","answer":true,"explanation":"하드디스크에서 데이터를 읽거나 쓸 때 걸리는 전체 접근시간은 탐색 시간, 회전 지연 시간, 데이터 전송 시간을 모두 더한 값이다. [p.4, p.8]","source":"11장 p.4, p.8","difficulty":"기초"},
@@ -20,6 +20,5 @@ const QUESTIONS = [
   {"id":"umx42j628xtek","category":"디스크 스케줄링","question":"LOOK은 디스크 끝까지 가는 불필요한 헤드 이동을 줄인다.","answer":true,"explanation":"LOOK은 해당 방향의 마지막 요청까지만 이동하고 즉시 방향을 전환하여 디스크 끝까지의 불필요한 이동을 없앤다. [p.16, p.17]","source":"11장 p.16, p.17","difficulty":"표준"},
   {"id":"umx42j629cfmx","category":"디스크 스케줄링","question":"LOOK은 끝부분 요청의 대기 시간이 길어지는 문제를 완전히 해결한다.","answer":false,"explanation":"LOOK은 불필요한 이동을 줄이지만 끝부분 요청의 대기 시간이 여전히 길어질 수 있다. [p.16, p.17]","source":"11장 p.16, p.17","difficulty":"표준"},
   {"id":"umx42j62aeshh","category":"디스크 스케줄링","question":"C-LOOK은 마지막 요청까지 처리한 뒤 시작 위치에 가장 가까운 요청으로 이동해 다시 처리한다.","answer":true,"explanation":"C-LOOK은 한 방향의 마지막 요청까지 처리한 후 반대쪽 시작 위치에 가장 가까운 요청으로 복귀해 같은 방향으로 서비스한다. [p.16, p.37]","source":"11장 p.16, p.37","difficulty":"표준"},
-  {"id":"umx42j62bjq3o","category":"디스크 스케줄링","question":"N-Step SCAN은 디스크 요청을 일정한 크기(N)로 나누어 처리하는 알고리즘이다.","answer":true,"explanation":"N-Step SCAN은 SCAN의 변형으로 요청을 일정한 크기(N)로 분할해 처리하여 안정적인 성능을 제공한다. [p.16]","source":"11장 p.16","difficulty":"표준"},
   {"id":"umx42j62cy6ne","category":"탐색 거리 계산","question":"C-SCAN의 총 탐색 거리를 계산할 때 마지막 트랙에서 0번 트랙으로 돌아가는 이동 거리는 제외한다.","answer":false,"explanation":"C-SCAN은 마지막 트랙에서 처음 트랙(0번)으로 복귀하는 이동 거리도 총 탐색 거리에 포함한다. [p.34~35]","source":"11장 p.34~35","difficulty":"심화"},
 ];

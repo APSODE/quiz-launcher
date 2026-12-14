@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","title":"기말 종합 모의고사 4회 (7~11장)","topic":"OX 10 · 단답 15","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","title":"기말 종합 모의고사 4회 (7~11장)","topic":"OX 10 · 단답 14","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7684ql9q2w","category":"물리 메모리","question":"물리 메모리에서 운영체제는 시스템 영역에 위치하고, 응용 프로그램과 빈 영역은 사용자 영역에 위치한다.","answer":true,"explanation":"물리 메모리는 운영체제(상주·비상주 영역)가 위치하는 시스템 영역과 응용 프로그램·빈 영역이 위치하는 사용자 영역으로 나뉜다. [p.5~6]","difficulty":"표준","source":"7장 p.5~6"},
@@ -7,7 +7,6 @@ const QUESTIONS = [
   {"id":"umx7684qn1x44","category":"세그멘테이션","question":"세그멘테이션 주소 변환에서는 Offset이 세그먼트 테이블의 Limit 이하일 때 시작 주소(Base Address)에 Offset을 더해 물리 주소를 계산한다.","answer":true,"explanation":"세그멘테이션은 세그먼트 테이블에서 시작 주소(Base Address)와 크기(Limit)를 조회해 Offset이 Limit 이하일 때 Base Address + Offset으로 물리 주소를 계산한다. [p.34~36]","difficulty":"표준","source":"8장 p.34~36"},
   {"id":"umx7684qop6q3","category":"세그멘테이션","question":"가상 주소가 <세그먼트 번호, Offset> 형식으로 주어지고 세그먼트 테이블이 Seg 0(Base=200, Limit=100), Seg 1(Base=650, Limit=40), Seg 2(Base=900, Limit=120)일 때, 가상 주소 <1, 45>와 <1, 35> 중 주소 오류(Trap) 없이 변환되는 주소의 물리 주소는? (숫자만)","answers":["685"],"displayAnswer":"685","explanation":"<1, 45>는 Offset(45)이 Seg 1의 Limit(40)을 초과해 Trap이 발생하고, <1, 35>는 Offset(35)이 Limit(40) 이하이므로 650 + 35 = 685로 변환된다. [p.36]","difficulty":"심화","source":"8장 p.36"},
   {"id":"umx7684qpuolo","category":"페이지 교체","question":"무작위(Random) 페이지 교체 알고리즘은 지역성을 고려하지 않아 자주 사용하는 페이지가 교체될 수 있다.","answer":true,"explanation":"무작위 알고리즘은 프로그램의 지역성을 고려하지 않고 교체 대상을 임의로 선정하므로 자주 사용하는 페이지가 교체되어 성능이 떨어질 수 있다. [p.31]","difficulty":"표준","source":"9장 p.31"},
-  {"id":"umx7684qq1zoq","category":"페이지 교체","question":"NUR 페이지 교체 알고리즘에서 (참조 비트, 수정 비트) 기준으로 교체 우선순위가 두 번째로 높은 상태는? (예: (0, 0))","answers":["(0, 1)","(0,1)","0, 1","0,1"],"displayAnswer":"(0, 1)","explanation":"NUR 알고리즘의 교체 우선순위는 (참조 비트, 수정 비트) 기준으로 (0, 0) → (0, 1) → (1, 0) → (1, 1) 순으로 높으므로 두 번째는 (0, 1)이다. [p.45]","difficulty":"표준","source":"9장 p.45"},
   {"id":"umx7684qrsn57","category":"인터럽트","question":"단일 스레드 환경이나 커널 모드에서 단순 인터럽트 서비스 루틴(ISR)만 호출하고 복귀하는 경우에도 인터럽트가 발생하면 항상 문맥 교환이 필요하다.","answer":false,"explanation":"인터럽트 발생 시 문맥 교환은 반드시 필요한 것이 아니며, 단순 ISR 호출·커널 모드 ISR·단일 스레드 환경에서는 불필요하다. [p.26]","difficulty":"심화","source":"10장 p.26"},
   {"id":"umx7684qs6a3n","category":"보조저장장치","question":"광학 디스크(CD, DVD, Blu-ray)는 SSD보다 읽기·쓰기 속도가 빠르고 표면 스크래치에 강하다.","answer":false,"explanation":"광학 디스크는 레이저로 데이터를 읽고 기록하며 용량이 제한적이고 읽기·쓰기 속도가 느린 편이며 표면 스크래치에 민감하다. [p.33]","difficulty":"표준","source":"10장 p.33"},
   {"id":"umx7684qtkck9","category":"디스크 스케줄링","question":"SCAN의 변형으로 디스크 요청을 일정한 크기(N)로 나누어 처리하며, 요청이 많은 경우에도 안정적인 성능을 제공하는 디스크 스케줄링 알고리즘은?","answers":["N-Step SCAN","N-step SCAN","N-STEP SCAN","N단계 SCAN","N-Step 스캔","N단계 스캔"],"displayAnswer":"N-Step SCAN","explanation":"N-Step SCAN은 SCAN의 변형으로 디스크 요청을 일정한 크기(N)로 나누어 처리하며, 요청이 많은 경우에도 안정적인 성능을 제공한다. [p.16]","difficulty":"표준","source":"11장 p.16"},
