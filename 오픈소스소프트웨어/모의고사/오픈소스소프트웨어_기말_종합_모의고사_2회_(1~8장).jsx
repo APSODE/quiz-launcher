@@ -1,9 +1,8 @@
-// 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","title":"기말 종합 모의고사 2회 (1~8장)","topic":"OX 8 · 단답 16","scopeRev":3,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","title":"기말 종합 모의고사 2회 (1~8장)","topic":"OX 7 · 단답 16","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7eah3j1c85","category":"OSS 라이선스","question":"GPL, LGPL, MPL, BSD, Apache 5대 라이선스는 모두 소스코드 수정이 가능하다.","answer":true,"explanation":"5대 OSS 라이선스는 모두 무료 이용, 배포 허용, 소스코드 취득 및 수정이 가능하다. [p.6]","source":"1장 p.6","difficulty":"기초"},
-  {"id":"umx7eah3k69il","category":"사전 설정","question":"Hyper-V는 MS-Windows에 내장된 가상머신 기능이다.","answer":true,"explanation":"Hyper-V는 MS-Windows에 기본 내장된 가상머신 기능으로, Windows 10 Pro/Enterprise/Education 64-bit에서 VirtualBox를 사용하려면 비활성화해야 한다. [p.3]","source":"2장 p.3","difficulty":"기초"},
   {"id":"umx7eah3lnmcd","category":"리눅스 특징","question":"리눅스는 가상 메모리를 지원하지 않는다.","answer":false,"explanation":"리눅스는 가상 메모리를 사용하며 동적 라이브러리도 지원한다. [p.7]","source":"3장 p.7","difficulty":"표준"},
   {"id":"umx7eah3midko","category":"파일 목록","question":"`ls -l` 출력에서 파일 종류 기호 `b`는 섹터 단위 문자 장치 파일을 의미한다.","answer":false,"explanation":"`b`는 블록 단위 장치 파일을 의미하며, 섹터 단위 문자 장치 파일은 `c`로 표시된다. [p.8]","source":"4장 p.8","difficulty":"표준"},
   {"id":"umx7eah3n7qws","category":"사용자 및 그룹 관리","question":"`useradd` 명령에서 `-s` 옵션은 새 사용자의 홈 디렉터리 경로를 지정하는 데 사용한다.","answer":false,"explanation":"`useradd`에서 `-s`는 기본 셸을 지정하는 옵션이며, 홈 디렉터리 경로는 `-d` 옵션으로 지정한다. [p.10]","source":"5장 p.10","difficulty":"표준"},

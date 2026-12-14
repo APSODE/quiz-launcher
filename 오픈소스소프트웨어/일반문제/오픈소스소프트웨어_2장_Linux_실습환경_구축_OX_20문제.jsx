@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 Linux 실습환경 구축 OX 19문제","topic":"Linux 실습환경 구축","scopeRev":4,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 Linux 실습환경 구축 OX 18문제","topic":"Linux 실습환경 구축","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42lkouat99","category":"호스트·게스트","question":"호스트 OS는 VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제이다.","answer":true,"explanation":"호스트 운영체제(Host OS)는 VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제다. [p.5]","difficulty":"기초","source":"2장 [p.5]"},
@@ -19,6 +19,5 @@ const QUESTIONS = [
   {"id":"umx42lkp96av1","category":"공유 폴더","question":"공유 폴더는 게스트 OS의 폴더를 호스트 OS에서 접근할 수 있게 하는 기능이다.","answer":false,"explanation":"방향이 반대다. 폴더를 공유하는 쪽은 호스트 OS이고 접근하는 쪽이 게스트 OS다. [p.23]","difficulty":"심화","source":"2장 [p.23]"},
   {"id":"umx42lkpa4681","category":"공유 폴더","question":"공유 폴더 접근을 위해 사용자를 그룹에 추가한 뒤 재부팅해야 하는 쪽은 호스트 OS이다.","answer":false,"explanation":"사용자를 vboxsf 그룹에 추가한 뒤에는 게스트 OS를 재부팅해야 접근할 수 있다. [p.23]","difficulty":"심화","source":"2장 [p.23]"},
   {"id":"umx42lkpba18h","category":"가상 하드 디스크","question":"VDI는 VirtualBox에서 사용하는 가상 하드 디스크 파일 형식이다.","answer":true,"explanation":"VDI(VirtualBox 디스크 이미지)는 VirtualBox에서 사용하는 가상 하드 디스크 파일 형식이다. [p.9]","difficulty":"기초","source":"2장 [p.9]"},
-  {"id":"umx42lkpcw1c2","category":"Ubuntu LTS","question":"Ubuntu Pro를 사용하면 Ubuntu LTS 버전의 업데이트 지원 기간이 연장된다.","answer":true,"explanation":"LTS는 기본 5년 무료 업데이트이며 Ubuntu Pro 사용 시 최대 15년까지 연장된다. [p.8]","difficulty":"기초","source":"2장 [p.8]"},
   {"id":"umx42lkpdvihv","category":"호스트·게스트","question":"호스트 OS는 VirtualBox가 만든 가상머신 안에서 동작하는 운영체제이다.","answer":false,"explanation":"가상머신 안에서 동작하는 것은 게스트 OS이고, 호스트 OS는 VirtualBox가 설치된 컴퓨터의 운영체제다. [p.5]","difficulty":"표준","source":"2장 [p.5]"},
 ];

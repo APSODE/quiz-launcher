@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"1장","title":"1장 OSS개요 OX 13문제","topic":"OSS 개념 · 라이선스","scopeRev":4,"uploader":"ronaldo"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"1장","title":"1장 OSS개요 OX 12문제","topic":"OSS 개념 · 라이선스","scopeRev":8,"uploader":"ronaldo"};
 
 const QUESTIONS = [
   {"id":"umwut46bdunb5","category":"OSS 역사","question":"GNU 프로젝트는 1983년에 시작되었다.","answer":true,"explanation":"GNU 프로젝트는 1983년 리차드 스톨먼 주도로 시작되었다. [p.2]","source":"1장 p.2","difficulty":"기초"},
@@ -10,7 +10,6 @@ const QUESTIONS = [
   {"id":"umwut46bja9ay","category":"OSS 역사","question":"LINUX Kernel 1.0은 리누스 베네딕트 토르발스가 출시했다.","answer":true,"explanation":"1994년 리누스 베네딕트 토르발스가 LINUX Kernel 1.0을 출시했다. [p.2]","source":"1장 p.2","difficulty":"기초"},
   {"id":"umwut46bltyha","category":"SW 역사","question":"컴퓨터 등장 이후 '80년대까지 SW는 하드웨어에 부수적으로 뒤따르는 존재였다.","answer":true,"explanation":"'80년대까지 SW는 하드웨어에 부수적으로 뒤따르는 존재였고, 이후 분리되어 상품화되었다. [p.2]","source":"1장 p.2","difficulty":"기초"},
   {"id":"umwut46bmsxvc","category":"라이선스 위반","question":"OSS는 자유롭게 사용할 수 있으므로 라이선스를 위반해도 법적 책임을 지지 않는다.","answer":false,"explanation":"OSS 라이선스를 위반하면 라이선스 위반에 따른 법적 책임을 져야 한다. [p.6]","source":"1장 p.6","difficulty":"표준"},
-  {"id":"umwut46bnptzc","category":"Ubuntu LTS","question":"Ubuntu 26.04 LTS는 Ubuntu Pro 없이도 15년간 무료 보안·유지보수 업데이트를 제공한다.","answer":false,"explanation":"무료 보안·유지보수 업데이트는 5년이며, Ubuntu Pro를 이용해야 최대 15년까지 연장된다. [p.30]","source":"1장 p.30","difficulty":"심화"},
   {"id":"umwut46bo5aj0","category":"SW 보호","question":"프로그래밍 언어 코딩(소스코드) 단계는 영업 비밀로 보호할 수 없다.","answer":false,"explanation":"소스코드 단계는 저작권 보호 및 영업 비밀이 가능하며, 영업 비밀이 불가한 것은 실행코드 단계이다. [p.12]","source":"1장 p.12","difficulty":"표준"},
   {"id":"umwut46bpq3ko","category":"라이선스 비교","question":"라이선스별 비교표에서 LGPL은 '2차적 저작물 재공개 의무'가 있는 라이선스로 분류된다.","answer":true,"explanation":"p.6 비교표에서 GPL·LGPL·MPL은 2차적 저작물 재공개 의무가 'O'이다(LGPL 라이브러리를 사용만 한 프로그램의 공개 의무와는 별개). [p.6]","source":"1장 p.6","difficulty":"표준"},
   {"id":"umwut46bq7rj8","category":"SW 보호","question":"순서도(알고리즘) 단계는 특허출원 시 특허권 보호를 받을 수 있다.","answer":true,"explanation":"순서도(알고리즘) 단계는 특허출원 시 특허권 보호 및 영업 비밀이 가능하다. [p.12]","source":"1장 p.12","difficulty":"기초"},

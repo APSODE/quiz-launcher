@@ -1,5 +1,5 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"1장","title":"1장 OSS 개요 OX 20문제","topic":"OSS 개요","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"1장","title":"1장 OSS 개요 OX 19문제","topic":"OSS 개요","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42nggg0g78","category":"OSS 정의","question":"오픈 소스 소프트웨어(OSS)는 저작권이 존재하지 않는 소프트웨어이다.","answer":false,"explanation":"OSS는 저작권이 존재하되 저작권자가 소스코드를 공개하고 라이선스 준수를 조건으로 자유로운 활용을 허용하는 소프트웨어이다. [p.3]","difficulty":"표준","source":"1장 [p.3]"},
@@ -20,6 +20,5 @@ const QUESTIONS = [
   {"id":"umx42nggvvkpd","category":"LGPL","question":"LGPL 코드를 정적 라이브러리로 단순 사용하면 동적 라이브러리로 사용할 때와 달리 자체 소스코드를 공개해야 한다.","answer":false,"explanation":"LGPL 코드는 정적이든 동적이든 라이브러리로 단순 사용하면 자체 소스코드를 공개하지 않아도 된다(사용 사실은 명시). [p.8]","difficulty":"심화","source":"1장 [p.8]"},
   {"id":"umx42nggwc8i0","category":"LGPL","question":"LGPL 코드를 수정해 파생 라이브러리를 개발·배포할 경우 해당 전체 코드를 공개해야 한다.","answer":true,"explanation":"단순 사용과 달리 LGPL 코드를 수정하거나 파생 라이브러리를 배포하면 해당 전체 코드를 공개해야 한다. [p.8]","difficulty":"표준","source":"1장 [p.8]"},
   {"id":"umx42nggxyuoc","category":"BSD","question":"BSD 라이선스의 소프트웨어는 상용 소프트웨어에서도 무제한 사용할 수 있다.","answer":true,"explanation":"BSD 라이선스는 소스코드 공개 의무가 없고 상용 소프트웨어에서도 무제한 사용 가능하다. [p.10]","difficulty":"기초","source":"1장 [p.10]"},
-  {"id":"umx42nggydqjj","category":"TCO","question":"5년간 총소유비용(TCO)은 초기도입비용과 5년간 유지보수비용의 합이다.","answer":false,"explanation":"5년간 TCO는 초기도입비용과 4년간 유지보수비용의 합이다. [p.13]","difficulty":"표준","source":"1장 [p.13]"},
   {"id":"umx42nggzg4al","category":"OSS 조건","question":"OSS의 10가지 조건에는 원작자 소스코드의 무결성이 포함된다.","answer":true,"explanation":"OSS 10가지 조건 중 네 번째가 원작자 소스코드의 무결성이다. [p.4~5]","difficulty":"기초","source":"1장 [p.4~5]"},
 ];

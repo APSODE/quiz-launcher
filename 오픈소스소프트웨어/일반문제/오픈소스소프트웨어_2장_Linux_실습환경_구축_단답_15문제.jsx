@@ -1,12 +1,11 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-08
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 Linux 실습환경 구축 단답 14문제","topic":"Linux 실습환경 구축","scopeRev":4,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"2장","title":"2장 Linux 실습환경 구축 단답 13문제","topic":"Linux 실습환경 구축","scopeRev":8,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42llgm6y88","category":"가상화 용어","question":"VirtualBox가 설치되는 물리적인 하드웨어를 무엇이라 하는가?","answers":["호스트 컴퓨터","호스트컴퓨터","Host Computer","HostComputer"],"displayAnswer":"호스트 컴퓨터","explanation":"VirtualBox가 설치되는 물리적 하드웨어를 호스트 컴퓨터(Host Computer)라 한다. [p.5]","difficulty":"기초","source":"2장 [p.5]"},
   {"id":"umx42llgngf41","category":"Windows 가상화 기능","question":"MS-Windows에 내장된 가상머신 기능의 이름은?","answers":["Hyper-V","HyperV","Hyper V","하이퍼V","하이퍼-V"],"displayAnswer":"Hyper-V","explanation":"Hyper-V는 MS-Windows에 내장된 가상머신 기능이다. [p.3]","difficulty":"기초","source":"2장 [p.3]"},
   {"id":"umx42llgopr55","category":"가상 하드 디스크","question":"VirtualBox가 가상 하드 디스크로 사용하는 파일 형식은? (영문 약어)","answers":["VDI"],"displayAnswer":"VDI","explanation":"VDI(VirtualBox 디스크 이미지)는 VirtualBox에서 사용하는 가상 하드 디스크 파일 형식이다. [p.9]","difficulty":"기초","source":"2장 [p.9]"},
   {"id":"umx42llgpsz48","category":"Ubuntu LTS","question":"Ubuntu LTS 버전은 몇 년간 무료 보안·유지보수 업데이트를 제공하는가? (숫자만)","answers":["5","5년"],"displayAnswer":"5","explanation":"Ubuntu LTS는 5년간 무료 보안 및 유지보수 업데이트를 제공한다. [p.8]","difficulty":"기초","source":"2장 [p.8]"},
-  {"id":"umx42llgq29sa","category":"Ubuntu LTS","question":"Ubuntu Pro를 적용한 LTS 버전의 최대 업데이트 지원 기간은 몇 년인가? (숫자만)","answers":["15","15년"],"displayAnswer":"15","explanation":"Ubuntu Pro 사용 시 LTS 업데이트 지원은 최대 15년까지 연장된다. [p.8]","difficulty":"기초","source":"2장 [p.8]"},
   {"id":"umx42llgrkiij","category":"VirtualBox 라이선스","question":"VirtualBox Extension Pack에 적용되는 라이선스의 약칭은? (영문 약어)","answers":["PUEL","Personal Use and Educational License"],"displayAnswer":"PUEL","explanation":"Extension Pack에는 PUEL(Personal Use and Educational License)이 적용된다. [p.2]","difficulty":"기초","source":"2장 [p.2]"},
   {"id":"umx42llgswwsz","category":"VirtualBox 라이선스","question":"Extension Pack은 설치하지 않고 VirtualBox 기본 패키지(Platform Packages)만 사용할 때, 이 기본 패키지에 적용되는 라이선스는? (버전까지)","answers":["GPL v3","GPLv3","GPL version 3","GPL 3","GPL3","GNU GPL v3","GPL-3.0","GPL 버전 3"],"displayAnswer":"GPL v3","explanation":"기본 패키지와 소스 코드는 GPL version 3로 배포되며, Extension Pack의 라이선스는 기본 패키지에 적용되지 않는다. [p.2]","difficulty":"표준","source":"2장 [p.2]"},
   {"id":"umx42llgteu60","category":"공유 폴더","question":"게스트 OS에서 호스트 OS가 공유한 폴더에 접근하려면 사용자를 어느 그룹에 추가해야 하는가? (그룹 이름)","answers":["vboxsf"],"displayAnswer":"vboxsf","explanation":"`sudo adduser <사용자이름> vboxsf`로 사용자를 vboxsf 그룹에 추가한 뒤 게스트 OS를 재부팅해야 한다. [p.23]","difficulty":"표준","source":"2장 [p.23]"},
