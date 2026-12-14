@@ -11,3 +11,4 @@ export * from './progress.ts';
 export * from './scope.ts';
 export * from './difficulty.ts';
 export * from './rules.ts';
+export * from './codespan.ts';

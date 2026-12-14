@@ -1,6 +1,7 @@
 // 파싱된 세트 검사 (tools/check.js 의 문제 세트 규칙 중 핵심). 업로드 검사와 서버 로더가 쓴다.
 import { normalizeAnswer } from './parse.ts';
 import { questionHash } from './itemId.ts';
+import { hasStrayBacktick } from './codespan.ts';
 import type { CheckMessage, ParsedSet } from './types.ts';
 import { EXAMS, ESSAY_SUBJECTS } from './types.ts';
 
@@ -22,6 +23,11 @@ export function validateParsedSet(set: ParsedSet, opts: { requireExam?: boolean 
     if (q.answer === 'true' || q.answer === 'false') err(w, 'OX 정답이 문자열입니다(따옴표 없이 true/false).');
     if (!q.explanation && q.type !== 'essay') warn(w, 'explanation 이 없습니다.');
     if ((q.type === 'short' || q.type === 'choice') && !String(q.hint ?? '').trim()) warn(w, 'hint 가 없습니다(단답 · 객관식은 힌트 한 줄).');
+    {
+      const fields: [string, unknown][] = [['question', q.question], ['explanation', q.explanation], ['hint', q.hint], ...(q.choices || []).map((c, k) => [`보기 ${k + 1}`, c] as [string, unknown])];
+      const bad = fields.filter(([, v]) => typeof v === 'string' && hasStrayBacktick(v)).map(([k]) => k);
+      if (bad.length) warn(w, `짝이 안 맞는 백틱(\`)이 있습니다: ${bad.join(', ')} — 백틱이 들어간 코드는 \`\` a\`b \`\` 처럼 백틱 2개로 감쌉니다.`);
+    }
     if (q.type === 'ox') { oxAll++; if (q.answer === true) oxTrue++; }
     if (q.type === 'choice') {
       const ch = q.choices || [];

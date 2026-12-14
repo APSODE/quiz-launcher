@@ -1,19 +1,13 @@
-// 문항 · 해설 글의 마크다운 코드 표기만 그린다: ```lang … ``` 코드 블록 → <pre class="code">, `글자` → <code class="ic">.
+// 문항 · 해설 글의 마크다운 코드 표기만 그린다: ```lang … ``` 코드 블록 → <pre class="code">, `글자` · `` 백틱`포함 `` → <code class="ic">.
 // 나머지는 글자 그대로(줄바꿈은 부모의 white-space: pre-wrap). HTML 은 해석하지 않는다(Preact 가 글자로 넣음).
 import type { ComponentChildren } from 'preact';
+import { splitInlineCode } from '@quiz/core';
 
 const FENCE = /```[ \t]*([\w+#.-]*)[ \t]*\n([\s\S]*?)\n?```/g;
 
 function inline(text: string, key: string): ComponentChildren[] {
-  const out: ComponentChildren[] = [];
-  let last = 0, n = 0;
-  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
-    if (m.index! > last) out.push(text.slice(last, m.index));
-    out.push(<code class="ic" key={`${key}c${n++}`}>{m[1]}</code>);
-    last = m.index! + m[0].length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
+  // 백틱 n개로 열고 n개로 닫는 마크다운 규칙(`` a`b ``) — core splitInlineCode
+  return splitInlineCode(text).map((p, n) => 'code' in p ? <code class="ic" key={`${key}c${n}`}>{p.code}</code> : p.text);
 }
 
 // ── C++ 문법 강조 (라이브러리 없이: 주석 · 전처리 · 문자열 · 숫자 · 키워드 · 자료형 · 함수 이름만)
