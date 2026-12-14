@@ -19,6 +19,7 @@ import type { EssayJobView } from '@quiz/core';
 import { agoAt, clearProgress, saveProgress } from '../lib/progress.ts';
 import { Dialog } from './Dialog.tsx';
 import { AskChat, AskSheet, IconAsk, useWide } from './AskChat.tsx';
+import { isHidden } from '../lib/hidden.ts';
 
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
@@ -327,6 +328,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     if (idx >= runRef.current.items.length && e) {
       // 끝없이 풀기: 결과 화면 없이 다음 묶음으로
       const list = e.onBundle(endlessAnswers(s));
+      if (!list.length) return;   // 남은 문항 없음(모두 숨김): onBundle 이 요약으로 넘긴다
       setRun((r) => ({ ...r, items: list, startedAt: Date.now(), id: crypto.randomUUID() }));
       setSt(fresh());
       window.scrollTo(0, 0);
@@ -358,8 +360,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     clear();
     api.pins(r.session.subject).then((p) => setPinned(new Set(p)), () => { /* 무시 */ });
   };
-  const restart = (list: PlayItem[], kind: SessionKind, label: string) => {
+  const restart = (all: PlayItem[], kind: SessionKind, label: string) => {
     const base = runRef.current.session;
+    const list = base ? all.filter((it) => !isHidden(it.itemId)) : all;   // 이번 풀이에서 숨긴 문제는 다시 풀 때 뺀다
+    if (!list.length) { toast('남은 문제를 모두 숨겼어요.', 'info'); return; }
     setRun({ items: list, session: base ? { kind, subject: base.subject, exam: base.exam, setPath: kind === 'set' ? base.setPath : undefined } : null, label, startedAt: Date.now(), id: crypto.randomUUID(), hist: historyRef.current });
     setSt(fresh()); setSaved({ state: 'idle' }); setEssays({});
     window.scrollTo(0, 0);
@@ -547,6 +551,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               </div>}
             </div>
           )}
+          {run.session && run.items.some((it) => isHidden(it.itemId)) && <p class="note" style={{ padding: '4px 4px 10px' }}>숨긴 문제는 다음 풀이부터 빠져요. 이번 점수는 그대로예요.</p>}
           <div class="panel result-actions">
             {resultTop}
             {nextUp ? <button class="primary-btn split" onClick={again}>{nextUp.label}<span class="m">Enter →</span></button>
@@ -559,7 +564,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="sec">틀린 문제<span class="m">{wrongs.length}</span></div>
             <div class="rows">
               {wrongs.map(({ it, i }) => (
-                <div key={it.itemId + i} id={'r-' + i} class="ritem">
+                <div key={it.itemId + i} id={'r-' + i} class={'ritem' + (isHidden(it.itemId) ? ' is-hidden' : '')}>
                   <div class="qline"><span class="n ng">{i + 1}</span><span class="tx"><RichText text={it.question} /></span></div>
                   {detail(it, i)}
                 </div>
@@ -570,7 +575,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="sec">서술형<span class="m">{essaySum}/{essayMaxSum}점</span></div>
             <div class="rows">
               {essayRows.map(({ it, i }) => (
-                <div key={it.itemId + i} id={'r-' + i} class="ritem">
+                <div key={it.itemId + i} id={'r-' + i} class={'ritem' + (isHidden(it.itemId) ? ' is-hidden' : '')}>
                   <div class="qline"><span class="n es">{i + 1}</span><span class="tx">{it.question.split('\n')[0]}</span>
                     <span class="m essay-pts">{essays[i]?.kind === 'skipped' ? '건너뜀' : essayScore(essays[i]) != null ? `${essayScore(essays[i])}/${it.points}` : '채점 중'}</span></div>
                   {detail(it, i)}
@@ -582,7 +587,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="sec">맞힌 문제<span class="m">{rights.length}</span></div>
             <div class="rows">
               {rights.map(({ it, i }) => (
-                <details key={it.itemId + i} id={'r-' + i} class="ritem">
+                <details key={it.itemId + i} id={'r-' + i} class={'ritem' + (isHidden(it.itemId) ? ' is-hidden' : '')}>
                   <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{hasCode(it.question) ? <>{plainLead(it.question)} <span class="muted">[코드]</span></> : it.question}</span><span class="open">펼치기</span></div></summary>
                   {detail(it, i)}
                 </details>

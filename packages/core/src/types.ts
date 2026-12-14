@@ -327,6 +327,31 @@ export interface ReportView {
 }
 export interface CommentView { id: number; itemId: string; nickname: string; mine: boolean; body: string; createdAt: number; updatedAt: number | null }
 
+// ── 나만 숨기기: 문항을 내 화면에서만 뺀다(레포 원본 · 다른 사람은 그대로) ──
+export type HideReason = '범위 밖' | '지엽적' | '정답 이상' | '문제 모호' | '그냥 싫음';
+export const HIDE_REASONS: HideReason[] = ['범위 밖', '지엽적', '정답 이상', '문제 모호', '그냥 싫음'];
+/** '관리자에게도 신고'를 켰을 때 만들 신고 유형. null = 신고하지 않음 */
+export const HIDE_REPORT_TYPE: Record<HideReason, ReportType | null> = {
+  '범위 밖': '범위 밖', '지엽적': '지엽적 문제', '정답 이상': '정답 오류', '문제 모호': '문제 모호함', '그냥 싫음': null,
+};
+/** 같은 문항을 이만큼 이상이 숨기면 관리자 '많이 숨긴 문항'에 올린다 */
+export const HOT_HIDE_MIN = 3;
+export const HIDE_NOTE_MAX = 500;
+export interface HideInput { itemId: string; reason: HideReason; note?: string; report?: boolean }
+/** 내가 숨긴 문항. itemId = 지금 콘텐츠의 ID(별칭을 따라감), origId = 숨길 때의 ID */
+export interface HiddenItemView {
+  itemId: string; origId: string; subject: string; exam: Exam; setPath: string; setTitle: string; unit: string;
+  question: string; reason: HideReason; note: string; reported: boolean; createdAt: number;
+  /** 숨긴 뒤 문항이 고쳐져 ID 가 바뀜 */ changed: boolean;
+  /** 지금 콘텐츠에 없음(세트 삭제 등) */ gone: boolean;
+}
+export interface HideResult { item: HiddenItemView; reportId: number | null }
+/** 관리자: 많이 숨긴 문항 (누가 숨겼는지는 보내지 않는다) */
+export interface HotHiddenItem {
+  itemId: string; subject: string; exam: string; setPath: string; setTitle: string; no: number | null; question: string;
+  users: number; reasons: { reason: HideReason; n: number }[]; reported: number; notes: string[]; lastAt: number; gone: boolean;
+}
+
 // ── 서술형 AI 채점 (설계: ~/.local/share/quiz-tools/cpp-essay-test/PROCESS.md) ──
 /** 채점기 상태. available = 켜져 있고(enabled) 집 PC 채점기가 연결됨(online) */
 export interface EssayStatus { enabled: boolean; online: boolean; available: boolean }

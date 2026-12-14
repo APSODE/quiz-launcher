@@ -12,6 +12,7 @@ import { withEtag } from './tokens.ts';
 import { finishProgress, progressRoutes } from './progress.ts';
 import { body, fail, int, now, str } from './util.ts';
 import { dayStart, kstDay } from './live.ts';
+import { hiddenIds } from './hidden.ts';
 
 const KINDS_S: SessionKind[] = ['set', 'review', 'partial', 'endless'];
 const examOf = (v: unknown): Exam => { if (!EXAMS.includes(v as Exam)) fail(400, 'exam 은 중간고사 또는 기말고사'); return v as Exam; };
@@ -73,8 +74,10 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     const set = s.setPath ? app.content.data.sets.get(s.setPath.normalize('NFC')) : undefined;
     if (!set) fail(400, '세트를 찾을 수 없습니다(setPath).');
     if (set.summary.subject !== subject || set.summary.exam !== s.exam) fail(400, '세트의 과목 · 시험이 맞지 않습니다.');
+    // 숨긴 문항(나만 숨기기)은 빼고 나머지를 다 풀면 완료
+    const hid = hiddenIds(app, userId);
     const scored = set.items.filter((i) => i.type !== 'essay');
-    counted = scored.length > 0 && scored.every((i) => seen.has(i.itemId));
+    counted = graded.length > 0 && scored.every((i) => seen.has(i.itemId) || hid.has(app.resolve(i.itemId)));
   } else if (s.kind === 'review') {
     batch = s.reviewBatchId != null ? get(app.db, 'SELECT * FROM review_batches WHERE id = ?', s.reviewBatchId) : undefined;
     if (!batch || batch.user_id !== userId) fail(400, '복습 목록을 찾을 수 없습니다(reviewBatchId).');
@@ -108,9 +111,11 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     for (const g of graded) run(app.db, UPSERT_FIRST_ATTEMPT, app.resolve(g.itemId), userId, g.correct, finishedAt);
     if (batch && counted) run(app.db, 'UPDATE review_batches SET completed_at = ? WHERE id = ?', t, batch.id);
     if (counted) {
+      const hid = hiddenIds(app, userId);
       for (const [i, g] of graded.entries()) {
         if (!scored.has(i)) continue;   // 끝없이 풀기에서 그날 두 번째부터는 복습 일정도 그대로
         const fid = app.resolve(g.itemId);
+        if (hid.has(fid)) continue;   // 숨긴 문항(풀다가 숨김)은 복습 일정에 넣지 않는다
         const ref = app.content.data.items.get(g.itemId);
         const cur = getCard(app, userId, fid);
         const state = cur ? cardState(cur) : newCardState(finishedAt);
@@ -155,18 +160,20 @@ function analysis(app: AppContext, userId: number, subject: string, exam: Exam):
     if (s.runs.length > 20) s.runs.shift();
     sets.set(r.set_path, s);
   }
+  const hid = hiddenIds(app, userId);   // 다시 풀 목록에서 숨긴 문항은 뺀다(목록 자체는 남겨 두어 되돌리면 다시 보인다)
   const pinned = all<{ item_id: string }>(app.db, 'SELECT item_id FROM pinned_items WHERE user_id = ? AND subject = ? ORDER BY created_at', userId, subject)
-    .map((r) => app.resolve(r.item_id)).filter((id) => { const ref = app.content.data.items.get(id); return !ref || ref.exam === exam; });
+    .map((r) => app.resolve(r.item_id)).filter((id) => { const ref = app.content.data.items.get(id); return (!ref || ref.exam === exam) && !hid.has(id); });
   return { subject, exam, units: [...units.entries()].map(([unit, v]) => ({ unit, ...v })), categories: [...cats.values()], items: [...items.values()], sets: [...sets.values()], pinned };
 }
 
 /** 끝없이 풀기 범위: 과목 · 시험의 문항(서술형 · 단어집 제외)과 문항별 내 기록 */
-function endlessItems(app: AppContext, subject: string, exam: Exam): EndlessItem[] {
+function endlessItems(app: AppContext, userId: number, subject: string, exam: Exam): EndlessItem[] {
   const out: EndlessItem[] = [];
+  const hid = hiddenIds(app, userId);   // 나만 숨기기한 문항은 범위에서 뺀다
   for (const set of app.content.data.sets.values()) {
     const sm = set.summary;
     if (sm.subject !== subject || sm.exam !== exam || sm.kind === '단어집') continue;
-    for (const it of set.items) if (it.type !== 'essay') out.push({ ...app.withStats(publicItem(it)), setPath: sm.path, unit: sm.unit || '기타' });
+    for (const it of set.items) if (it.type !== 'essay' && !hid.has(app.resolve(it.itemId))) out.push({ ...app.withStats(publicItem(it)), setPath: sm.path, unit: sm.unit || '기타' });
   }
   return out;
 }
@@ -184,12 +191,12 @@ function endlessState(app: AppContext, userId: number, subject: string, exam: Ex
   return m;
 }
 export function endlessPool(app: AppContext, userId: number, subject: string, exam: Exam): EndlessPool {
-  const items = endlessItems(app, subject, exam);
+  const items = endlessItems(app, userId, subject, exam);
   const st = endlessState(app, userId, subject, exam);
   return { subject, exam, items, state: items.flatMap((it) => { const x = st.get(app.resolve(it.itemId)); return x ? [{ ...x, itemId: it.itemId }] : []; }) };
 }
 export function endlessSummary(app: AppContext, userId: number, subject: string, exam: Exam): EndlessSummary {
-  const items = endlessItems(app, subject, exam);
+  const items = endlessItems(app, userId, subject, exam);
   const st = endlessState(app, userId, subject, exam);
   const sum: EndlessSummary = { total: items.length, todo: 0, wrong: 0, guessed: 0 };
   for (const it of items) {
@@ -200,16 +207,18 @@ export function endlessSummary(app: AppContext, userId: number, subject: string,
 }
 
 function dueCards(app: AppContext, userId: number, subject: string, exam: Exam): CardRow[] {
+  const hid = hiddenIds(app, userId);   // 숨긴 문항은 복습에서 뺀다(일정은 남겨 두어 되돌리면 다시 나온다)
   return all<CardRow>(app.db, 'SELECT * FROM srs_cards WHERE user_id = ? AND subject = ? AND due <= ? ORDER BY due', userId, subject, now())
-    .filter((c) => { const ref = app.content.data.items.get(c.item_id); return ref && ref.exam === exam; });
+    .filter((c) => { const ref = app.content.data.items.get(c.item_id); return ref && ref.exam === exam && !hid.has(app.resolve(c.item_id)); });
 }
 
 /** 홈 요약: 과목 · 시험별 오늘 복습 수 · 마지막 풀이 시각, 최근 풀이 5개 */
 export function homeSummary(app: AppContext, userId: number): HomeSummary {
   const due = new Map<string, HomeSummary['due'][number]>();
+  const hid = hiddenIds(app, userId);
   for (const c of all<{ item_id: string; subject: string }>(app.db, 'SELECT item_id, subject FROM srs_cards WHERE user_id = ? AND due <= ?', userId, now())) {
     const ref = app.content.data.items.get(c.item_id);
-    if (!ref) continue;
+    if (!ref || hid.has(app.resolve(c.item_id))) continue;
     const k = c.subject + '\0' + ref.exam;
     const x = due.get(k) ?? { subject: c.subject, exam: ref.exam, due: 0 };
     x.due++; due.set(k, x);

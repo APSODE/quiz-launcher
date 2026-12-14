@@ -10,6 +10,8 @@ import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
 import { Player, answerText, type PlayItem } from '../components/Player.tsx';
 import { resolveItems } from './Play.tsx';
 import { RichText } from '../components/RichText.tsx';
+import { ItemExtras } from '../components/ItemExtras.tsx';
+import { isHidden, loadHidden } from '../lib/hidden.ts';
 
 function Bar({ rate }: { rate: number }) {
   return <span class="weak-bar" style={{ display: 'inline-block', width: 90, verticalAlign: 'middle' }}><div style={{ width: Math.round(rate * 100) + '%' }} /></span>;
@@ -23,11 +25,12 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
   const back = subjectHome(manifest.value, subject, exam);
   const a: Analysis | null = r.data;
 
+  useEffect(() => { void loadHidden(); }, []);
   useEffect(() => {
     if (!a) return;
     setPins(new Set(a.pinned));
     const refs = a.items.filter((x) => x.wrong > 0 || a.pinned.includes(x.itemId)).map((x) => ({ itemId: x.itemId, setPath: x.setPath }));
-    resolveItems(refs).then((list) => setTexts(new Map(list.map((it) => [it.itemId, it]))), () => { /* 문항 글 없이 표시 */ });
+    resolveItems(refs, true).then((list) => setTexts(new Map(list.map((it) => [it.itemId, it]))), () => { /* 문항 글 없이 표시 */ });
   }, [a]);
 
   if (play) return <Player key={play.title + play.items.length} title={play.title} subtitle={exam} items={play.items}
@@ -35,7 +38,8 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
   if (r.loading) return <Spinner />;
   if (r.error || !a) return <Page><ErrorBox error={r.error || '오답 분석을 불러오지 못했습니다.'} onRetry={r.reload} /></Page>;
 
-  const wrongNow = a.items.filter((x) => !x.lastOk);
+  // 숨긴 문항(나만 숨기기)은 다시 풀기 · 다시 풀 목록에서 뺀다(기록 · 오답률은 그대로)
+  const wrongNow = a.items.filter((x) => !x.lastOk && !isHidden(x.itemId));
   const startPlay = async (title: string, refs: { itemId: string; setPath: string }[]) => {
     if (!refs.length) return toast('풀 문항이 없습니다.', 'info');
     const items = await resolveItems(refs);
@@ -56,7 +60,7 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
     try { await api.resetAnalysis(subject, exam); toast('오답 분석을 새로 시작합니다.', 'ok'); r.reload(); } catch (e) { toast((e as Error).message, 'err'); }
   };
   const itemsSorted = a.items.filter((x) => x.wrong > 0).sort((x, y) => y.wrong - x.wrong || y.wrong / y.n - x.wrong / x.n).slice(0, 50);
-  const pinRefs = a.items.filter((x) => pins.has(x.itemId)).map((x) => ({ itemId: x.itemId, setPath: x.setPath }));
+  const pinRefs = a.items.filter((x) => pins.has(x.itemId) && !isHidden(x.itemId)).map((x) => ({ itemId: x.itemId, setPath: x.setPath }));
   const totalN = a.units.reduce((s, u) => s + u.n, 0), totalW = a.units.reduce((s, u) => s + u.wrong, 0);
 
   return (
@@ -88,12 +92,13 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
         {itemsSorted.map((x) => {
           const it = texts.get(x.itemId);
           return (
-            <div key={x.itemId} class="weak-q">
+            <div key={x.itemId} class={'weak-q' + (isHidden(x.itemId) ? ' is-hidden' : '')}>
               <div class="q">{it ? <RichText text={it.question} /> : <span class="muted">{x.itemId}</span>}</div>
               {it && <div class="a">정답 <span class="hl" style={{ fontWeight: 700 }}>{answerText(it)}</span></div>}
               {it?.explanation && <div class="ex"><RichText text={it.explanation} /></div>}
               <div class="muted m" style={{ marginTop: 4 }}>{x.category} · {x.unit} · 틀림 {x.wrong} / 풀이 {x.n} · 마지막 <span class={x.lastOk ? '' : 'warn'}>{x.lastOk ? '맞음' : '틀림'}</span> {fmtDate(x.at)}</div>
-              <div class="links"><button class={pins.has(x.itemId) ? 'on' : ''} onClick={() => togglePin(x.itemId)}>{pins.has(x.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button></div>
+              <ItemExtras itemId={x.itemId} setPath={x.setPath} disabled={!it}
+                lead={<button class={pins.has(x.itemId) ? 'on' : ''} onClick={() => togglePin(x.itemId)}>{pins.has(x.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button>} />
             </div>
           );
         })}

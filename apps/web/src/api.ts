@@ -9,6 +9,7 @@ import type {
   EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView, LiveSummary,
   ProgressState, ProgressSummary, SetProgress,
   AskAdminView, AskItemView, AskJobView, AskKind, RawAnswer, EndlessPool, EndlessSummary,
+  HiddenItemView, HideInput, HideResult, HotHiddenItem,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -116,6 +117,10 @@ export const api = {
   // 신고 · 댓글
   report: (b: { itemId: string; type: ReportType; body: string; setPath: string }) => req<unknown>('POST', '/reports', b),
   myReports: () => req<ReportView[]>('GET', '/reports/mine'),
+  // 나만 숨기기 (lib/hidden.ts 로만 쓴다)
+  hidden: (subject?: string, exam?: Exam) => req<HiddenItemView[]>('GET', '/me/hidden' + q({ subject, exam })),
+  hide: (b: HideInput) => req<HideResult>('POST', '/me/hidden', b),
+  restoreHidden: (b: { itemIds: string[] } | { all: true; subject: string; exam: Exam }) => req<{ restored: number }>('POST', '/me/hidden/restore', b),
   comments: (itemId: string) => req<CommentView[]>('GET', `/items/${enc(itemId)}/comments`),
   addComment: (itemId: string, body: string) => req<CommentView>('POST', `/items/${enc(itemId)}/comments`, { body }),
   editComment: (id: number, body: string) => req<CommentView>('PATCH', `/comments/${id}`, { body }),
@@ -139,6 +144,8 @@ export const api = {
     decidePluginStatus: (id: number) =>
       req<{ running: boolean; result?: { ok: boolean; commitSha?: string; hookOutput?: string; error?: string } }>('GET', `/admin/plugin-uploads/${id}/decide-status`),
     reports: (status?: string) => req<ReportView[]>('GET', '/admin/reports' + q({ status })),
+    /** 많이 숨긴 문항 (HOT_HIDE_MIN 명 이상) */
+    hidden: () => req<HotHiddenItem[]>('GET', '/admin/hidden'),
     updateReport: (id: number, status: string, note: string) => req<unknown>('PATCH', `/admin/reports/${id}`, { status, note }),
     bulkReports: (ids: number[], status: string, note: string, notes: Record<number, string>) => req<{ updated: number }>('POST', '/admin/reports/bulk', { ids, status, note, notes }),
     aliases: () => req<AliasCandidateView[]>('GET', '/admin/aliases'),

@@ -85,6 +85,8 @@ export class EndlessQueue {
   /** 다음에 채울 전체 위치 */
   pos = 0;
   notice: Notice = null;
+  /** 풀다가 숨긴 문항(나만 숨기기): 다음 묶음부터 내지 않는다 */
+  dropped = new Set<string>();
   private rnd: () => number;
 
   constructor(items: EndlessItem[], mem: Map<string, Mem>, weak: boolean, rnd: () => number = Math.random) {
@@ -96,7 +98,7 @@ export class EndlessQueue {
   /** 새 바퀴. keep = 아직 안 낸 앞 바퀴의 남은 문제(아주 작은 범위에서 한 묶음을 채우려고 이어 붙일 때) */
   private startLap(keep: string[] = []): void {
     const left = new Set(keep);
-    const ids = this.items.map((i) => i.itemId).filter((id) => !left.has(id));
+    const ids = this.items.map((i) => i.itemId).filter((id) => !left.has(id) && !this.dropped.has(id));
     const first = this.laps === 0;
     if (this.weak && ids.every((id) => this.cat(id) === 'ok')) {
       // 약한 것부터: 고른 범위를 다 맞혔으면 그냥 섞기로
@@ -129,10 +131,18 @@ export class EndlessQueue {
     return null;
   }
 
+  /** 숨긴 문항을 차례 · 다시 낼 문제에서 뺀다 */
+  drop(ids: Iterable<string>): void {
+    for (const id of ids) if (this.byId.has(id)) this.dropped.add(id);
+    if (!this.dropped.size) return;
+    this.lap = this.lap.filter((id) => !this.dropped.has(id));
+    this.reasks = this.reasks.filter((r) => !this.dropped.has(r.id));
+  }
+
   /** 다음 묶음(최대 10문제, 같은 문항은 한 번만) */
   nextBundle(): Bundle {
     if (!this.lap.length && !this.laps) this.startLap();
-    const size = Math.min(ENDLESS_BUNDLE, this.items.length);
+    const size = Math.min(ENDLESS_BUNDLE, this.items.length - this.dropped.size);
     const start = this.pos, slots: Slot[] = [], used = new Set<string>();
     for (let k = 0; k < size; k++) {
       const g = start + k;

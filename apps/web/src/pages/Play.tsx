@@ -13,12 +13,13 @@ import { usePresence } from '../lib/live.ts';
 import { clearProgress, loadProgress, newerElsewhere, progressConflict } from '../lib/progress.ts';
 import { lsGet, lsSet } from '../lib/util.ts';
 import { ExamPlayer, ExamStart } from '../components/ExamPlayer.tsx';
+import { hiddenNow, isHidden, loadHidden } from '../lib/hidden.ts';
 
 type DiffFilter = '전체' | Difficulty;
 const DIFF_FILTERS: DiffFilter[] = ['전체', ...DIFFICULTIES];
 
-/** 열 때 정해지는 것: 풀던 기록(있으면) · 풀이 방식. gen 이 바뀌면 풀이 화면을 새로 연다 */
-interface Opened { path: string; gen: number; p: SetProgress | null; jobs: Map<string, EssayJobView>; mode: 'start' | 'normal' | { limitMin: number }; changedOk: boolean }
+/** 열 때 정해지는 것: 풀던 기록(있으면) · 풀이 방식 · 숨긴 문항(나만 숨기기 — 푸는 도중에 숨겨도 이번 풀이는 그대로). gen 이 바뀌면 풀이 화면을 새로 연다 */
+interface Opened { path: string; gen: number; p: SetProgress | null; jobs: Map<string, EssayJobView>; mode: 'start' | 'normal' | { limitMin: number }; changedOk: boolean; hid: Set<string> }
 
 export function PlaySet({ path }: { path: string }) {
   const r = useAsync(() => api.set(path), [path]);
@@ -32,10 +33,13 @@ export function PlaySet({ path }: { path: string }) {
   const [o, setO] = useState<Opened | null>(null);
   const gen = useRef(0);
   const open = async () => {
-    const p = await loadProgress(path);
+    const [p] = await Promise.all([loadProgress(path), loadHidden()]);
     const jobs = new Map<string, EssayJobView>();
     await Promise.all((p?.answers ?? []).filter((a) => a.essayJob != null).map((a) => api.essayJob(a.essayJob!).then((j) => { jobs.set(a.itemId, j); }, () => { /* 못 받으면 그 문항은 다시 푼다 */ })));
-    return { path, gen: ++gen.current, p, jobs, mode: p ? p.exam ? { limitMin: p.exam.limitMin } : 'normal' : 'start', changedOk: false } satisfies Opened;
+    const hid = hiddenNow();
+    // 풀던 기록에 숨긴 문항의 답이 있으면 빼고 이어 간다('문제가 바뀌었어요'로 세지 않게)
+    const p2 = p && hid.size ? { ...p, answers: p.answers.filter((a) => !hid.has(a.itemId)) } : p;
+    return { path, gen: ++gen.current, p: p2, jobs, mode: p2 ? p2.exam ? { limitMin: p2.exam.limitMin } : 'normal' : 'start', changedOk: false, hid } satisfies Opened;
   };
   useEffect(() => { let live = true; setO(null); void open().then((x) => { if (live) setO(x); }); return () => { live = false; }; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
   // 다른 기기에서 더 풀고 이 화면으로 돌아왔으면 그 기록으로 다시 연다(결과 화면을 보는 중이면 그대로 둔다)
@@ -59,12 +63,13 @@ export function PlaySet({ path }: { path: string }) {
   const restart = (runId: string) => {
     void clearProgress(path, runId);
     finished.current = false;
-    setO({ path, gen: ++gen.current, p: null, jobs: new Map(), mode: 'start', changedOk: false });
+    setO({ path, gen: ++gen.current, p: null, jobs: new Map(), mode: 'start', changedOk: false, hid: hiddenNow() });
     window.scrollTo(0, 0);
   };
 
   // 난이도 3단계(실측 우선, 없으면 출제자 예상). 값이 없는 문항은 '전체'에서만 나온다
-  const all = useMemo<PlayItem[]>(() => s ? s.items.map((it) => ({ ...it, setPath: s.path })) : [], [s]);
+  // 숨긴 문항(나만 숨기기)은 연 순간의 목록으로 뺀다
+  const all = useMemo<PlayItem[]>(() => s && o ? s.items.filter((it) => !o.hid.has(it.itemId)).map((it) => ({ ...it, setPath: s.path })) : [], [s, o?.hid]);
   const counts = useMemo(() => {
     const c: Record<Difficulty, number> = { 기초: 0, 표준: 0, 심화: 0 };
     for (const it of all) { const d = effective3(it); if (d) c[d]++; }
@@ -82,6 +87,12 @@ export function PlaySet({ path }: { path: string }) {
   if (r.loading || (!r.error && s && o?.path !== path)) return <Spinner />;
   if (r.error || !s || !o) return <Page><ErrorBox error={r.error || '세트를 찾을 수 없습니다.'} onRetry={r.reload} /></Page>;
   const back = subjectHome(manifest.value, s.subject, s.exam) + qs({ kind: s.kind }), backLabel = `${s.subject} ${s.exam}`;
+  if (s.items.length > 0 && !all.length) return (
+    <Page narrow back={{ href: back, label: backLabel }} title="이 세트의 문제를 모두 숨겼어요" lead={s.title}>
+      <div class="panel"><p>숨긴 문제는 과목 화면의 '숨긴 문제'에서 되돌릴 수 있어요.</p></div>
+      <button class="primary-btn" onClick={() => navigate('/hidden' + qs({ subject: s.subject, exam: s.exam }))}>숨긴 문제 보기</button>
+    </Page>
+  );
 
   if (resume && resume.changed > 0 && !o.changedOk) return (
     <Page narrow back={{ href: back, label: backLabel }} title="그사이 문제가 바뀌었어요" lead={s.title}>
@@ -94,8 +105,8 @@ export function PlaySet({ path }: { path: string }) {
   );
   const history = setStats.value ? setStats.value.get(s.path) ?? null : undefined;
   const onPhase = (f: boolean) => { finished.current = f; };
-  if (!resume && o.mode === 'start' && EXAM_KINDS.includes(s.kind) && s.items.length > 0)
-    return <ExamStart set={s} back={{ href: back, label: backLabel }} onStart={(mode) => { setO({ ...o, mode }); window.scrollTo(0, 0); }} />;
+  if (!resume && o.mode === 'start' && EXAM_KINDS.includes(s.kind) && all.length > 0)
+    return <ExamStart set={o.hid.size ? withoutHidden(s, o.hid) : s} back={{ href: back, label: backLabel }} onStart={(mode) => { setO({ ...o, mode }); window.scrollTo(0, 0); }} />;
   if (typeof o.mode === 'object') return <ExamPlayer key={s.path + s.hash + o.gen} title={s.title} items={all} limitMin={o.mode.limitMin}
     session={{ kind: 'set', subject: s.subject, exam: s.exam, setPath: s.path }} history={history}
     resume={resume?.p.exam ? { ...resume.p, exam: resume.p.exam, answers: resume.answers } : null}
@@ -124,6 +135,14 @@ export function PlaySet({ path }: { path: string }) {
     resume={whole && resume ? { runId: resume.p.runId, startedAt: resume.p.startedAt, savedAt: resume.p.savedAt, answers: resume.answers, jobs: o.jobs } : undefined}
     onRestart={resume ? () => restart(resume.p.runId) : undefined} onPhase={onPhase}
     backLabel={backLabel} onBack={() => navigate(back)} />;
+}
+
+/** 숨긴 문항을 뺀 세트(시험 모드 시작 화면의 유형별 수 · 문제 수) */
+function withoutHidden(s: SetDetail, hid: Set<string>): SetDetail {
+  const items = s.items.filter((it) => !hid.has(it.itemId));
+  const typeCounts = { ...s.typeCounts };
+  for (const k of Object.keys(typeCounts) as (keyof typeof typeCounts)[]) typeCounts[k] = items.filter((it) => it.type === k).length;
+  return { ...s, items, typeCounts, questionCount: items.length };
 }
 
 const REVIEW_N = 'quizV2.reviewCount';
@@ -168,10 +187,12 @@ export function PlayReview({ subject, exam, n }: { subject: string; exam: Exam; 
 }
 
 /** 문항 ID 목록을 실제 문항으로 (세트별로 받아서 찾는다) */
-export async function resolveItems(refs: { itemId: string; setPath: string }[]): Promise<PlayItem[]> {
+/** keepHidden = 숨긴 문항도 돌려준다(오답 분석 목록에 글을 보여 줄 때) */
+export async function resolveItems(refs: { itemId: string; setPath: string }[], keepHidden = false): Promise<PlayItem[]> {
   const paths = [...new Set(refs.map((r) => r.setPath))];
   const sets = await Promise.all(paths.map((p) => api.set(p).catch(() => null)));
   const byId = new Map<string, PlayItem>();
   sets.forEach((s) => s?.items.forEach((it) => byId.set(it.itemId, { ...it, setPath: s.path })));
-  return refs.map((r) => byId.get(r.itemId)).filter((x): x is PlayItem => !!x);
+  await loadHidden();
+  return refs.map((r) => byId.get(r.itemId)).filter((x): x is PlayItem => !!x && (keepHidden || !isHidden(x.itemId)));   // 숨긴 문항은 다시 풀 목록 · 오답 다시 풀기에서 뺀다
 }

@@ -23,6 +23,16 @@ function commentView(app: AppContext, r: CommentRow, me: number): CommentView {
 const answerOf = (q: Item): unknown =>
   q.type === 'ox' ? q.answer : q.type === 'choice' ? (q.choices ?? [])[q.answerIndex ?? -1] ?? null : q.displayAnswer ?? (q.answers ?? [])[0] ?? null;
 
+/** 문항 신고 하나 저장(신고 당시 문항 글 · 정답 · 해설 · 세트 경로를 남긴다). 신고 화면 · 나만 숨기기(관리자에게도 신고)가 같이 쓴다 */
+export function createReport(app: AppContext, userId: number, rawItemId: string, type: ReportType, text: string): number {
+  const itemId = app.resolve(rawItemId);
+  const q = app.content.item(itemId);
+  if (!q) fail(404, '문항을 찾을 수 없습니다.');
+  const setPath = app.content.data.items.get(itemId)!.setPath;
+  const snapshot = { question: q.question, answer: answerOf(q), explanation: q.explanation, setPath };
+  return run(app.db, 'INSERT INTO reports (user_id, item_id, type, body, snapshot, created_at) VALUES (?, ?, ?, ?, ?, ?)', userId, itemId, type, text, JSON.stringify(snapshot), now()).id;
+}
+
 export function socialRoutes(): Hono<Env> {
   const r = new Hono<Env>();
 
@@ -31,15 +41,9 @@ export function socialRoutes(): Hono<Env> {
     const u = requireUser(c);
     const app = c.get('app');
     const b = await body(c);
-    const itemId = app.resolve(str(b.itemId, 'itemId'));
     const type = b.type as ReportType;
     if (!REPORT_TYPES.includes(type)) fail(400, '신고 유형이 잘못됐습니다.');
-    const text = str(b.body, '설명', { optional: true, max: 1000 });
-    const q = app.content.item(itemId);
-    if (!q) fail(404, '문항을 찾을 수 없습니다.');
-    const setPath = app.content.data.items.get(itemId)!.setPath;
-    const snapshot = { question: q.question, answer: answerOf(q), explanation: q.explanation, setPath };
-    const id = run(app.db, 'INSERT INTO reports (user_id, item_id, type, body, snapshot, created_at) VALUES (?, ?, ?, ?, ?, ?)', u.id, itemId, type, text, JSON.stringify(snapshot), now()).id;
+    const id = createReport(app, u.id, str(b.itemId, 'itemId'), type, str(b.body, '설명', { optional: true, max: 1000 }));
     return c.json(reportView(app, get<ReportRow>(app.db, 'SELECT * FROM reports WHERE id = ?', id)!));
   });
   r.get('/reports/mine', (c) => {

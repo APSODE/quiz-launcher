@@ -4,9 +4,10 @@ import { api } from '../api.ts';
 import { me, loadManifest, loadPrefs } from '../state.ts';
 import { navigate, route } from '../lib/router.ts';
 import { useAsync, Spinner, PageHead } from '../components/common.tsx';
+import { loadHidden } from '../lib/hidden.ts';
 
 function afterLogin() {
-  void loadManifest(true); void loadPrefs();
+  void loadManifest(true); void loadPrefs(); void loadHidden(true);   // 다른 계정의 숨긴 문항이 남지 않게
   const next = route.value.query.get('next');
   navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', true);
 }

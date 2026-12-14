@@ -14,6 +14,7 @@ import { SetFaces, StudyingPanel, hotSet } from '../components/Live.tsx';
 import { progressList, progressOf } from '../lib/progress.ts';
 import { GoingRec, ResumeCard, ReviewBox } from '../components/Resume.tsx';
 import { EndlessCard } from '../components/Endless.tsx';
+import { hiddenBySet, hiddenCount, loadHidden } from '../lib/hidden.ts';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
@@ -39,10 +40,11 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
   // 서술형만 있는 세트: 채점기가 꺼지면(PC 꺼짐 · 관리자가 멈춤) 카드를 흐리고 기록 줄 자리에 이유를 적는다(시안 A-3)
   const off = essayOnly(s) && essayStatus.value != null && !essayStatus.value.available;
   const es = hasEssay(s) ? essayStats.value?.get(s.path) : undefined;
+  const hidN = hiddenBySet.value.get(s.path) ?? 0;
   const inner = <>
       <span class="top">
         <span class={'ty ty-' + TYPE_ORDER.indexOf(kind as typeof TYPE_ORDER[number])}>{kind}</span>
-        <span class="n m">{s.questionCount}<small>문제</small></span>
+        <span class="n m">{s.questionCount}<small>문제</small>{hidN > 0 && <span class="hid-n" title="내 화면에서 숨긴 문제 수 (풀 때 빠져요)">숨김 {hidN}</span>}</span>
       </span>
       <span class="t">{cardTitle(s)}</span>
       {showTopic && s.topic && s.topic !== cardTitle(s) && <span class="d">{s.topic}</span>}
@@ -165,8 +167,9 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const setKind = (k: string) => navigate(location.pathname + qs({ ...Object.fromEntries(route.value.query), kind: k }), true);
   const kind = kindPick && kinds.includes(kindPick as typeof kinds[number]) ? kindPick : kinds[0];
   const list = quizSets.filter((s) => s.kind === kind);
-  useEffect(() => { void loadSetStats(); }, []);
+  useEffect(() => { void loadSetStats(); void loadHidden(); }, []);
   const solved = solvedCount(quizSets);
+  const hidN = hiddenCount(subject, exam);
   const latest = progressList.value?.find((p) => p.subject === subject && p.exam === exam);
   const lv = useLive();
 
@@ -205,6 +208,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
           <a class="side-row" href={'/analysis' + ctx}><span>오답 분석</span><span class="m">→</span></a>
           <a class="side-row" href={'/vocab' + ctx}><span>단어 암기 테스트</span><span class="m">→</span></a>
           <a class="side-row" href={'/terms' + ctx}><span>용어 확인</span><span class="m">→</span></a>
+          {hidN > 0 && <a class="side-row hidden-line" href={'/hidden' + ctx}><span>숨긴 문제</span><span class="m">{hidN}개 →</span></a>}
         </div>
         <div class="panel side-card">
           <div class="sec">연습 도구<span class="m">{practices ? practices.length : ''}</span></div>

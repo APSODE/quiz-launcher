@@ -18,6 +18,7 @@ import { loadProgressList, progressList, progressOf } from '../lib/progress.ts';
 import { GoingMeta, GoingMeter, ResumeCard, ReviewBox, Unfinished } from '../components/Resume.tsx';
 import { EndlessButton } from '../components/Endless.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
+import { hiddenBySet, hiddenCount, loadHidden } from '../lib/hidden.ts';
 
 const LAST_KEY = 'quizV2.lastSubject';
 interface LastLoc { path: string; label: string }
@@ -288,6 +289,7 @@ function SetRow({ s, scopeRev, live }: { s: SetSummary; scopeRev?: number; live:
   const going = progressOf(s.path);
   const off = essayOnly(s) && essayStatus.value != null && !essayStatus.value.available;
   const es = hasEssay(s) ? essayStats.value?.get(s.path) : undefined;
+  const hidN = hiddenBySet.value.get(s.path) ?? 0;
   if (off) return (
     <div class="rowlink row-off" aria-disabled="true" title={essayOffText(essayStatus.value)}>
       <div>
@@ -302,7 +304,7 @@ function SetRow({ s, scopeRev, live }: { s: SetSummary; scopeRev?: number; live:
         <span class="t">{s.title}</span>
         {s.topic && <span class="d">{s.topic}</span>}
         <span class="meta">
-          {setKindLabel(s)} · <span class="m">{s.questionCount}</span>문제{who ? ` · 올린 사람 ${who}` : ''}
+          {setKindLabel(s)} · <span class="m">{s.questionCount}</span>문제{hidN > 0 && <span class="hid-n" title="내 화면에서 숨긴 문제 수 (풀 때 빠져요)">숨김 {hidN}</span>}{who ? ` · 올린 사람 ${who}` : ''}
           {oldScope && <span title={`이 세트는 범위 rev ${s.scopeRev} 기준으로 출제됐습니다 (현재 rev ${scopeRev})`}> · 이전 범위 기준(rev {s.scopeRev})</span>}
           {suspects > 0 && <span class="warn"> · 범위 밖 의심 {suspects}</span>}
           {going ? <GoingMeta p={going} /> : essayOnly(s) ? (es ? <> · <b class="okc">{es.graded}/{s.questionCount} 채점</b> · <span class={lowScore(es.total, es.max) ? 'lo' : 'okc'}>서술형 <span class="m">{es.total}/{es.max}</span>점</span></> : <> · <span class="faint">안 풀었음</span></>)
@@ -389,7 +391,7 @@ function Subject({ m, pos }: { m: Manifest; pos: NavPos }) {
 
 function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
   const d = useSubjectData(m, pos);
-  useEffect(() => { void loadSetStats(); }, []);
+  useEffect(() => { void loadSetStats(); void loadHidden(); }, []);
   const live = useLive();
   const { subject, exam, node, hidden, sets, quizSets, termN, review, practices, scope, suspectTotal, ctx } = d;
   const subs = visibleSubjects(m, hiddenSet.value);
@@ -409,6 +411,7 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
         <a class="rowlink" href={'/analysis' + ctx}><div><span class="t">오답 분석</span><span class="d">장별 · 범위별 오답률, 자주 틀린 문제, 다시 풀 목록</span></div><span class="arr">→</span></a>
         <a class="rowlink" href={'/vocab' + ctx}><div><span class="t">단어 암기 테스트</span><span class="d">용어집으로 객관식 · 주관식 · 나열하기</span></div><span class="arr">→</span></a>
         <a class="rowlink" href={'/terms' + ctx}><div><span class="t">용어 확인</span><span class="d">이 시험 용어집에 있는 말인지 확인</span></div><span class="arr">→</span></a>
+        {hiddenCount(subject, exam) > 0 && <a class="rowlink hidden-line" href={'/hidden' + ctx}><div><span class="t">숨긴 문제 {hiddenCount(subject, exam)}개</span><span class="d">내 화면에서만 뺀 문제 · 되돌리기</span></div><span class="arr">→</span></a>}
         {practices?.map((p) => (
           <a key={p.id} class="rowlink" href={'/practice' + qs({ subject, exam, id: p.id })}><div><span class="t">{p.title}</span><span class="d">연습 메뉴 · {p.desc}</span></div><span class="arr">→</span></a>
         ))}

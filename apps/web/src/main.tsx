@@ -8,6 +8,7 @@ import './styles/app.css';
 import './styles/solve-helpers.css';
 import './styles/ask.css';
 import './styles/endless.css';
+import './styles/hide.css';
 import { api, setUnauthorizedHandler, flushPending, ApiError } from './api.ts';
 import { me, booted, loadManifest, loadPrefs, watchUpdates } from './state.ts';
 import { route, navigate, segments } from './lib/router.ts';
@@ -26,6 +27,8 @@ import { PluginUploadPage } from './pages/PluginUpload.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { ReviewPage } from './pages/Review.tsx';
 import { AdminPage } from './pages/admin/Admin.tsx';
+import { HiddenPage } from './pages/Hidden.tsx';
+import { loadHidden } from './lib/hidden.ts';
 
 const PUBLIC = (path: string) => path === '/login' || path.startsWith('/join/') || path.startsWith('/reset/');
 
@@ -46,7 +49,7 @@ async function boot() {
   }
   booted.value = true;
   watchUpdates();
-  if (me.value) { void loadManifest(true); void loadPrefs(); void flushPending(); }
+  if (me.value) { void loadManifest(true); void loadPrefs(); void flushPending(); void loadHidden(); }
   else goLogin();
 }
 
@@ -69,6 +72,7 @@ function Routes() {
     case 'review': { const c = subjExam(query); const n = query.get('n'); return c ? <PlayReview {...c} n={n != null && /^\d+$/.test(n) ? Number(n) : null} /> : <NotFound />; }
     case 'endless': { const c = subjExam(query); return c ? <EndlessPage {...c} query={query} /> : <NotFound />; }
     case 'analysis': { const c = subjExam(query); return c ? <AnalysisPage {...c} /> : <NotFound />; }
+    case 'hidden': { const c = subjExam(query); return c ? <HiddenPage {...c} /> : <NotFound />; }
     case 'vocab': { const c = subjExam(query); return c ? <VocabPage {...c} /> : <NotFound />; }
     case 'terms': { const c = subjExam(query); return c ? <TermsPage {...c} /> : <NotFound />; }
     case 'practice': { const c = subjExam(query); const id = query.get('id'); return c && id ? <PracticePage {...c} id={id} /> : <NotFound />; }

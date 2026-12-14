@@ -146,6 +146,14 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     if (!cols.has('scored')) db.exec('ALTER TABLE session_answers ADD COLUMN scored INTEGER NOT NULL DEFAULT 1');
     db.exec('CREATE INDEX IF NOT EXISTS quiz_sessions_user_finished ON quiz_sessions (user_id, finished_at)');
   },
+  // 11: 나만 숨기기(hidden.ts). item_id = 숨길 때의 문항 ID(별칭으로 지금 ID 를 찾는다), question = 숨길 때 문항 글(문항이 사라져도 목록에 보이게),
+  // report_id = '관리자에게도 신고'로 함께 만든 신고
+  `
+  CREATE TABLE IF NOT EXISTS hidden_items (user_id INTEGER NOT NULL, item_id TEXT NOT NULL, subject TEXT NOT NULL, exam TEXT NOT NULL,
+    set_path TEXT NOT NULL, question TEXT NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', report_id INTEGER,
+    created_at INTEGER NOT NULL, PRIMARY KEY (user_id, item_id));
+  CREATE INDEX IF NOT EXISTS hidden_items_item ON hidden_items (item_id);
+  `,
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

@@ -6,6 +6,7 @@ import type { AppContext } from './context.ts';
 import { all, get, run } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
 import { body, fail, now, str } from './util.ts';
+import { hiddenIds } from './hidden.ts';
 
 interface Row { set_path: string; run_id: string; data: string | null; saved_at: number }
 const MAX_ANSWERS = 2000, MAX_TEXT = 3000;
@@ -75,14 +76,17 @@ export function progressRoutes(): Hono<Env> {
     const u = requireUser(c);
     const app = c.get('app');
     const out: ProgressSummary[] = [];
+    let hid: Set<string> | undefined;
     for (const row of all<Row>(app.db, 'SELECT set_path, run_id, data, saved_at FROM set_progress WHERE user_id = ? AND data IS NOT NULL ORDER BY saved_at DESC', u.id)) {
       const set = app.content.data.sets.get(row.set_path);
       if (!set) continue;
       const p = JSON.parse(row.data!) as SetProgress;
-      const kept = [...matchProgress(p, set.items).kept.values()];
+      hid ??= hiddenIds(app, u.id);
+      const items = hid.size ? set.items.filter((i) => !hid!.has(app.resolve(i.itemId))) : set.items;   // 숨긴 문항은 진행률에서 뺀다
+      const kept = [...matchProgress(p, items).kept.values()];
       out.push({
         setPath: row.set_path, subject: set.summary.subject, exam: set.summary.exam, title: set.summary.title,
-        answered: p.exam ? kept.filter((a) => filledRaw(a.raw)).length : kept.length, total: set.items.length, examMode: !!p.exam, savedAt: row.saved_at,
+        answered: p.exam ? kept.filter((a) => filledRaw(a.raw)).length : kept.length, total: items.length, examMode: !!p.exam, savedAt: row.saved_at,
       });
     }
     return c.json(out);

@@ -15,9 +15,10 @@ import { VoteProgress } from '../Review.tsx';
 import { PluginUploads } from './PluginUploads.tsx';
 import { EssayAdmin } from './EssayAdmin.tsx';
 import { AskAdmin } from './AskAdmin.tsx';
+import { HiddenAdmin } from './HiddenAdmin.tsx';
 
 const TABS = [
-  ['uploads', '업로드 승인'], ['plugins', '플러그인 승인'], ['reports', '신고'], ['aliases', '별칭 후보'], ['scope', '시험 범위'], ['invites', '초대 링크'], ['users', '계정'], ['content', '콘텐츠'],
+  ['uploads', '업로드 승인'], ['plugins', '플러그인 승인'], ['reports', '신고'], ['hidden', '많이 숨긴 문항'], ['aliases', '별칭 후보'], ['scope', '시험 범위'], ['invites', '초대 링크'], ['users', '계정'], ['content', '콘텐츠'],
 ] as const;
 
 /** 승인 메뉴의 미리 풀어보기 화면 (UploadDetail 이 채움) */
@@ -38,6 +39,7 @@ export function AdminPage({ tab }: { tab: string }) {
       {t === 'uploads' && <Uploads />}
       {t === 'plugins' && <PluginUploads />}
       {t === 'reports' && <Reports />}
+      {t === 'hidden' && <HiddenAdmin />}
       {t === 'aliases' && <Aliases />}
       {t === 'scope' && <><RulesEditor /><ScopeEditor /></>}
       {t === 'invites' && <Invites />}

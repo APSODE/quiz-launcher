@@ -9,6 +9,7 @@ import { subjectHome } from '../lib/nav.ts';
 import { pct, unitSort } from '../lib/util.ts';
 import { usePresence } from '../lib/live.ts';
 import { invalidateSetStats } from '../lib/setStats.ts';
+import { hiddenNow, isHidden } from '../lib/hidden.ts';
 import { addToday, CAT_LABEL, dropPool, EndlessQueue, ENDLESS_TYPES, inRange, loadPool, memOf, saveLast, todayCount, type Bundle, type Cat, type Notice, type Range } from '../lib/endless.ts';
 import { Player, Meta, answerText, type EndlessAnswer, type EndlessMode, type PlayItem } from '../components/Player.tsx';
 import { Page, Spinner, ErrorBox } from '../components/common.tsx';
@@ -50,7 +51,7 @@ export function EndlessPage({ subject, exam, query }: { subject: string; exam: E
     types: range0.types.length ? range0.types : ENDLESS_TYPES.map((x) => x.t),
     weak: range0.weak,
   };
-  const items = pool.items.filter((it) => inRange(it, range));
+  const items = pool.items.filter((it) => inRange(it, range) && !isHidden(it.itemId));   // 받아 둔 범위(30초)보다 늦게 숨긴 문항도 뺀다
   if (!items.length) return (
     <Page narrow back={{ href: back, label: `${subject} ${exam}` }} title="고른 범위에 문제가 없어요" lead="장이나 유형을 바꿔서 다시 시작해 보세요.">
       <button class="primary-btn" onClick={() => navigate(back)}>{subject} {exam}로 돌아가기</button>
@@ -122,7 +123,17 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
   const onBundle = (answers: EndlessAnswer[]): PlayItem[] => {
     const idx = commit(answers);
     setBigToast({ no: idx + 1, n: answers.length });
+    q.current.drop(hiddenNow());   // 이번 묶음에서 숨긴 문항은 다시 내지 않는다
     const nb = q.current.nextBundle();
+    if (!nb.slots.length) {
+      // 고른 범위를 풀다가 모두 숨김: 더 낼 문제가 없으니 요약으로
+      toast('남은 문제가 없어요 — 고른 범위의 문제를 모두 숨겼어요');
+      setBigToast(null);
+      endedAt.current = Date.now();
+      setPhase('summary');
+      window.scrollTo(0, 0);
+      return [];
+    }
     setNotice(q.current.notice ? q.current.notice : null);
     q.current.notice = null;
     setBundle(nb); setCur([]);

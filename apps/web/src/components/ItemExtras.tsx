@@ -6,18 +6,21 @@ import { api } from '../api.ts';
 import { toast } from '../state.ts';
 import { fmtDate } from '../lib/util.ts';
 import { FlagForm } from './Flags.tsx';
+import { HideDone, HideForm, IconHide } from './Hide.tsx';
+import { isHidden } from '../lib/hidden.ts';
 
 const IconComment = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>;
 const IconFlag = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>;
 
 export interface FlagCtl { flag: ItemFlag | undefined; onSave: (type: ReportType, note: string) => void; onClear: () => void }
 
-/** 풀이 화면 버튼 줄: [주 버튼(제출 · 정답 확인 · 다음)] [댓글] [신고] — 댓글은 채점 전엔 잠금(정답이 보일 수 있어서).
+/** 풀이 화면 버튼 줄: [주 버튼(제출 · 정답 확인 · 다음)] [댓글] [신고] [숨기기] — 댓글은 채점 전엔 잠금(정답이 보일 수 있어서), 숨기기는 답을 확인한 뒤에만.
  *  미리 풀어보기(검수 · 관리자 승인)는 기록 세션이 없어(disabled) 댓글 · 신고 대신 같은 자리에 [부적절 표시](flag) */
 export function ItemActionBar({ itemId, setPath, disabled, primary, commentsLocked, flag }: { itemId: string; setPath: string; disabled?: boolean; primary: preact.ComponentChildren | null; commentsLocked?: boolean; flag?: FlagCtl }) {
-  const [mode, setMode] = useState<'none' | 'report' | 'comments' | 'flag'>('none');
+  const [mode, setMode] = useState<'none' | 'report' | 'comments' | 'flag' | 'hide'>('none');
   useEffect(() => { setMode('none'); }, [itemId]);
-  useEffect(() => { if (commentsLocked && mode === 'comments') setMode('none'); }, [commentsLocked]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (commentsLocked && (mode === 'comments' || mode === 'hide')) setMode('none'); }, [commentsLocked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hid = isHidden(itemId);
   return (
     <div class="extras">
       <div class="action-bar">
@@ -27,6 +30,9 @@ export function ItemActionBar({ itemId, setPath, disabled, primary, commentsLock
             title={commentsLocked ? '답을 확인하면 열려요 (정답이 보일 수 있어서)' : undefined}
             onClick={() => setMode(mode === 'comments' ? 'none' : 'comments')}><IconComment />{mode === 'comments' ? '댓글 닫기' : '댓글'}</button>
           <button type="button" class={'side-btn' + (mode === 'report' ? ' on' : '')} onClick={() => setMode(mode === 'report' ? 'none' : 'report')}><IconFlag />{mode === 'report' ? '신고 닫기' : '신고'}</button>
+          {!commentsLocked && <button type="button" class={'side-btn' + (mode === 'hide' ? ' on' : hid ? ' hid' : '')} disabled={hid} aria-expanded={mode === 'hide'}
+            title={hid ? '숨긴 문제예요. 아래에서 되돌릴 수 있어요.' : '내 화면에서만 이 문제를 숨겨요'}
+            onClick={() => setMode(mode === 'hide' ? 'none' : 'hide')}><IconHide />{mode === 'hide' ? '닫기' : hid ? '숨김' : '숨기기'}</button>}
         </>}
         {flag && <button type="button" class={'side-btn' + (mode === 'flag' ? ' on' : flag.flag ? ' flagged' : '')} onClick={() => setMode(mode === 'flag' ? 'none' : 'flag')}>
           <IconFlag />{mode === 'flag' ? '표시 닫기' : flag.flag ? `부적절 · ${flag.flag.type}` : '부적절 표시'}</button>}
@@ -35,25 +41,31 @@ export function ItemActionBar({ itemId, setPath, disabled, primary, commentsLock
         {mode === 'flag' && flag && <FlagForm key={itemId} flag={flag.flag} onSave={flag.onSave} onClear={flag.onClear} onClose={() => setMode('none')} />}
         {mode === 'report' && <ReportForm itemId={itemId} setPath={setPath} onDone={() => setMode('none')} />}
         {mode === 'comments' && <Comments itemId={itemId} />}
+        {mode === 'hide' && <HideForm itemId={itemId} onDone={() => setMode('none')} />}
       </div>}
+      {!disabled && hid && mode === 'none' && <HideDone itemId={itemId} />}
     </div>
   );
 }
 
 export function ItemExtras({ itemId, setPath, disabled, lead }: { itemId: string; setPath: string; disabled?: boolean; lead?: preact.ComponentChildren }) {
-  const [mode, setMode] = useState<'none' | 'report' | 'comments'>('none');
+  const [mode, setMode] = useState<'none' | 'report' | 'comments' | 'hide'>('none');
   if (disabled) return lead ? <div class="links">{lead}</div> : null;
+  const hid = isHidden(itemId);
   return (
     <div class="extras">
       <div class="links">
         {lead}
         <button class={mode === 'comments' ? 'on' : ''} onClick={() => setMode(mode === 'comments' ? 'none' : 'comments')}>{mode === 'comments' ? '댓글 닫기' : '댓글'}</button>
         <button class={mode === 'report' ? 'on' : ''} onClick={() => setMode(mode === 'report' ? 'none' : 'report')}>{mode === 'report' ? '신고 닫기' : '신고'}</button>
+        <button class={mode === 'hide' ? 'on' : ''} disabled={hid} aria-expanded={mode === 'hide'} onClick={() => setMode(mode === 'hide' ? 'none' : 'hide')}>{hid ? '숨김' : mode === 'hide' ? '숨기기 닫기' : '숨기기'}</button>
       </div>
       {mode !== 'none' && <div class="panel extras-panel">
         {mode === 'report' && <ReportForm itemId={itemId} setPath={setPath} onDone={() => setMode('none')} />}
         {mode === 'comments' && <Comments itemId={itemId} />}
+        {mode === 'hide' && <HideForm itemId={itemId} onDone={() => setMode('none')} />}
       </div>}
+      {hid && mode === 'none' && <HideDone itemId={itemId} />}
     </div>
   );
 }
