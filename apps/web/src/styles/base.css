@@ -164,7 +164,7 @@ details.panel > summary::-webkit-details-marker { display: none; }
 .mini:hover { background: var(--wait-bg); }
 .mini.on { background: var(--hl); }
 .links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; align-items: center; }
-.links button, .linkbtn { background: none; border: 0; padding: 0; min-height: 32px; font-size: 13px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(32,32,31,.35); cursor: pointer; }
+.links button, .linkbtn { white-space: nowrap; background: none; border: 0; padding: 0; min-height: 32px; font-size: 13px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(32,32,31,.35); cursor: pointer; }
 .links button.on { font-weight: 700; text-decoration-color: var(--ink); }
 
 /* ───────── 입력 (밑줄 하나) ───────── */

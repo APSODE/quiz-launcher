@@ -146,7 +146,7 @@
 .action-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
 .action-bar > .primary-btn, .action-bar > .action-bar-gap { flex: 1 0 100%; min-height: 60px; }
 .action-bar > .action-bar-gap { display: none; }
-.side-btn { flex: 1 1 0; min-height: 52px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.side-btn { flex: 1 0 auto; min-height: 52px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .side-btn:not(:disabled):hover { border-color: var(--ink); }
 .side-btn:disabled { color: #B5B3AE; cursor: not-allowed; }
 .side-btn.on { background: var(--band); border-color: var(--band); color: var(--band-ink); }
@@ -154,9 +154,10 @@
 .pfoot .extras-panel { margin-top: 10px; }
 @media (min-width: 961px) {
   .action-bar { flex-wrap: nowrap; }
-  .action-bar > .primary-btn, .action-bar > .action-bar-gap { flex: 0 0 60%; min-height: 64px; }
+  /* 주 버튼은 60%에서 시작해, 옆 버튼(댓글 · 신고 · 숨기기)이 글자 길이만큼 자리를 차지하도록 줄어든다 — 옆 버튼 글자가 줄바꿈되지 않게 */
+  .action-bar > .primary-btn, .action-bar > .action-bar-gap { flex: 1 1 60%; min-width: 0; min-height: 64px; }
   .action-bar > .action-bar-gap { display: block; }
-  .side-btn { min-height: 64px; }
+  .side-btn { min-height: 64px; padding: 0 16px; font-size: 15px; gap: 8px; }
 }
 .kbd-note { font-family: var(--mono); font-size: 12px; color: var(--sub); }
 
