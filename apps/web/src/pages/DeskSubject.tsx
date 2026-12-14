@@ -13,6 +13,7 @@ import { live, useLive } from '../lib/live.ts';
 import { SetFaces, StudyingPanel, hotSet } from '../components/Live.tsx';
 import { progressList, progressOf } from '../lib/progress.ts';
 import { GoingRec, ResumeCard, ReviewBox } from '../components/Resume.tsx';
+import { EndlessCard } from '../components/Endless.tsx';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
@@ -197,6 +198,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
       <aside class="desk-side">
         {latest && <ResumeCard p={latest} wide />}
         <ReviewBox subject={subject} exam={exam} due={review.data?.due ?? null} error={review.error} wide />
+        {quizSets.length > 0 && <EndlessCard subject={subject} exam={exam} />}
         <StudyingPanel live={lv} m={m} subject={subject} exam={exam} />
         <div class="panel side-card">
           <div class="sec">공부 도구</div>

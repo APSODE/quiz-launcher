@@ -132,7 +132,8 @@ export type Role = 'admin' | 'member';
 export interface Me { id: number; username: string; nickname: string; role: Role; /** 최고 관리자(관리자 임명 · 다른 사용자 닉네임 변경) */ superAdmin: boolean }
 
 // ── 세션 (POST /api/sessions) ──
-export type SessionKind = 'set' | 'review' | 'partial';
+/** endless = 끝없이 풀기(10문제 묶음마다 한 세션). 같은 사용자 · 문항은 하루(한국 시간) 한 번만 점수 · 복습에 센다 */
+export type SessionKind = 'set' | 'review' | 'partial' | 'endless';
 /** 원래 답: OX = boolean, 객관식 = 보기 번호(0-기반), 단답 = 문자열 */
 export type RawAnswer = boolean | number | string | null;
 export interface SessionSubmit {
@@ -151,6 +152,9 @@ export interface SessionResult {
   sessionId: number;
   duplicate: boolean;        // 이미 저장된 clientSessionId
   counted: boolean;          // 리더보드 · SRS 반영 여부
+  /** 점수로 센 답 수 · 그중 맞힌 수 (끝없이 풀기는 오늘 이미 점수로 센 문항을 빼고 센다. 다른 종류는 counted 면 전부) */
+  scored: number;
+  scoredCorrect: number;
   score: number;
   total: number;
   results: { itemId: string; correct: boolean }[];
@@ -186,6 +190,19 @@ export interface SetStat {
 /** due = 이 목록을 만들 때 밀려 있던 전체 문항 수 (items 는 그중 고른 만큼, 오래 밀린 것부터) */
 export interface ReviewBatch { batchId: number; subject: string; exam: Exam; due: number; items: (Item & { setPath: string })[] }
 
+// ── 끝없이 풀기 (GET /endless/pool?subject=&exam=) ──
+/** 범위 안 문항(서술형 · 단어집 제외)에 장(unit)을 붙인 것 */
+export type EndlessItem = Item & { setPath: string; unit: string };
+/** 문항별 내 기록(모든 풀이 종류): 푼 횟수 · 마지막 정답 여부 · 마지막에 찍어서 맞혔는지 */
+export interface EndlessItemState { itemId: string; n: number; lastOk: boolean; guessed: boolean; at: number }
+export interface EndlessPool { subject: string; exam: Exam; items: EndlessItem[]; state: EndlessItemState[] }
+/** 과목 화면 칸용 요약 (GET /endless/summary) */
+export interface EndlessSummary { total: number; todo: number; wrong: number; guessed: number }
+/** 끝없이 풀기로 하루에 이만큼 이상 풀면 연속 공부 일수로 인정 */
+export const ENDLESS_STREAK_MIN = 10;
+/** 끝없이 풀기 한 세션(묶음)의 문항 수 */
+export const ENDLESS_BUNDLE = 10;
+
 // ── 리더보드 ──
 export interface LeaderboardRow { nickname: string; solved: number; accuracy: number; attempts: number; correct: number }
 /** 풀이 화면의 순위 안내: 내 순위와 바로 앞 · 뒤 사람(푼 문제 수 기준), 보낸 문항 중 내가 아직 안 푼 것 */
@@ -197,7 +214,8 @@ export interface RankInfo { total: number; me: RankNeighbor | null; ahead: RankN
 export interface LivePresence { nickname: string; subject: string; exam: Exam; setPath: string | null; since: number }
 /** 오늘(한국 시간) 이 과목을 끝까지 푼 사람: 마지막으로 끝낸 시각 · 푼 문항 수 */
 export interface LiveToday { nickname: string; subject: string; exam: Exam; at: number; items: number }
-/** 이번 주 열공 점수 = 푼 문항 + 맞힌 문항 + 이번 주 안의 연속 공부 하루당 10점. streak = 하루 한 세트 이상 연속 일수 */
+/** 이번 주 열공 점수 = 푼 문항 + 맞힌 문항 + 이번 주 안의 연속 공부 하루당 10점. streak = 하루 한 세트 이상(또는 끝없이 풀기 10문제 이상) 연속 일수.
+ *  끝없이 풀기는 같은 문항을 하루 한 번만 센다 */
 export interface WeeklyRow { nickname: string; score: number; items: number; correct: number; streak: number; online: boolean; me: boolean }
 export interface LiveSummary { now: LivePresence[]; today: LiveToday[]; week: WeeklyRow[]; weekStart: number }
 

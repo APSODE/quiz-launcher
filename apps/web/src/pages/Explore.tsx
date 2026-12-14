@@ -16,6 +16,7 @@ import { LiveInline, LiveLine, StudyingPanel, WeekPanel, WeekTopLine, nowIn } fr
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { loadProgressList, progressList, progressOf } from '../lib/progress.ts';
 import { GoingMeta, GoingMeter, ResumeCard, ReviewBox, Unfinished } from '../components/Resume.tsx';
+import { EndlessButton } from '../components/Endless.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 
 const LAST_KEY = 'quizV2.lastSubject';
@@ -220,7 +221,7 @@ function DeskHome({ m, pos }: { m: Manifest; pos: NavPos }) {
           {h && !h.recent.length && <p class="note">아직 푼 기록이 없어요.</p>}
           {h?.recent.map((r, i) => (
             <a key={i} class="side-row" href={recentLink(r)}>
-              <span class="nm">{r.subject} · {r.kind === 'review' ? '복습' : (r.title?.startsWith(r.subject) ? r.title.slice(r.subject.length).trim() : r.title) || '골라 풀기'}</span>
+              <span class="nm">{r.subject} · {r.kind === 'review' ? '복습' : r.kind === 'endless' ? '끝없이 풀기' : (r.title?.startsWith(r.subject) ? r.title.slice(r.subject.length).trim() : r.title) || '골라 풀기'}</span>
               <span class={'m' + (r.total && r.score / r.total < 0.5 ? ' bad' : '')}>{r.score}/{r.total}</span>
             </a>
           ))}
@@ -402,6 +403,7 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
 
       {latest && <ResumeCard p={latest} wide={false} />}
       <ReviewBox subject={subject} exam={exam} due={review.data?.due ?? null} error={review.error} wide={false} />
+      {quizSets.length > 0 && <EndlessButton subject={subject} exam={exam} />}
       <StudyingPanel live={live} m={m} subject={subject} exam={exam} fold />
       <div class="rows">
         <a class="rowlink" href={'/analysis' + ctx}><div><span class="t">오답 분석</span><span class="d">장별 · 범위별 오답률, 자주 틀린 문제, 다시 풀 목록</span></div><span class="arr">→</span></a>

@@ -139,6 +139,13 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
   CREATE TABLE IF NOT EXISTS ask_reports (job_id INTEGER NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (job_id, user_id));
   CREATE TABLE IF NOT EXISTS ask_access (user_id INTEGER PRIMARY KEY, granted_by INTEGER NOT NULL, created_at INTEGER NOT NULL);
   `,
+  // 10: 끝없이 풀기(kind = 'endless'). session_answers.scored = 점수(리더보드 · 열공 · 복습)로 센 답인지.
+  // 끝없이 풀기는 같은 사용자 · 문항을 하루(한국 시간) 한 번만 센다. 기존 답은 모두 1(지금까지와 같은 뜻)
+  (db) => {
+    const cols = new Set((db.prepare('PRAGMA table_info(session_answers)').all() as { name: string }[]).map((c) => c.name));
+    if (!cols.has('scored')) db.exec('ALTER TABLE session_answers ADD COLUMN scored INTEGER NOT NULL DEFAULT 1');
+    db.exec('CREATE INDEX IF NOT EXISTS quiz_sessions_user_finished ON quiz_sessions (user_id, finished_at)');
+  },
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

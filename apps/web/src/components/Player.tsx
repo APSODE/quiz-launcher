@@ -22,6 +22,26 @@ import { AskChat, AskSheet, IconAsk, useWide } from './AskChat.tsx';
 
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
+/** 끝없이 풀기: 확인한 답 하나 */
+export interface EndlessAnswer { item: PlayItem; raw: RawAnswer; ok: boolean; guess: boolean }
+/** 끝없이 풀기 모드: 결과 화면 없이 묶음(items)을 다 풀면 onBundle 로 답을 넘기고 다음 묶음을 받아 이어 간다.
+ *  기록 저장 · 출제 차례 · 숫자는 부르는 쪽(EndlessPlay)이 맡고, Player 는 문항 풀이 화면만 그린다 */
+export interface EndlessMode {
+  /** 띠의 '그만두기' 줄 아래(숫자 칸 · 한 바퀴 줄 · 다시 나온 문제 표시). i = 이번 묶음 안 번호 */
+  head: (i: number, revealed: boolean, ok: boolean) => preact.ComponentChildren;
+  /** 문항 줄: 전체 번호 · 왜 나왔는지(안 푼 문제 등, 다시 나온 문제면 null) */
+  tags: (i: number) => { no: number; why: string | null };
+  aside: preact.ComponentChildren;
+  /** 본문 위 안내(한 바퀴 다 돎 등) · 휴대폰에서 아래에 보일 저장 줄 */
+  banner?: preact.ComponentChildren;
+  footer?: preact.ComponentChildren;
+  backLabel: string;
+  onReveal: (i: number, item: PlayItem, raw: RawAnswer, ok: boolean) => void;
+  /** 묶음을 다 풀었을 때: 답(찍었어요 포함)을 넘기고 다음 묶음을 받는다 */
+  onBundle: (answers: EndlessAnswer[]) => PlayItem[];
+  /** 그만두기(Esc 포함): 이번 묶음에서 확인한 답까지 넘긴다 */
+  onQuit: (answers: EndlessAnswer[]) => void;
+}
 
 interface Props {
   title: string;
@@ -49,6 +69,8 @@ interface Props {
   onSaved?: (r: SessionResult | null) => void;
   /** 풀이 중 ↔ 결과 화면 */
   onPhase?: (finished: boolean) => void;
+  /** 끝없이 풀기 (session.kind = 'endless') */
+  endless?: EndlessMode;
 }
 
 interface Run { items: PlayItem[]; session: SessionCtx | null; label: string; startedAt: number; id: string; hist?: SetStat | null; /** 시험 모드로 푼 답안 */ exam?: boolean }
@@ -119,7 +141,7 @@ function RankPill({ info, items, answered, kind, small, onOpen }: { info: RankIn
 
 function RankPanel({ info, items, answered, kind }: { info: RankInfo; items: PlayItem[]; answered: number; kind: SessionKind }) {
   const { plus, more } = rankProgress(info, items, answered);
-  const when = kind === 'review' ? '복습을 끝내면 반영' : '세트를 끝내면 반영';
+  const when = kind === 'review' ? '복습을 끝내면 반영' : kind === 'endless' ? '끝내면 반영 · 같은 문제는 하루 한 번만 세요' : '세트를 끝내면 반영';
   const head = <div class="rank-head">리더보드<a href="/leaderboard">전체 보기</a></div>;
   if (kind === 'partial') return <div class="rank-sec">{head}<p class="rank-note">일부 문제만 푸는 중이라 이 풀이는 순위에 들어가지 않아요. 세트 전체를 풀거나 복습을 끝내야 반영돼요.</p></div>;
   const { me, ahead, behind } = info;
@@ -157,7 +179,8 @@ function RankPanel({ info, items, answered, kind }: { info: RankInfo; items: Pla
   );
 }
 
-export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart, flagging, history, resume, onRestart, exam, resultTop, next: nextUp, onSaved, onPhase }: Props) {
+export function Player({ title, subtitle, items, session, backLabel, onBack, beforeStart, flagging, history, resume, onRestart, exam, resultTop, next: nextUp, onSaved, onPhase, endless }: Props) {
+  const endlessRef = useRef(endless); endlessRef.current = endless;
   const [run, setRun] = useState<Run>(() => ({
     items, session, label: exam ? title + ' · 시험 모드' : title, startedAt: exam?.startedAt ?? resume?.startedAt ?? Date.now(), id: exam?.runId ?? resume?.runId ?? crypto.randomUUID(), hist: history, exam: !!exam,
   }));
@@ -178,7 +201,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   useEffect(() => { setAskAt(null); }, [run.id, st.idx, st.finished]);
   useEffect(() => {
     setRank(null); setRankSheet(false);
-    if (!run.session) return;
+    if (!run.session || endlessRef.current) return;   // 끝없이 풀기는 순위 안내 대신 묶음 기록을 보여 준다
     let live = true;
     api.rank(run.items.map((it) => it.itemId)).then((r) => { if (live) setRank(r); }, () => { /* 순위 안내는 없어도 풀이에 지장 없음 */ });
     return () => { live = false; };
@@ -261,7 +284,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     if (s.revealed || s.finished || !cur) return;
     const ok = gradeAnswer(cur, raw);
     setSt({ ...s, revealed: true, selected: raw, raws: [...s.raws, raw], oks: [...s.oks, ok] });
+    endlessRef.current?.onReveal(s.idx, cur, raw, ok);
   };
+  /** 끝없이 풀기: 이번 묶음에서 확인한 답 */
+  const endlessAnswers = (s: St): EndlessAnswer[] => runRef.current.items.slice(0, s.raws.length)
+    .map((item, i) => ({ item, raw: s.raws[i] ?? null, ok: !!s.oks[i], guess: !!s.oks[i] && s.guessed.includes(i) }));
+  const quit = () => { const e = endlessRef.current; if (e) e.onQuit(endlessAnswers(stRef.current)); };
   /** OX: 고르기만 (채점은 확인 때). 같은 쪽을 다시 누르면 고름 취소 */
   const pick = (v: boolean) => {
     const s = stRef.current;
@@ -295,7 +323,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     const s = stRef.current;
     if (!s.revealed) return;
     const idx = s.idx + 1;
-    if (idx >= runRef.current.items.length) { setSt({ ...s, finished: true }); finish(s); }
+    const e = endlessRef.current;
+    if (idx >= runRef.current.items.length && e) {
+      // 끝없이 풀기: 결과 화면 없이 다음 묶음으로
+      const list = e.onBundle(endlessAnswers(s));
+      setRun((r) => ({ ...r, items: list, startedAt: Date.now(), id: crypto.randomUUID() }));
+      setSt(fresh());
+      window.scrollTo(0, 0);
+    } else if (idx >= runRef.current.items.length) { setSt({ ...s, finished: true }); finish(s); }
     else setSt({ ...s, idx, revealed: false, selected: null, input: '', showHint: false });
   };
   const finish = async (s: St) => {
@@ -363,6 +398,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); setAskAt(null); return; }
         if (!wideRef.current) return;   // 아래 시트가 화면을 덮고 있는 동안
       }
+      if (e.key === 'Escape' && endlessRef.current && !e.isComposing) { e.preventDefault(); quit(); return; }
       if (e.key === 'Enter') {
         if (!enterUsable(e)) return;
         if (s.finished) { e.preventDefault(); againRef.current(); }
@@ -590,7 +626,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         {ok && run.session.kind !== 'partial' && <button type="button" class={'mark' + (guessed ? ' on' : '')} aria-pressed={guessed} onClick={(e) => { release(e); toggleGuess(); }}><IconDice />찍었어요</button>}
         <button type="button" class={'mark' + (pinnedNow ? ' on' : '')} aria-pressed={pinnedNow} disabled={!pinned} onClick={(e) => { release(e); void togglePin(q.itemId); }}><IconBook fill={pinnedNow} />{pinnedNow ? '목록에 담음' : '다시 풀 목록에 담기'}</button>
         <button type="button" class={'mark' + (asking ? ' on' : '')} aria-expanded={asking} onClick={(e) => { release(e); setAskAt(asking ? null : st.idx); }}><IconAsk />AI에게 물어보기</button>
-        {ok && guessed && <span class="mark-note">점수는 그대로예요. 복습에는 틀린 문제처럼 빨리 다시 나와요.</span>}
+        {ok && guessed && <span class="mark-note">{endless ? '점수는 그대로예요. 다음 바퀴에 틀린 문제처럼 앞쪽에 나와요.' : '점수는 그대로예요. 복습에는 틀린 문제처럼 빨리 다시 나와요.'}</span>}
+        {!ok && endless && <span class="mark-note">이 문제는 5~10문제 뒤에 한 번 더 나와요.</span>}
       </div>}
     </div>
   );
@@ -669,20 +706,32 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     </>;
   }
 
-  const pill = run.session && rank
+  const pill = run.session && rank && !endless
     ? (small: boolean) => <RankPill info={rank} items={run.items} answered={st.oks.length} kind={run.session!.kind} small={small} onOpen={() => setRankSheet(true)} />
     : null;
 
+  const verdict = st.revealed && !isEssay ? <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span> : null;
+  const etags = endless?.tags(st.idx);
+  const band = endless ? (
+      <section class="pband"><div class="pband-in">
+        <div class="pbar"><button class="back" onClick={quit}>← {endless.backLabel}</button><button type="button" class="quit-btn" onClick={quit}>그만두기</button></div>
+        {endless.head(st.idx, st.revealed, ok)}
+        <div class="qtags">{pad2(etags!.no)}번째 · {KIND[q.type]} · <Meta it={q} />{etags!.why ? ` · ${etags!.why}` : ''}</div>
+        <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
+        {verdict && <div class="qhead" style={{ marginTop: 8 }}>{verdict}</div>}
+      </div></section>
+  ) : null;
+
   return (
     <div class="play">
-      <section class="pband"><div class="pband-in">
+      {band ?? <section class="pband"><div class="pband-in">
         <div class="pbar">{back}<span class="m">{score}점 · {st.oks.length}/{total} 완료</span></div>
         <div class={'seg' + (total > 40 ? ' dense' : '')}>{run.items.map((_, i) => <span key={i} class={cellCls(i)} />)}</div>
         <div class="qhead">
           <span class="big">{pad2(st.idx + 1)}</span><span class="qmeta">/ {pad2(total)} · {KIND[q.type]}</span>
           {pill && !st.revealed && pill(false)}
           {st.revealed && isEssay && <span class="verdict es">{er?.kind === 'preview' ? '모범답안' : erScore != null ? `${erScore} / ${q.points ?? 0}점` : '채점 중'}</span>}
-          {st.revealed && !isEssay && <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span>}
+          {verdict}
         </div>
         {histLine && st.idx === 0 && !st.revealed && <div class="phist">{hist
           ? <><span class="tag">{hist.count + 1}번째 풀이</span><span>지난번 <b class="m">{hist.lastScore}/{hist.lastTotal}</b></span><span>최고 <b class="m">{hist.bestScore}/{hist.bestTotal}</b></span></>
@@ -691,9 +740,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           ? <><span><Meta it={q} /></span>{pill(true)}</>
           : <>{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></>}</div>
         <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
-      </div></section>
+      </div></section>}
       <div class="pwrap">
         <div class="pmain">
+          {endless?.banner}
           {resume && run.id === resume.runId && onRestart && !st.revealed && st.raws.length === resume.answers.length && <div class="banner ok resline">
             <span><b>{st.raws.length}번까지 푼 데서 이어서 열었어요.</b> {agoAt(resume.savedAt)} 풀던 기록이에요.</span>
             <span class="links"><button onClick={() => setAskRestart(true)}>처음부터 풀기</button></span>
@@ -701,7 +751,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
           <div class="pbody">{body}</div>
           <div class="pfoot">
-            <span class="kbd-note">{st.revealed ? 'Enter 다음'
+            <span class="kbd-note">{endless ? (st.revealed ? 'Enter 다음 · Esc 그만두기' : q.type === 'choice' ? '보기를 누르면 바로 채점돼요 · Esc 그만두기' : 'Enter 정답 확인 · Esc 그만두기') : st.revealed ? 'Enter 다음'
               : isEssay ? (run.session && essayStatus.value && !essayStatus.value.available && !er ? essayOffText(essayStatus.value) : 'Ctrl+Enter 채점 받기 · Enter 줄바꿈 · 서술형 점수는 순위 · 정답률에 안 들어가요')
               : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
               : q.type === 'ox' ? (st.selected == null ? 'O · X 고르기 · Enter 정답 확인 (안 고르고 확인하면 오답)' : 'Enter 정답 확인 · 다른 쪽을 눌러 바꾸기')
@@ -709,15 +759,17 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <ItemActionBar itemId={q.itemId} setPath={q.setPath} disabled={!run.session} commentsLocked={!st.revealed}
               flag={flagging ? { flag: flagOf(q.itemId), onSave: (t, n) => setFlag(q, t, n), onClear: () => clearFlag(q.itemId) } : undefined}
               primary={st.revealed
-                ? <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
+                ? endless ? <button class="primary-btn split" onClick={next}>다음 문제<span class="m">Enter →</span></button>
+                : <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
                 : isEssay ? <EssayPrimary act={essayAct} preview={!run.session} onSkip={skipEssay} />
                 : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
                 : q.type === 'ox' ? <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">Enter</span></button>
                 : <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">오답 처리</span></button>} />
           </div>
+          {endless && !wide && endless.footer}
         </div>
         <aside class={'paside' + (asking && wide ? ' asking' : '')}>
-          {asking && wide ? askChat : <div class="side-card">
+          {asking && wide ? askChat : endless ? endless.aside : <div class="side-card">
             <div class="rank-head">문항<span class="m">{total}</span></div>
             <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
             <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>

@@ -1,6 +1,6 @@
 // 지금 공부 중(접속 신호, 메모리에만) · 오늘 푼 사람 · 이번 주 열공 점수
 import { Hono } from 'hono';
-import { EXAMS, type Exam, type LivePresence, type LiveSummary, type LiveToday, type WeeklyRow } from '@quiz/core';
+import { ENDLESS_STREAK_MIN, EXAMS, type Exam, type LivePresence, type LiveSummary, type LiveToday, type WeeklyRow } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { all } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
@@ -28,7 +28,8 @@ function alive(app: AppContext, t = now()): Map<number, Presence> {
 
 /** 한국 시간 날짜 번호 (1970-01-01 = 0) */
 export const kstDay = (t: number) => Math.floor((t + KST) / DAY);
-const dayStart = (d: number) => d * DAY - KST;
+/** 한국 시간 날짜 번호의 0시 (밀리초) */
+export const dayStart = (d: number) => d * DAY - KST;
 /** 이번 주 월요일 0시(한국 시간)의 날짜 번호. 1970-01-01 은 목요일 */
 export const weekStartDay = (t: number) => { const d = kstDay(t); return d - (d + 3) % 7; };
 
@@ -64,9 +65,16 @@ export function liveSummary(app: AppContext, me: number, t = now()): LiveSummary
     'SELECT id, user_id, kind, subject, exam, finished_at FROM quiz_sessions WHERE counted = 1 AND finished_at >= ?', dayStart(today - 60));
   const answers = new Map<number, { n: number; c: number }>();
   for (const r of all<{ session_id: number; n: number; c: number }>(app.db,
-    `SELECT a.session_id, COUNT(*) AS n, SUM(a.correct) AS c FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+    `SELECT a.session_id, SUM(a.scored) AS n, SUM(a.correct * a.scored) AS c FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
      WHERE s.counted = 1 AND s.finished_at >= ? GROUP BY a.session_id`, dayStart(Math.min(wk, today))))
-    answers.set(r.session_id, { n: r.n, c: r.c ?? 0 });
+    answers.set(r.session_id, { n: r.n ?? 0, c: r.c ?? 0 });
+  // 끝없이 풀기는 그날 푼 답 수(점수로 안 센 반복 포함)가 ENDLESS_STREAK_MIN 이상이면 연속 공부 일수로 인정
+  const endlessN = new Map<number, number>();
+  for (const r of all<{ session_id: number; n: number }>(app.db,
+    `SELECT a.session_id, COUNT(*) AS n FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+     WHERE s.counted = 1 AND s.kind = 'endless' AND s.finished_at >= ? GROUP BY a.session_id`, dayStart(today - 60)))
+    endlessN.set(r.session_id, r.n);
+  const endlessDays = new Map<string, number>();
 
   const setDays = new Map<number, Set<number>>();
   const week = new Map<number, { items: number; correct: number }>();
@@ -74,7 +82,13 @@ export function liveSummary(app: AppContext, me: number, t = now()): LiveSummary
   for (const s of sessions) {
     if (!users.has(s.user_id)) continue;
     const d = kstDay(s.finished_at);
-    if (s.kind === 'set') { let x = setDays.get(s.user_id); if (!x) setDays.set(s.user_id, x = new Set()); x.add(d); }
+    const addDay = () => { let x = setDays.get(s.user_id); if (!x) setDays.set(s.user_id, x = new Set()); x.add(d); };
+    if (s.kind === 'set') addDay();
+    else if (s.kind === 'endless') {
+      const k = `${s.user_id}\0${d}`, n = (endlessDays.get(k) ?? 0) + (endlessN.get(s.id) ?? 0);
+      endlessDays.set(k, n);
+      if (n >= ENDLESS_STREAK_MIN) addDay();
+    }
     const a = answers.get(s.id);
     if (d >= wk && a) { const w = week.get(s.user_id) ?? { items: 0, correct: 0 }; w.items += a.n; w.correct += a.c; week.set(s.user_id, w); }
     if (d === today && s.user_id !== me) {

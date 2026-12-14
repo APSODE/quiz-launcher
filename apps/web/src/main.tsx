@@ -7,6 +7,7 @@ import './styles/legacy-practice.css';
 import './styles/app.css';
 import './styles/solve-helpers.css';
 import './styles/ask.css';
+import './styles/endless.css';
 import { api, setUnauthorizedHandler, flushPending, ApiError } from './api.ts';
 import { me, booted, loadManifest, loadPrefs, watchUpdates } from './state.ts';
 import { route, navigate, segments } from './lib/router.ts';
@@ -16,6 +17,7 @@ import { Page, Spinner } from './components/common.tsx';
 import { Login, Join, Reset } from './pages/Auth.tsx';
 import { Explore } from './pages/Explore.tsx';
 import { PlaySet, PlayReview } from './pages/Play.tsx';
+import { EndlessPage } from './pages/Endless.tsx';
 import { AnalysisPage } from './pages/Analysis.tsx';
 import { VocabPage, TermsPage } from './pages/Vocab.tsx';
 import { PracticePage } from './pages/Practice.tsx';
@@ -65,6 +67,7 @@ function Routes() {
   switch (segs[0]) {
     case 'q': { const p = query.get('path'); return p ? <PlaySet path={p} /> : <NotFound />; }
     case 'review': { const c = subjExam(query); const n = query.get('n'); return c ? <PlayReview {...c} n={n != null && /^\d+$/.test(n) ? Number(n) : null} /> : <NotFound />; }
+    case 'endless': { const c = subjExam(query); return c ? <EndlessPage {...c} query={query} /> : <NotFound />; }
     case 'analysis': { const c = subjExam(query); return c ? <AnalysisPage {...c} /> : <NotFound />; }
     case 'vocab': { const c = subjExam(query); return c ? <VocabPage {...c} /> : <NotFound />; }
     case 'terms': { const c = subjExam(query); return c ? <TermsPage {...c} /> : <NotFound />; }

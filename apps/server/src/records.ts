@@ -2,7 +2,7 @@
 import { Hono } from 'hono';
 import {
   gradeAnswer, publicItem, newCardState, reviewCard, EXAMS, REVIEW_COUNTS,
-  type Analysis, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
+  type Analysis, type EndlessItem, type EndlessItemState, type EndlessPool, type EndlessSummary, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -11,8 +11,9 @@ import { requireUser, type Env } from './auth.ts';
 import { withEtag } from './tokens.ts';
 import { finishProgress, progressRoutes } from './progress.ts';
 import { body, fail, int, now, str } from './util.ts';
+import { dayStart, kstDay } from './live.ts';
 
-const KINDS_S: SessionKind[] = ['set', 'review', 'partial'];
+const KINDS_S: SessionKind[] = ['set', 'review', 'partial', 'endless'];
 const examOf = (v: unknown): Exam => { if (!EXAMS.includes(v as Exam)) fail(400, 'exam 은 중간고사 또는 기말고사'); return v as Exam; };
 
 interface CardRow extends SrsCardState { user_id: number; item_id: string; subject: string }
@@ -35,8 +36,12 @@ const cardState = (r: CardRow): SrsCardState => ({
 
 function storedResult(app: AppContext, sessionId: number, duplicate: boolean): SessionResult {
   const s = get<{ id: number; score: number; total: number; counted: number }>(app.db, 'SELECT * FROM quiz_sessions WHERE id = ?', sessionId)!;
-  const rows = all<{ item_id: string; correct: number }>(app.db, 'SELECT item_id, correct FROM session_answers WHERE session_id = ? ORDER BY seq', sessionId);
-  return { sessionId, duplicate, counted: !!s.counted, score: s.score, total: s.total, results: rows.map((r) => ({ itemId: r.item_id, correct: !!r.correct })) };
+  const rows = all<{ item_id: string; correct: number; scored: number }>(app.db, 'SELECT item_id, correct, scored FROM session_answers WHERE session_id = ? ORDER BY seq', sessionId);
+  const sc = s.counted ? rows.filter((r) => r.scored) : [];
+  return {
+    sessionId, duplicate, counted: !!s.counted, scored: sc.length, scoredCorrect: sc.filter((r) => r.correct).length,
+    score: s.score, total: s.total, results: rows.map((r) => ({ itemId: r.item_id, correct: !!r.correct })),
+  };
 }
 
 /** 세션 저장 · 재채점 · 완료 판정 · SRS 반영 (설계 5 · 7장) */
@@ -44,6 +49,7 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
   const dup = get<{ id: number }>(app.db, 'SELECT id FROM quiz_sessions WHERE user_id = ? AND client_session_id = ?', userId, s.clientSessionId);
   if (dup) return storedResult(app, dup.id, true);
   const subject = s.subject.normalize('NFC');
+  const endless = s.kind === 'endless';
   // 재채점: 현재 콘텐츠에 없는 문항의 답은 버린다
   const graded: { itemId: string; raw: RawAnswer; correct: boolean; guessed: boolean; elapsedMs: number | null }[] = [];
   const seen = new Set<string>();
@@ -53,6 +59,10 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     const q = app.content.item(a.itemId);
     if (!q) continue;
     if (q.type === 'essay') continue;   // 서술형: AI 채점 기록(essay_jobs)에만 — 풀이 기록 · 첫 풀이 통계 · 리더보드 · 복습에 넣지 않는다
+    if (endless) {   // 끝없이 풀기: 고른 과목 · 시험의 문항만
+      const ref = app.content.data.items.get(a.itemId);
+      if (!ref || ref.subject.normalize('NFC') !== subject || ref.exam !== s.exam) continue;
+    }
     seen.add(a.itemId);
     const correct = gradeAnswer(q, a.raw ?? null);
     graded.push({ itemId: a.itemId, raw: a.raw ?? null, correct, guessed: correct && a.guess === true, elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
@@ -71,22 +81,35 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     const ids: string[] = JSON.parse(batch.item_ids);
     const answered = new Set([...seen].map((i) => app.resolve(i)));
     counted = !batch.completed_at && ids.length > 0 && ids.every((i) => answered.has(app.resolve(i)) || !app.content.item(app.resolve(i)));
+  } else if (endless) {
+    counted = graded.length > 0;
   }
   const t = now();
   const finishedAt = Math.min(Number(s.finishedAt) || t, t);
   const score = graded.filter((g) => g.correct).length;
+  // 점수로 셀 답: 끝없이 풀기는 그날(한국 시간) 이미 점수로 센 문항(어떤 풀이 종류든)을 뺀다 — 같은 문제 반복으로 점수 부풀리기 방지
+  const scored = new Set<number>(graded.map((_, i) => i));
+  if (endless && counted) {
+    const d = kstDay(finishedAt);
+    const today = new Set(all<{ item_id: string }>(app.db,
+      `SELECT a.item_id FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+       WHERE a.user_id = ? AND s.counted = 1 AND a.scored = 1 AND s.finished_at >= ? AND s.finished_at < ?`, userId, dayStart(d), dayStart(d + 1))
+      .map((r) => app.resolve(r.item_id)));
+    graded.forEach((g, i) => { const fid = app.resolve(g.itemId); if (today.has(fid)) scored.delete(i); else today.add(fid); });
+  }
   const sessionId = tx(app.db, () => {
     const id = run(app.db, `INSERT INTO quiz_sessions (user_id, client_session_id, kind, subject, exam, set_path, review_batch_id, content_version,
       started_at, finished_at, score, total, counted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       userId, s.clientSessionId, s.kind, subject, s.exam, s.setPath?.normalize('NFC') ?? null, s.reviewBatchId ?? null, app.content.data.contentVersion,
       Number(s.startedAt) || finishedAt, finishedAt, score, graded.length, counted, t).id;
-    graded.forEach((g, seq) => run(app.db, 'INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct, elapsed_ms, guessed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      id, userId, g.itemId, seq, JSON.stringify(g.raw), g.correct, g.elapsedMs, g.guessed));
+    graded.forEach((g, seq) => run(app.db, 'INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct, elapsed_ms, guessed, scored) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, userId, g.itemId, seq, JSON.stringify(g.raw), g.correct, g.elapsedMs, g.guessed, scored.has(seq)));
     // 첫 풀이 통계: 세션 종류 상관없이, 별칭 해소한 ID 로 사용자당 가장 이른 답
     for (const g of graded) run(app.db, UPSERT_FIRST_ATTEMPT, app.resolve(g.itemId), userId, g.correct, finishedAt);
     if (batch && counted) run(app.db, 'UPDATE review_batches SET completed_at = ? WHERE id = ?', t, batch.id);
     if (counted) {
-      for (const g of graded) {
+      for (const [i, g] of graded.entries()) {
+        if (!scored.has(i)) continue;   // 끝없이 풀기에서 그날 두 번째부터는 복습 일정도 그대로
         const fid = app.resolve(g.itemId);
         const ref = app.content.data.items.get(g.itemId);
         const cur = getCard(app, userId, fid);
@@ -137,6 +160,45 @@ function analysis(app: AppContext, userId: number, subject: string, exam: Exam):
   return { subject, exam, units: [...units.entries()].map(([unit, v]) => ({ unit, ...v })), categories: [...cats.values()], items: [...items.values()], sets: [...sets.values()], pinned };
 }
 
+/** 끝없이 풀기 범위: 과목 · 시험의 문항(서술형 · 단어집 제외)과 문항별 내 기록 */
+function endlessItems(app: AppContext, subject: string, exam: Exam): EndlessItem[] {
+  const out: EndlessItem[] = [];
+  for (const set of app.content.data.sets.values()) {
+    const sm = set.summary;
+    if (sm.subject !== subject || sm.exam !== exam || sm.kind === '단어집') continue;
+    for (const it of set.items) if (it.type !== 'essay') out.push({ ...app.withStats(publicItem(it)), setPath: sm.path, unit: sm.unit || '기타' });
+  }
+  return out;
+}
+function endlessState(app: AppContext, userId: number, subject: string, exam: Exam): Map<string, EndlessItemState> {
+  const rows = all<{ item_id: string; correct: number; guessed: number; finished_at: number }>(app.db,
+    `SELECT a.item_id, a.correct, a.guessed, s.finished_at FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+     WHERE s.user_id = ? AND s.subject = ? AND s.exam = ? ORDER BY s.finished_at, a.session_id, a.seq`, userId, subject, exam);
+  const m = new Map<string, EndlessItemState>();
+  for (const r of rows) {
+    const id = app.resolve(r.item_id);
+    const x = m.get(id) ?? { itemId: id, n: 0, lastOk: false, guessed: false, at: 0 };
+    x.n++; x.lastOk = !!r.correct; x.guessed = !!r.correct && !!r.guessed; x.at = r.finished_at;
+    m.set(id, x);
+  }
+  return m;
+}
+export function endlessPool(app: AppContext, userId: number, subject: string, exam: Exam): EndlessPool {
+  const items = endlessItems(app, subject, exam);
+  const st = endlessState(app, userId, subject, exam);
+  return { subject, exam, items, state: items.flatMap((it) => { const x = st.get(app.resolve(it.itemId)); return x ? [{ ...x, itemId: it.itemId }] : []; }) };
+}
+export function endlessSummary(app: AppContext, userId: number, subject: string, exam: Exam): EndlessSummary {
+  const items = endlessItems(app, subject, exam);
+  const st = endlessState(app, userId, subject, exam);
+  const sum: EndlessSummary = { total: items.length, todo: 0, wrong: 0, guessed: 0 };
+  for (const it of items) {
+    const x = st.get(app.resolve(it.itemId));
+    if (!x) sum.todo++; else if (!x.lastOk) sum.wrong++; else if (x.guessed) sum.guessed++;
+  }
+  return sum;
+}
+
 function dueCards(app: AppContext, userId: number, subject: string, exam: Exam): CardRow[] {
   return all<CardRow>(app.db, 'SELECT * FROM srs_cards WHERE user_id = ? AND subject = ? AND due <= ? ORDER BY due', userId, subject, now())
     .filter((c) => { const ref = app.content.data.items.get(c.item_id); return ref && ref.exam === exam; });
@@ -185,7 +247,7 @@ export function setStats(app: AppContext, userId: number, subject?: string): Set
 function leaderboardRows(app: AppContext) {
   const rows = all<{ user_id: number; item_id: string; correct: number }>(app.db,
     `SELECT a.user_id, a.item_id, a.correct FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
-     JOIN users u ON u.id = a.user_id WHERE s.counted = 1 AND u.status = 'active'`);
+     JOIN users u ON u.id = a.user_id WHERE s.counted = 1 AND a.scored = 1 AND u.status = 'active'`);
   const by = new Map<number, { solved: Set<string>; attempts: number; correct: number }>();
   for (const r of rows) {
     const x = by.get(r.user_id) ?? { solved: new Set<string>(), attempts: 0, correct: 0 };
@@ -246,7 +308,7 @@ export function recordRoutes(): Hono<Env> {
     const u = requireUser(c);
     const b = await body(c);
     const kind = b.kind as SessionKind;
-    if (!KINDS_S.includes(kind)) fail(400, 'kind 는 set · review · partial');
+    if (!KINDS_S.includes(kind)) fail(400, 'kind 는 set · review · partial · endless');
     if (!Array.isArray(b.answers)) fail(400, 'answers 는 배열이어야 합니다.');
     if (b.answers.length > 2000) fail(400, '답이 너무 많습니다.');
     const s: SessionSubmit = {
@@ -255,6 +317,16 @@ export function recordRoutes(): Hono<Env> {
       startedAt: Number(b.startedAt) || now(), finishedAt: Number(b.finishedAt) || now(), answers: b.answers as SessionSubmit['answers'],
     };
     return c.json(submitSession(c.get('app'), u.id, s));
+  });
+
+  // ── 끝없이 풀기 ──
+  r.get('/endless/pool', (c) => {
+    const u = requireUser(c);
+    return c.json(endlessPool(c.get('app'), u.id, str(c.req.query('subject'), 'subject').normalize('NFC'), examOf(c.req.query('exam'))));
+  });
+  r.get('/endless/summary', (c) => {
+    const u = requireUser(c);
+    return c.json(endlessSummary(c.get('app'), u.id, str(c.req.query('subject'), 'subject').normalize('NFC'), examOf(c.req.query('exam'))));
   });
 
   // ── 오답 분석 · 📌 ──

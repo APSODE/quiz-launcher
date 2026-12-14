@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
-export function Dialog({ label, onClose, children }: { label: string; onClose?: () => void; children: ComponentChildren }) {
+export function Dialog({ label, onClose, children, cls }: { label: string; onClose?: () => void; children: ComponentChildren; /** 창에 더할 클래스 */ cls?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose); close.current = onClose;
   useEffect(() => {
@@ -19,5 +19,5 @@ export function Dialog({ label, onClose, children }: { label: string; onClose?: 
     document.addEventListener('keydown', onKey, true);
     return () => { document.removeEventListener('keydown', onKey, true); before?.focus?.(); };
   }, []);
-  return <div class="dlg-wrap"><div class="dlg" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>{children}</div></div>;
+  return <div class="dlg-wrap"><div class={'dlg' + (cls ? ' ' + cls : '')} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>{children}</div></div>;
 }

@@ -8,7 +8,7 @@ import type {
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
   EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView, LiveSummary,
   ProgressState, ProgressSummary, SetProgress,
-  AskAdminView, AskItemView, AskJobView, AskKind, RawAnswer,
+  AskAdminView, AskItemView, AskJobView, AskKind, RawAnswer, EndlessPool, EndlessSummary,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -73,6 +73,9 @@ export const api = {
   setStats: (subject?: string) => req<SetStat[]>('GET', '/me/set-stats' + (subject ? q({ subject }) : '')),
   /** limit 없음 = 전부 */
   reviewBatch: (subject: string, exam: Exam, limit?: number) => req<ReviewBatch>('POST', '/review/batches', { subject, exam, limit }),
+  /** 끝없이 풀기: 과목 · 시험의 문항(서술형 제외)과 문항별 내 기록 · 과목 화면 칸 요약 */
+  endlessPool: (subject: string, exam: Exam) => req<EndlessPool>('GET', '/endless/pool' + q({ subject, exam })),
+  endlessSummary: (subject: string, exam: Exam) => req<EndlessSummary>('GET', '/endless/summary' + q({ subject, exam })),
   // 이어서 풀기 (lib/progress.ts 로만 쓴다)
   progressList: () => req<ProgressSummary[]>('GET', '/me/progress'),
   progress: (path: string) => req<ProgressState>('GET', '/me/progress/set' + q({ path })),
