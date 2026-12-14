@@ -34,11 +34,12 @@
         "note": "vault에 출제 제외·출제 경향 없음. 1장 자료 없음(02부터)."
       },
       "기말고사": {
-        "rev": 3,
-        "updatedAt": "2026-12-10",
+        "rev": 4,
+        "updatedAt": "2026-12-14",
         "units": ["8장", "9장", "10장", "11장", "12장", "13장", "15장", "16장", "17장", "18장"],
         "include": ["React 기말 수업자료 1~11 (7 TodoList만들기 제외)", "1 리액트 기초 · 2 모듈 시스템과 JSX · 3 컴포넌트 · 4 useState", "5 이벤트처리와 useRef · 6 유용한 Hook · 8 비동기처리", "9 Axios · 10 라우팅 · 11 React Query"],
-        "exclude": ["TodoList", "투두리스트"],
+        "exclude": ["TodoList", "투두리스트", "Chakra"],
+        "avoid": ["라이브러리·프레임워크의 개발사·창시자·배경 역사 등 단순 인물·기업 암기 — 예: React를 개발한 회사(페이스북/메타) — 핵심 동작 원리나 개념은 출제 가능", "브라우저별 JavaScript 엔진 명칭과 제조사 연결 등 도입부 배경 지식 암기 — 예: Chakra, SpiderMonkey 등 브라우저 JS 엔진 이름 — V8이나 이벤트 루프 등 핵심 동작 원리는 출제 가능"],
         "trend": "같은 교수(김성렬) 2026 중간 형식: 20문항·부분점수 없음 — 객관식 8(옳은 것 '두 개 고르시오'·'모두 고르시오') + 단답 12(속성·Hook 이름, 코드 빈칸, 실행 결과·계산값). 기말은 이 형식을 React에 적용: JSX 규칙(단일 루트·Fragment·{} 표현식·조건부 렌더링), props vs state, useState 불변 업데이트·배치·함수형 업데이트, useRef vs state, useEffect·useMemo·useCallback 의존성 배열, map의 key, Promise·async/await, Axios·HTTP 메서드·상태 코드, Routes/Route, React Query — 코드 빈칸(전개 연산자·map/filter)과 '렌더링/출력 결과' 문항을 섞는다.",
         "note": "2026-11-26 건보 지시: 기말 = React 파트 전부(중간 HTML·CSS·JS 01~07 제외). 원본 lecture/웹프로그래밍/기말/N장. 업로드 단원 이름 미정 → 단원 판정 안 함. 2026-11-27 족보 반영: 기말 기출 없음(선배 정리 노트·같은 교수 2026 중간으로 형식 추정). 7 TodoList만들기는 과제라 출제 제외."
       }
