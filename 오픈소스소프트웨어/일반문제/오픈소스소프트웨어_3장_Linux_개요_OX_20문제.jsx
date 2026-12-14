@@ -1,9 +1,8 @@
-// 업로드: 건보(apsode) · 2026-12-01
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 Linux 개요 OX 20문제","topic":"Linux 개요","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 Linux 개요 OX 19문제","topic":"Linux 개요","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx42ln06n5q7","category":"리눅스 역사","question":"리눅스는 핀란드 헬싱키대학교 학생이었던 리누스 베네딕트 토르발스가 개발하였다.","answer":true,"explanation":"리눅스는 헬싱키대학교 학생이던 리누스 토르발스가 386(486) AT 호환 기종용으로 개발하였다. [p.2]","source":"3장 [p.2]","difficulty":"기초"},
-  {"id":"umx42ln07kq5u","category":"리눅스 역사","question":"리눅스의 탄생일은 리눅스 개발 소식을 뉴스 그룹에 포스팅한 1991년 8월 26일이다.","answer":true,"explanation":"리눅스 탄생일은 개발 소식을 comp.os.minix 뉴스 그룹에 포스팅한 1991년 8월 26일이다. [p.2]","source":"3장 [p.2]","difficulty":"기초"},
   {"id":"umx42ln08ay2b","category":"리눅스 특징","question":"리눅스는 NTFS 파일 시스템을 지원하지 않는다.","answer":false,"explanation":"리눅스는 FAT, FAT32, NTFS, ISO9660, HPFS 등 다양한 파일 시스템을 지원한다. [p.5]","source":"3장 [p.5]","difficulty":"표준"},
   {"id":"umx42ln09ky0x","category":"GNU/리눅스","question":"GNU/리눅스는 GNU 프로젝트가 리눅스 커널에 응용 프로그램을 제공하면서 형성되었다.","answer":true,"explanation":"GNU 프로젝트가 문서 편집기, 컴파일러, 웹 서버 등 응용 프로그램을 리눅스 커널에 제공하면서 GNU/리눅스가 형성되었다. [p.3]","source":"3장 [p.3]","difficulty":"기초"},
   {"id":"umx42ln0a3anw","category":"배포판","question":"최초의 리눅스 배포판은 1993년에 출시된 Debian이다.","answer":false,"explanation":"최초의 리눅스 배포판은 1992년 5월 피터 맥도날드가 만든 배포판이며, Debian 계열은 1993년에 시작되었다. [p.4]","source":"3장 [p.4]","difficulty":"표준"},

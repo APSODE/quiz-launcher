@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 Linux 개요 모의고사 2회","topic":"OX 8 · 단답 8","scopeRev":3,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","unit":"3장","title":"3장 Linux 개요 모의고사 2회","topic":"OX 8 · 단답 7","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7e9wos815x","category":"리눅스 특징","question":"리눅스는 비상업용 응용 프로그램의 비중이 높아 기술 지원이 부족하다는 단점이 있다.","answer":true,"explanation":"리눅스는 비상업용 응용 프로그램 비중으로 인한 기술 지원 부족, 특정 하드웨어 지원 부족, 사용자 숙련도 요구 등의 단점이 있다. [p.6]","source":"3장 p.6","difficulty":"기초"},
@@ -10,7 +10,6 @@ const QUESTIONS = [
   {"id":"umx7e9wox4vka","category":"리눅스 명령어","question":"리눅스의 기초 명령어 time은 현재 시스템의 날짜와 시간을 출력하거나 설정하는 명령어이다.","answer":false,"explanation":"time은 프로그램의 실행 시간 및 자원 사용 요약을 출력하는 명령어이며, 날짜와 시간을 출력·설정하는 명령어는 date이다. [p.19]","difficulty":"표준","source":"3장 p.19"},
   {"id":"umx7e9woy92l7","category":"리눅스 구조","question":"리눅스의 쉘(Shell)은 명령 해석과 실행뿐만 아니라 프로그래밍 라이브러리도 지원한다.","answer":true,"explanation":"쉘은 사용자 인터페이스 계층으로서 입력된 명령을 해석·실행하고 프로그래밍 라이브러리를 지원한다. [p.8]","source":"3장 p.8","difficulty":"심화"},
   {"id":"umx7e9wozspiq","category":"리눅스 역사","question":"리누스 토르발스가 리눅스 개발 소식을 처음 포스팅할 당시 리눅스는 이식성이 매우 뛰어났다.","answer":false,"explanation":"리누스 토르발스의 첫 포스팅 당시 리눅스는 386 태스크 스위칭 사용 등으로 인해 이식성이 없었다. [p.2]","source":"3장 p.2","difficulty":"심화"},
-  {"id":"umx7e9wp08wj6","category":"리눅스 역사","question":"리눅스(Linux)가 처음 개발되어 세상에 알려진 연도는? (숫자만)","answers":["1991","1991년"],"displayAnswer":"1991","hint":"1990년대 초반, 4자리 숫자","explanation":"리눅스의 탄생일은 1991년 8월 26일로, 리누스 토르발스가 개발 소식을 뉴스 그룹에 포스팅한 날이다. [p.2]","source":"3장 p.2","difficulty":"기초"},
   {"id":"umx7e9wp1dqkc","category":"리눅스 배포판","question":"1992년 5월 피터 맥도날드가 만든 리눅스 최초의 배포판의 영문 약어는?","answers":["SLS","Softlanding Linux System","SoftlandingLinuxSystem"],"displayAnswer":"SLS","hint":"영문 대문자 3글자 (S로 시작)","explanation":"최초의 리눅스 배포판은 1992년 5월 피터 맥도날드가 만든 SLS(Softlanding Linux System)이다. [p.4]","source":"3장 p.4","difficulty":"표준"},
   {"id":"umx7e9wp2b7yu","category":"리눅스 구조","question":"리눅스의 핵심 계층으로 프로세스·메모리·파일·장치 관리와 모든 자원의 초기화 및 제어를 담당하는 구성 요소는?","answers":["커널","Kernel","리눅스 커널","리눅스커널","Linux Kernel"],"displayAnswer":"커널","hint":"초성: ㅋㄴ (영문 K로 시작)","explanation":"커널(Kernel)은 하드웨어 바로 위에 위치하여 프로세스·메모리·파일·장치 관리와 자원 제어를 담당하는 핵심 계층이다. [p.8]","source":"3장 p.8","difficulty":"기초"},
   {"id":"umx7e9wp3ir5y","category":"리눅스 명령어","question":"리눅스에서 시스템 정보를 출력하는 기초 명령어는? (영문 명령어만)","answers":["uname"],"displayAnswer":"uname","hint":"u로 시작하는 5글자 명령어","explanation":"uname은 운영체제 등 시스템 정보를 출력하는 리눅스 기초 명령어이다. [p.19]","source":"3장 p.19","difficulty":"기초"},

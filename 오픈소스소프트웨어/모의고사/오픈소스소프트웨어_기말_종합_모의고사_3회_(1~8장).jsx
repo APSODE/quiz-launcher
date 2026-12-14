@@ -1,5 +1,5 @@
-// 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","title":"기말 종합 모의고사 3회 (1~8장)","topic":"OX 8 · 단답 16","scopeRev":3,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","title":"기말 종합 모의고사 3회 (1~8장)","topic":"OX 8 · 단답 15","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx7eahvbs1gg","category":"지적재산권","question":"컴파일을 통해 생성된 실행코드는 영업비밀로 보호받을 수 있다.","answer":false,"explanation":"실행코드는 외부에 배포되므로 영업비밀 보호가 불가능하며, 저작권 보호만 가능하다. [p.12]","source":"1장 p.12","difficulty":"표준"},
@@ -10,7 +10,6 @@ const QUESTIONS = [
   {"id":"umx7eahvgaevh","category":"vi 편집기","question":"`vi` 실행 모드에서 `:r 파일명`을 입력하면 해당 파일의 내용을 현재 커서 위치에 삽입한다.","answer":true,"explanation":"`vi` 실행 모드의 `:r 파일명` 명령은 지정한 파일의 내용을 읽어 현재 위치에 삽입하는 파일 명령이다. [p.33]","source":"6장 p.33","difficulty":"표준"},
   {"id":"umx7eahvhv3vy","category":"조건문","question":"문자열 비교 조건 연산자 `-z`는 문자열이 비어 있지 않을 때(not null) 참이 된다.","answer":false,"explanation":"`-z`는 문자열이 빈 문자열(null)일 때 참이 되며, 비어 있지 않을 때(not null) 참이 되는 연산자는 `-n`이다. [p.10]","source":"7장 p.10","difficulty":"표준"},
   {"id":"umx7eahvi8bdn","category":"컴파일과 빌드","question":"일반적인 `makefile`에서 `TARGET` 매크로는 컴파일러를 지정할 때 사용한다.","answer":false,"explanation":"`TARGET` 매크로는 빌드 대상 이름을 지정하며, 컴파일러를 지정하는 매크로는 `CC`이다. [p.21]","source":"8장 p.21","difficulty":"표준"},
-  {"id":"umx7eahvj3f9t","category":"OSS 라이선스","question":"OSI에서 공식적으로 인증한 공개 SW 라이선스는 약 몇 개 정도인가? (숫자만)","answers":["80","80개","80여 개","80여개"],"displayAnswer":"80","hint":"OSI가 공식 인증한 공개 SW 라이선스 수(대략), 두 자리 수","explanation":"OSI(Open Source Initiative)는 약 80여 개의 공개 SW 라이선스를 공식 인증하고 있다. [p.6]","source":"1장 p.6","difficulty":"표준"},
   {"id":"umx7eahvkrjpv","category":"OSS 라이선스","question":"MPL(Mozilla Public License) 적용 코드를 활용하여 총 10개의 소스 파일(신규 파일에 작성한 자체 개발 코드 6개, MPL 원본 복사 파일 3개, 자체 개발 코드에 MPL 코드 일부를 삽입한 파일 1개)로 구성된 프로그램을 외부에 배포할 때, MPL 규정에 따라 소스코드를 공개해야 하는 파일은 총 몇 개인가? (숫자만)","answers":["4","4개"],"displayAnswer":"4","explanation":"MPL은 파일 단위로 공개 의무를 적용하므로 새로운 파일에 작성한 자체 개발 파일(6개)은 비공개가 가능하지만, MPL 원본 파일(3개)과 MPL 코드 일부가 삽입된 수정 파일(1개)은 모두 공개해야 하므로 총 4개이다. [p.9]","difficulty":"심화","source":"1장 p.9"},
   {"id":"umx7eahvlsy1m","category":"가상화 개념","question":"VirtualBox가 설치되는 물리적인 하드웨어를 뜻하는 영문 용어는?","answers":["Host Computer","HostComputer"],"displayAnswer":"Host Computer","hint":"H로 시작하는 2단어 영문 용어","explanation":"호스트 컴퓨터(Host Computer)는 VirtualBox가 설치되는 물리적인 하드웨어를 의미한다. [p.5]","source":"2장 p.5","difficulty":"기초"},
   {"id":"umx7eahvmcwoh","category":"가상화 개념","question":"VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제를 뜻하는 영문 약어는?","answers":["Host OS","HostOS"],"displayAnswer":"Host OS","hint":"H로 시작하는 영문 표현","explanation":"호스트 운영체제(Host OS)는 VirtualBox가 설치된 컴퓨터에서 사용 중인 운영체제이다. [p.5]","source":"2장 p.5","difficulty":"기초"},
