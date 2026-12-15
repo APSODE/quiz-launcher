@@ -1,8 +1,7 @@
-// 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"오픈소스소프트웨어","exam":"기말고사","title":"기말 종합 모의고사 4회 (1~8장)","topic":"OX 8 · 단답 16","scopeRev":3,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"오픈소스소프트웨어","exam":"기말고사","title":"기말 종합 모의고사 4회 (1~8장)","topic":"OX 7 · 단답 16","scopeRev":9,"uploader":"apsode"};
 
 const QUESTIONS = [
-  {"id":"umx7eain336fe","category":"OSS 라이선스","question":"VirtualBox의 Extension Pack은 기본 패키지와 동일한 GPL v3 라이선스가 적용된다.","answer":false,"explanation":"VirtualBox 기본 패키지는 GPL v3이지만, Extension Pack은 개인 및 교육용 라이선스인 PUEL이 적용된다. [p.28]","source":"1장 p.28","difficulty":"표준"},
   {"id":"umx7eain4rvvj","category":"파일 접근 권한","question":"리눅스에서 umask 값을 077로 설정한 뒤 touch 명령으로 새 일반 파일을 생성하면 파일의 접근 권한은 -rw-------이 된다.","answer":true,"explanation":"일반 파일의 기본 권한(rw-rw-rw-)에서 umask 077을 적용하면 그룹과 기타 사용자의 모든 권한이 제외되어 소유자만 읽기·쓰기 권한을 가지는 -rw-------이 된다. [p.23]","difficulty":"표준","source":"4장 p.23"},
   {"id":"umx7eain5y3vj","category":"터미널과 명령어","question":"리눅스 명령어의 옵션은 하이픈 하나(-)로만 시작할 수 있다.","answer":false,"explanation":"리눅스 명령어의 옵션은 - 또는 --로 시작하며 영문 대소문자로 구성된다. [p.16]","source":"3장 p.16","difficulty":"표준"},
   {"id":"umx7eain61x6y","category":"파일 검색","question":"`find` 명령의 `-exec` 옵션을 사용할 때는 실행할 명령 뒤에 `{} \\;`를 생략해도 정상 동작한다.","answer":false,"explanation":"`find`의 `-exec`와 `-ok` 옵션은 검색된 파일에 명령을 적용하기 위해 뒤에 `{} \\;`를 반드시 붙여야 한다. [p.18]","source":"4장 p.18","difficulty":"심화"},

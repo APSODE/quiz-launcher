@@ -1,5 +1,5 @@
-// 교체 업로드: 이건보(apsode) · 2026-12-03
-const META = {"group":"운영체제","exam":"기말고사","unit":"10장","title":"10장 입출력 및 저장장치 모의고사 2회","topic":"OX 8 · 단답 8","scopeRev":2,"uploader":"apsode"};
+// 교체 업로드: 이건보(apsode) · 2026-12-14
+const META = {"group":"운영체제","exam":"기말고사","unit":"10장","title":"10장 입출력 및 저장장치 모의고사 2회","topic":"OX 8 · 단답 8","scopeRev":4,"uploader":"apsode"};
 
 const QUESTIONS = [
   {"id":"umx767vh9uccm","category":"입출력 구조","question":"입출력 장치의 속도별 분류에서 키보드·마우스·프린터는 저속 장치에 속하고, 그래픽카드와 저장장치(SSD, HDD)는 무엇에 속하는가?","answers":["고속 장치","고속장치","고속 입출력 장치","고속입출력장치"],"displayAnswer":"고속 장치","explanation":"입출력 장치 중 키보드·마우스·프린터·스캐너는 저속 장치에 속하고, 그래픽카드와 저장장치(SSD, HDD)는 고속 장치에 속한다. [p.10]","difficulty":"기초","source":"10장 p.10"},
@@ -15,7 +15,7 @@ const QUESTIONS = [
   {"id":"umx41du5ow4lp","category":"DMA","question":"CPU의 개입 없이 입출력 장치와 메모리 간 데이터를 직접 교환하는 기술은?","answers":["DMA","직접 메모리 접근","직접메모리접근","Direct Memory Access"],"displayAnswer":"DMA","explanation":"직접 메모리 접근(DMA)은 CPU 개입 없이 입출력 장치와 메모리 간 데이터를 직접 교환해 CPU 부하를 줄이는 기술이다. [p.16]","source":"10장 p.16","difficulty":"기초"},
   {"id":"umx41du5p66h1","category":"저장장치","question":"HDD에서 플래터 표면에 원형으로 나누어진 데이터 기록 영역을 무엇이라 하는가?","answers":["트랙","Track"],"displayAnswer":"트랙","explanation":"트랙은 플래터 표면에 동심원 형태로 나누어진 데이터 기록 영역이다. [p.40]","source":"10장 p.40","difficulty":"표준"},
   {"id":"umx41du5qv3p7","category":"저장장치","question":"HDD에서 여러 섹터를 묶은 논리적 저장 단위를 무엇이라 하는가?","answers":["클러스터","Cluster"],"displayAnswer":"클러스터","explanation":"클러스터는 여러 개의 섹터를 하나로 묶어 관리하는 논리적 저장 단위이다. [p.40]","source":"10장 p.40","difficulty":"표준"},
-  {"id":"umx41du5rxd9q","category":"입출력 구조","question":"컴퓨터 내부에서 데이터를 전달하는 경로로, 데이터·주소·제어 버스로 구성된 것은?","answers":["버스 시스템","버스시스템","Bus System"],"displayAnswer":"버스 시스템","explanation":"버스 시스템은 데이터 버스, 주소 버스, 제어 버스로 구성되어 컴퓨터 내부의 데이터 전달 경로 역할을 한다. [p.9]","source":"10장 p.9","difficulty":"기초"},
+  {"id":"umx41du5rxd9q","category":"입출력 구조","question":"컴퓨터 내부에서 데이터를 전달하는 경로로, 데이터·주소·제어 버스로 구성된 것은?","answers":["버스 시스템","버스시스템","Bus System","버스","Bus","시스템 버스","시스템버스","System Bus"],"displayAnswer":"버스 시스템","explanation":"버스 시스템은 데이터 버스, 주소 버스, 제어 버스로 구성되어 컴퓨터 내부의 데이터 전달 경로 역할을 한다. [p.9]","source":"10장 p.9","difficulty":"기초"},
   {"id":"umx41du5svn5h","category":"저장장치","question":"SATA나 SAS 등의 인터페이스를 통해 HDD 내부 데이터를 컴퓨터와 주고받는 부품은?","answers":["컨트롤러 보드","컨트롤러보드","Controller Board"],"displayAnswer":"컨트롤러 보드","explanation":"컨트롤러 보드는 SATA·SAS 같은 인터페이스를 통해 HDD 내부와 컴퓨터 본체 간 데이터를 주고받는 부품이다. [p.39]","source":"10장 p.39","difficulty":"표준"},
   {"id":"umx41du5tn1zl","category":"저장장치","question":"인터넷을 통해 원격 서버에 데이터를 저장하는 방식은? (예: Google Drive, AWS S3)","answers":["클라우드 스토리지","클라우드스토리지","Cloud Storage"],"displayAnswer":"클라우드 스토리지","explanation":"클라우드 스토리지는 인터넷을 통해 원격 서버에 데이터를 저장하고 접근하는 방식이다. [p.35]","source":"10장 p.35","difficulty":"기초"},
 ];
