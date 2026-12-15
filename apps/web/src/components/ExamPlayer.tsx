@@ -9,12 +9,13 @@ import { KIND, KeyHint, Meta, pad2, Player, RestartDialog, type PlayItem, type S
 import { Page } from './common.tsx';
 import { Dialog } from './Dialog.tsx';
 import { RichText } from './RichText.tsx';
+import { NumericInputs, NumericTables, numRaw, numVals } from './Numeric.tsx';
 
 /** C-1: 풀이 방식 · 제한 시간 고르기 */
 export function ExamStart({ set, back, onStart }: { set: SetDetail; back: { href: string; label: string }; onStart: (mode: 'normal' | { limitMin: number }) => void }) {
   const [exam, setExam] = useState(true);
   const [min, setMin] = useState<number>(EXAM_LIMIT_DEFAULT);
-  const types = (['ox', 'choice', 'short', 'essay'] as const).filter((t) => set.typeCounts[t] > 0);
+  const types = (['ox', 'choice', 'short', 'numeric', 'essay'] as const).filter((t) => set.typeCounts[t] > 0);
   return (
     <Page narrow back={back} title={set.title} lead={<>{types.map((t) => <span key={t}>{KIND[t]} <span class="m">{set.typeCounts[t]}</span> · </span>)}<span class="m">{set.items.length}</span>문제</>}>
       <div class="modes" role="group" aria-label="풀이 방식">
@@ -171,6 +172,7 @@ export function ExamPlayer({ title, items, session, backLabel, onBack, history, 
         </div>
         <div class="qtags"><Meta it={q} /></div>
         <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
+        <NumericTables q={q} />
       </div></section>
       <div class="pwrap">
         <div class="pmain">
@@ -183,6 +185,11 @@ export function ExamPlayer({ title, items, session, backLabel, onBack, history, 
               <button key={String(x)} class={'ox-btn' + (v === x ? ' picked' : '')} aria-pressed={v === x} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); toggle(x); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); forward(); } }}>
                 <span class="big-ox">{x ? 'O' : 'X'}</span><span class="sub">{v === x ? '고름 — 바꿀 수 있어요' : <KeyHint act={x ? 'o' : 'x'} />}</span></button>))}</div></div>
+            : q.type === 'numeric' ? <div class="panel pgrow short-panel num-panel">
+              <div class="answer-head"><span class="answer-label">답<span class="m">{q.fields?.length ?? 0}칸</span></span><span class="answer-guide">숫자로 · 오차 ±0.01까지 맞음 · 모든 칸이 맞아야 정답</span></div>
+              <NumericInputs key={q.itemId} q={q} vals={numVals(q, v)} onDone={forward}
+                onChange={(k, x) => { const vals = numVals(q, state.current.ans[q.itemId]); vals[k] = x; set(numRaw(vals)); }} />
+            </div>
             : q.type === 'choice' ? <div class="rows choices pgrow">{(q.choices || []).map((c, k) => (
               <button key={k} class={'choice' + (v === k ? ' picked' : '')} aria-pressed={v === k} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); toggle(k); }}>
                 <span class="num">{k + 1}</span><span class="tx">{c}</span><span class="tg">{v === k ? '고름' : k < 6 ? <KeyHint act={('c' + (k + 1)) as KeyAct} /> : null}</span></button>))}</div>
@@ -196,7 +203,7 @@ export function ExamPlayer({ title, items, session, backLabel, onBack, history, 
             </div>}
           </div>
           <div class="pfoot">
-            <span class="kbd-note">답은 제출하기 전까지 언제든 바꿀 수 있어요{q.type === 'essay' ? '' : last ? ' · Enter 제출' : ' · Enter 다음'}</span>
+            <span class="kbd-note">답은 제출하기 전까지 언제든 바꿀 수 있어요{q.type === 'essay' ? '' : q.type === 'numeric' ? ` · Enter 다음 칸 · 마지막 칸에서 Enter ${last ? '제출' : '다음 문제'}` : last ? ' · Enter 제출' : ' · Enter 다음'}</span>
             <div class="extras"><div class="action-bar">
               <button class="primary-btn split" onClick={forward}>{last ? '답안 제출하기' : '다음 문제'}<span class="m">{last ? '→' : `${pad2(i + 2)} →`}</span></button>
               <button class="side-btn" disabled={i === 0} onClick={() => go(i - 1)}>← 이전</button>

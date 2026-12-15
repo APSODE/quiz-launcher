@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { validateCatalog, formatCatalog } from '../src/index.ts';
 
 const base = { subject: '컴퓨터네트워크', grade: 2, semester: 2 };
@@ -72,5 +73,21 @@ describe('formatCatalog', () => {
     expect(t).toContain('        "units": ["7장"],');
     expect(t.endsWith('\n]\n')).toBe(true);
     expect(validateCatalog(JSON.parse(t)).catalog).toEqual(entries);
+  });
+});
+
+describe('저장소 과목목록.json', () => {
+  const raw = readFileSync(new URL('../../../과목목록.json', import.meta.url), 'utf8');
+  const r = validateCatalog(JSON.parse(raw));
+  it('오류 없이 통과하고 formatCatalog 로 그대로 돌아온다', () => {
+    expect(r.errors).toEqual([]);
+    expect(formatCatalog(r.catalog)).toBe(raw);
+  });
+  it('확률및통계: 2학년 2학기 · 기말고사만 · 범위 7 · 8 · 10장(9장 제외) (2026-12-15 결정)', () => {
+    const e = r.catalog.find((c) => c.subject === '확률및통계');
+    expect(e).toMatchObject({ grade: 2, semester: 2, exams: ['기말고사'] });
+    expect(Object.keys(e!.scope!)).toEqual(['기말고사']);
+    expect(e!.scope!.기말고사).toMatchObject({ rev: 1, updatedAt: '2026-12-15', units: ['7장', '8장', '10장'], excludedUnits: ['9장'], include: [], exclude: [] });
+    expect(e!.scope!.기말고사!.note).toMatch(/계산형만/);
   });
 });

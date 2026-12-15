@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Exam, Item, ItemFlag, RankInfo, RawAnswer, ReportType, SessionKind, SessionResult, SetStat } from '@quiz/core';
 import { invalidateSetStats } from '../lib/setStats.ts';
 import { FLAG_LIMITS, DIFFICULTY_MIN_SOLVERS } from '@quiz/core';
-import { gradeAnswer, itemPrint, type ProgressAnswer } from '@quiz/core';
+import { gradeAnswer, gradeNumeric, itemPrint, numericText, type ProgressAnswer } from '@quiz/core';
+import { NumericInputs, NumericResult, NumericTables, numRaw, numVals } from './Numeric.tsx';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { pct } from '../lib/util.ts';
 import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
@@ -75,8 +76,8 @@ interface Props {
 }
 
 interface Run { items: PlayItem[]; session: SessionCtx | null; label: string; startedAt: number; id: string; hist?: SetStat | null; /** 시험 모드로 푼 답안 */ exam?: boolean }
-interface St { idx: number; raws: RawAnswer[]; oks: boolean[]; revealed: boolean; selected: RawAnswer; input: string; showHint: boolean; finished: boolean; /** '찍었어요' 표시한 자리(items 순서) */ guessed: number[] }
-const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected: null, input: '', showHint: false, finished: false, guessed: [] });
+interface St { idx: number; raws: RawAnswer[]; oks: boolean[]; revealed: boolean; selected: RawAnswer; input: string; /** 계산형: 칸별 입력(칸 순서) */ nums: (string | null)[]; showHint: boolean; finished: boolean; /** '찍었어요' 표시한 자리(items 순서) */ guessed: number[] }
+const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected: null, input: '', nums: [], showHint: false, finished: false, guessed: [] });
 type Resume = NonNullable<Props['resume']>;
 /** 이어서 풀기: 마지막으로 확인한 다음 문항부터. 다 확인해 두고 나갔으면 마지막 문항의 해설부터 */
 function resumed(items: PlayItem[], r: Resume): St {
@@ -101,9 +102,11 @@ export function Meta({ it }: { it: Item }) {
 export function answerText(q: Item): string {
   if (q.type === 'ox') return q.answer ? 'O' : 'X';
   if (q.type === 'choice') return q.answerIndex != null && q.answerIndex >= 0 && q.choices ? `${q.answerIndex + 1}. ${q.choices[q.answerIndex]}` : '(정답 오류)';
+  if (q.type === 'numeric') return numericText(q);
   return (q.answers && q.answers[0]) || '';
 }
-function rawText(q: Item, raw: RawAnswer): string {
+export function rawText(q: Item, raw: RawAnswer): string {
+  if (q.type === 'numeric') return raw == null ? '(미입력)' : numericText(q, raw);
   if (raw === null || raw === undefined || raw === '') return '(미입력)';
   if (q.type === 'ox') return raw ? 'O' : 'X';
   if (q.type === 'choice' && typeof raw === 'number' && q.choices) return `${raw + 1}. ${q.choices[raw] ?? ''}`;
@@ -304,6 +307,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     if (cur.type === 'ox') answer(s.selected);
     else if (cur.type === 'choice') answer(null);
     else if (cur.type === 'short') answer(s.input.trim() ? s.input : null);
+    else if (cur.type === 'numeric') answer(numRaw(numVals(cur, s.nums)));
   };
   /** 서술형: 결과를 보여 줄 준비(채점 끝 · 모르겠음 · 기다리지 않고 넘어감 · 미리보기) */
   const essayReveal = (er: EssayRun, ans: string) => {
@@ -318,7 +322,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     setEssays((m) => ({ ...m, [s.idx]: { kind: 'skipped' } }));
     const raws = [...s.raws, null], oks = [...s.oks, false], idx = s.idx + 1;
     if (idx >= runRef.current.items.length) { const ns = { ...s, raws, oks, revealed: true, finished: true }; setSt(ns); finish(ns); }
-    else setSt({ ...s, raws, oks, idx, revealed: false, selected: null, input: '', showHint: false });
+    else setSt({ ...s, raws, oks, idx, revealed: false, selected: null, input: '', nums: [], showHint: false });
   };
   const next = () => {
     const s = stRef.current;
@@ -333,7 +337,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       setSt(fresh());
       window.scrollTo(0, 0);
     } else if (idx >= runRef.current.items.length) { setSt({ ...s, finished: true }); finish(s); }
-    else setSt({ ...s, idx, revealed: false, selected: null, input: '', showHint: false });
+    else setSt({ ...s, idx, revealed: false, selected: null, input: '', nums: [], showHint: false });
   };
   const finish = async (s: St) => {
     const r = runRef.current;
@@ -407,7 +411,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         if (!enterUsable(e)) return;
         if (s.finished) { e.preventDefault(); againRef.current(); }
         else if (s.revealed) { e.preventDefault(); next(); }
-        else if (cur && (cur.type === 'short' || cur.type === 'ox')) { e.preventDefault(); confirm(); }
+        else if (cur && (cur.type === 'short' || cur.type === 'ox' || cur.type === 'numeric')) { e.preventDefault(); confirm(); }
         return;
       }
       if (!keyEventUsable(e) || s.finished || s.revealed || !cur) return;
@@ -475,10 +479,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       <div class="det">
         <span class="meta"><Meta it={it} />{st.guessed.includes(i) && st.oks[i] ? ' · 찍었어요' : ''}</span>
         {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
-        <div class="ans-row">
+        {it.type === 'numeric' ? <><NumericTables q={it} light /><div class="num-res"><NumericResult q={it} raw={st.raws[i]} /></div></> : <div class="ans-row">
           <span class="ans ok"><span class="k">정답</span><b>{answerText(it)}</b></span>
           {!st.oks[i] && <span class="ans ng"><span class="k">내 답</span><b>{rawText(it, st.raws[i]) || '(안 씀)'}</b></span>}
-        </div>
+        </div>}
         {it.explanation && <span class="ex"><RichText text={it.explanation} /></span>}
         {it.source && <span class="source-line">출처 {it.source}</span>}
         {flagCtl(it)}
@@ -691,6 +695,19 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       {!st.revealed && <div class="panel">{hintBox}</div>}
       {st.revealed && explain}
     </>;
+  } else if (q.type === 'numeric') {
+    const n = q.fields?.length ?? 0;
+    body = !st.revealed ? <>
+      <div class="panel pgrow short-panel num-panel">
+        <div class="answer-head"><span class="answer-label">답<span class="m">{n}칸</span></span><span class="answer-guide">숫자로 · 오차 ±0.01까지 맞음 · 모든 칸이 맞아야 정답</span></div>
+        <NumericInputs key={run.id + ':' + st.idx} q={q} vals={numVals(q, st.nums)} onDone={confirm}
+          onChange={(k, v) => { const s = stRef.current, nums = numVals(q, s.nums); nums[k] = v; setSt({ ...s, nums }); }} />
+        {hintBox}
+      </div>
+    </> : <>
+      <div class="panel num-panel"><NumericResult q={q} raw={st.raws[st.idx]} /></div>
+      {explain}
+    </>;
   } else if (!st.revealed) {
     body = <>
       <div class="panel pgrow short-panel">
@@ -715,7 +732,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     ? (small: boolean) => <RankPill info={rank} items={run.items} answered={st.oks.length} kind={run.session!.kind} small={small} onOpen={() => setRankSheet(true)} />
     : null;
 
-  const verdict = st.revealed && !isEssay ? <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span> : null;
+  const numOk = q.type === 'numeric' && st.revealed ? gradeNumeric(q, st.raws[st.idx] ?? null).fields : null;
+  const verdict = st.revealed && !isEssay ? <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : numOk ? `✕ 틀림 · ${numOk.length}칸 중 ${numOk.filter(Boolean).length}칸` : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span> : null;
   const etags = endless?.tags(st.idx);
   const band = endless ? (
       <section class="pband"><div class="pband-in">
@@ -723,6 +741,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         {endless.head(st.idx, st.revealed, ok)}
         <div class="qtags">{pad2(etags!.no)}번째 · {KIND[q.type]} · <Meta it={q} />{etags!.why ? ` · ${etags!.why}` : ''}</div>
         <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
+        <NumericTables q={q} />
         {verdict && <div class="qhead" style={{ marginTop: 8 }}>{verdict}</div>}
       </div></section>
   ) : null;
@@ -745,6 +764,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           ? <><span><Meta it={q} /></span>{pill(true)}</>
           : <>{st.idx === 0 && !st.revealed ? <span style={{ fontFamily: 'var(--sans)' }}>{titleLine} · </span> : null}<Meta it={q} /></>}</div>
         <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
+        <NumericTables q={q} />
       </div></section>}
       <div class="pwrap">
         <div class="pmain">
@@ -756,9 +776,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {beforeStart && st.idx === 0 && !st.revealed && run.items === items && beforeStart}
           <div class="pbody">{body}</div>
           <div class="pfoot">
-            <span class="kbd-note">{endless ? (st.revealed ? 'Enter 다음 · Esc 그만두기' : q.type === 'choice' ? '보기를 누르면 바로 채점돼요 · Esc 그만두기' : 'Enter 정답 확인 · Esc 그만두기') : st.revealed ? 'Enter 다음'
+            <span class="kbd-note">{endless ? (st.revealed ? 'Enter 다음 · Esc 그만두기' : q.type === 'choice' ? '보기를 누르면 바로 채점돼요 · Esc 그만두기' : q.type === 'numeric' ? 'Enter 다음 칸 · 마지막 칸에서 Enter 제출 · Esc 그만두기' : 'Enter 정답 확인 · Esc 그만두기') : st.revealed ? 'Enter 다음'
               : isEssay ? (run.session && essayStatus.value && !essayStatus.value.available && !er ? essayOffText(essayStatus.value) : 'Ctrl+Enter 채점 받기 · Enter 줄바꿈 · 서술형 점수는 순위 · 정답률에 안 들어가요')
               : q.type === 'short' ? 'Enter 제출 · Shift+Enter 줄바꿈 (비워 두고 제출하면 오답)'
+              : q.type === 'numeric' ? 'Enter 다음 칸 · 마지막 칸에서 Enter 제출 · 빈 칸은 틀림'
               : q.type === 'ox' ? (st.selected == null ? 'O · X 고르기 · Enter 정답 확인 (안 고르고 확인하면 오답)' : 'Enter 정답 확인 · 다른 쪽을 눌러 바꾸기')
               : '보기를 누르면 바로 채점돼요 · 모르면 정답 확인(오답 처리)'}</span>
             <ItemActionBar itemId={q.itemId} setPath={q.setPath} disabled={!run.session} commentsLocked={!st.revealed}
@@ -767,7 +788,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
                 ? endless ? <button class="primary-btn split" onClick={next}>다음 문제<span class="m">Enter →</span></button>
                 : <button class="primary-btn split" onClick={next}>{last ? '결과 보기' : '다음 문제'}<span class="m">{last ? 'Enter →' : `${pad2(st.idx + 2)} →`}</span></button>
                 : isEssay ? <EssayPrimary act={essayAct} preview={!run.session} onSkip={skipEssay} />
-                : q.type === 'short' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
+                : q.type === 'short' || q.type === 'numeric' ? <button class="primary-btn" onClick={confirm}>제출 <span class="m">Enter</span></button>
                 : q.type === 'ox' ? <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">Enter</span></button>
                 : <button class="primary-btn" onClick={confirm}>정답 확인 <span class="m">오답 처리</span></button>} />
           </div>
@@ -777,7 +798,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {asking && wide ? askChat : endless ? endless.aside : <div class="side-card">
             <div class="rank-head">문항<span class="m">{total}</span></div>
             <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
-            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
+            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />{run.items.some((it) => it.type === 'numeric') && <>계산형은 모든 칸이 맞아야 초록이에요<br /></>}단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
             {hasEssays && run.session && <div class="rank-sec">
               <div class="rank-head">AI 채점</div>
               <div class="essay-st">{essayStatus.value == null ? <><span class="dot gray" />확인 중</> : essayStatus.value.available ? <><span class="dot green" />채점기 켜짐</> : <><span class={'dot ' + (essayStatus.value.enabled ? 'red' : 'gray')} />{essayOffText(essayStatus.value, true)}</>}</div>

@@ -1,0 +1,81 @@
+/* 계산형 문항 (시안 stats-numeric-2026-12-15 A안: 칸 세로 나열) */
+/* 문제 아래 '분포표 값' 줄 (띠 위) */
+.given { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--band-sub); }
+.given .k { font-weight: 700; margin-right: 2px; }
+.given .v { font-family: var(--mono); color: var(--band-ink); border: 1px solid var(--band-line); border-radius: 8px; padding: 2px 9px; white-space: nowrap; }
+.given .v i { font-style: normal; color: var(--band-sub); }
+/* 결과 화면 · 끝없이 풀기 요약(밝은 바탕) */
+.given.light { margin-top: 2px; color: var(--sub); }
+.given.light .v { color: var(--ink); border-color: var(--off-line); }
+.given.light .v i { color: var(--sub); }
+
+.num-panel .answer-label .m { font-family: var(--mono); color: var(--faint); font-weight: 500; margin-left: 6px; font-size: 13px; }
+.nf-list { display: flex; flex-direction: column; gap: 10px; }
+.nf { display: grid; grid-template-columns: minmax(84px, 120px) minmax(0, 1fr); align-items: center; gap: 4px 14px; }
+.nf > label { display: flex; flex-direction: column; line-height: 1.3; }
+.nf > label b { font-size: 15px; word-break: keep-all; }
+.nf > label .sym { font-family: var(--mono); font-size: 12px; color: var(--sub); }
+.nbox { display: flex; gap: 6px; min-width: 0; }
+.nin { flex: 1; min-width: 0; height: 54px; border: 1.5px solid #E4E4E0; border-radius: 12px; background: var(--card); padding: 0 14px; font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--ink); outline: none; }
+.nin::placeholder { color: #C4C2BC; font-weight: 400; }
+.nin:focus { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.sign { flex: none; width: 46px; border: 1px solid var(--off-line); border-radius: 12px; background: var(--bg); color: var(--sub); font-family: var(--mono); font-size: 18px; cursor: pointer; }
+.sign:hover { border-color: var(--ink); color: var(--ink); }
+.sign:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+.cf-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { min-height: 54px; border: 1px solid var(--off-line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; word-break: keep-all; }
+.opt:not(:disabled):hover { border-color: var(--ink); }
+.opt.picked { border: 2px solid var(--ink); background: #F4F3EF; box-shadow: inset 0 0 0 1px var(--ink); }
+.opt:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+.opt .key-hint { margin: 0; }
+.opt:disabled { cursor: default; }
+.opt.correct { background: var(--hl); border-color: var(--hl); color: var(--ok-ink); }
+.opt.wrong { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--bad-tag); text-decoration: line-through; text-decoration-thickness: 2px; }
+.opt.dim { color: #A0A0A0; border-color: #E2E2E2; }
+.num-panel > .hint-box { margin-top: 14px; }
+/* 정답 확인 뒤: 칸 자리에 그대로 결과 */
+.nf.done { padding: 10px 12px; border-radius: 12px; grid-template-columns: minmax(84px, 120px) minmax(0, 1fr) auto; }
+.nf.done.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.nf.done.ng { background: var(--bad-bg); color: var(--bad-tag); }
+.nf.done > label .sym { color: inherit; opacity: .75; }
+.nv { font-family: var(--mono); font-size: 22px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.nf.ng .nv { text-decoration: line-through; text-decoration-thickness: 2px; }
+.nv.empty { font-family: var(--sans); font-size: 15px; font-weight: 700; text-decoration: none !important; }
+.nst { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.na { grid-column: 2 / -1; font-size: 13px; color: var(--ink); }
+.na b { font-family: var(--mono); font-size: 16px; }
+.na .m { font-family: var(--mono); color: var(--sub); }
+.nf.done .cf-opts { grid-column: 2 / -1; }
+.res-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--sub); margin-bottom: 10px; }
+.res-sum b { color: var(--ink); }
+/* 결과 화면 목록 안(작게) */
+.det .num-res { margin-top: 2px; }
+.det .num-res .nv { font-size: 18px; }
+.det .num-res .opt { min-height: 40px; font-size: 14px; }
+
+@media (min-width: 961px) {
+  .num-panel { padding: 20px; }
+  .num-panel .answer-label { font-size: 17px; color: var(--ink); }
+  .num-panel .answer-guide { font-size: 14px; }
+  .num-panel.pgrow .nf-list { flex: 1; justify-content: center; gap: 14px; }
+  .nf { grid-template-columns: 150px minmax(0, 1fr); }
+  .nf > label b { font-size: 18px; }
+  .nf > label .sym { font-size: 14px; }
+  .nin { height: 68px; font-size: 30px; padding: 0 20px; border-radius: 14px; }
+  .sign { width: 56px; border-radius: 14px; font-size: 22px; }
+  .opt { min-height: 68px; font-size: 19px; border-radius: 14px; }
+  .nf.done { grid-template-columns: 150px minmax(0, 1fr) auto; padding: 12px 16px; border-radius: 14px; }
+  .nv { font-size: 30px; }
+  .na { font-size: 14px; }
+  .na b { font-size: 18px; }
+  .det .num-res .nf, .det .num-res .nf.done { grid-template-columns: 130px minmax(0, 1fr) auto; }
+  .det .num-res .nv { font-size: 20px; }
+  .det .num-res .opt { min-height: 44px; font-size: 15px; }
+}
+@media (max-width: 960px) {
+  .nin { font-size: 20px; }
+  .nf.done .cf-opts, .nf.done .na { grid-column: 1 / -1; }
+  .nf.done .opt { min-height: 46px; font-size: 15px; }
+}
+/* 세트 카드 유형 표: 계산형 */
+.ty-5 { background: #DDE7EE; color: #2E4D63; }

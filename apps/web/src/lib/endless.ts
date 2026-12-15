@@ -7,7 +7,7 @@ import { lsGet, lsSet } from './util.ts';
 
 export type Cat = 'new' | 'wrong' | 'guess' | 'ok';
 export const CAT_LABEL: Record<Cat, string> = { new: '안 푼 문제', wrong: '지난번 틀림', guess: '찍어서 맞힘', ok: '맞힌 문제' };
-export const ENDLESS_TYPES: { t: Exclude<QuestionType, 'essay'>; label: string }[] = [{ t: 'ox', label: 'OX' }, { t: 'choice', label: '객관식' }, { t: 'short', label: '단답' }];
+export const ENDLESS_TYPES: { t: Exclude<QuestionType, 'essay'>; label: string }[] = [{ t: 'ox', label: 'OX' }, { t: 'choice', label: '객관식' }, { t: 'short', label: '단답' }, { t: 'numeric', label: '계산형' }];
 
 export interface Mem { n: number; lastOk: boolean; guessed: boolean }
 export const catOf = (m: Mem | undefined): Cat => !m || !m.n ? 'new' : !m.lastOk ? 'wrong' : m.guessed ? 'guess' : 'ok';

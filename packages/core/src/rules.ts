@@ -1,6 +1,6 @@
 // 출제 규칙: 전역 "내지 말 것"(콘텐츠 루트 출제규칙.json) + 시험 범위 + 난이도 기준 + 양식 → AI 출제 에이전트용 md 한 장.
 // 웹 "🤖 출제 규칙 받기"(GET /api/rules)와 CLI 도구가 같은 buildWritingRules 를 쓴다.
-import { DIFFICULTIES, ESSAY_SUBJECTS, type Catalog, type Exam, type WritingRules } from './types.ts';
+import { DIFFICULTIES, ESSAY_SUBJECTS, NUMERIC_ONLY_SUBJECTS, type Catalog, type Exam, type WritingRules } from './types.ts';
 import { DEFAULT_DIFFICULTY_MIX } from './difficulty.ts';
 
 const RULES_KEYS = new Set(['rev', 'updatedAt', 'avoid', 'pitfalls', 'note']);
@@ -91,14 +91,15 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 }
 \`\`\`
 
-### 문항 유형 (따로 적지 않는다 — 모양으로 자동 판별)
+### 문항 유형 (따로 적지 않는다 — 모양으로 자동 판별, 계산형만 \`"type": "numeric"\`)
 
 - **OX**: \`answer\` 가 따옴표 없는 \`true\` / \`false\`. 한 문장에 판단할 사실은 하나. 참 · 거짓 비율 40~60%.
 - **객관식**: \`choices\` 배열(보기 4개) + \`answer\` 는 **0부터 세는 번호**. 보기 앞에 \`①\` · \`1.\` 같은 번호 금지, 같은 보기 두 번 금지. 정답 위치(0~3)를 고르게. 오답은 같은 범주의 그럴듯한 것, 사실 맞는 오답 금지, "모두 옳다" · "정답 없음" 금지.
 - **단답**: \`answers\` 에 인정할 표기를 전부(띄어쓰기 유무 · 약어 · 풀네임 · 한영, 숫자면 단위 유무 · 분수 · 소수). 채점은 대소문자 · 앞뒤 공백만 무시하고 띄어쓰기는 구분. 답이 용어 하나나 숫자 하나로 딱 정해지는 질문만(문장으로 설명해야 하는 답은 단답으로 내지 않는다), 숫자 답이면 질문에 \`(숫자만)\` 같은 입력 형식. \`displayAnswer\` 는 대표 정답(선택).
 - **용어**(\`terms\`): \`terms\` 첫 번째가 대표 표기(한 글자 표기 금지), \`desc\` 는 그 용어 하나로 답이 정해지는 한 줄 정의(정답 용어를 그대로 쓰지 않기), \`group\` 은 \`meta.unit\` 과 같은 표기.
 - **서술형**(\`rubric\` 이 있는 문항): 서술형을 낼 수 있는 과목에서만 쓴다. 이 과목이 해당하면 아래 '서술형 (AI 채점)' 절이 있다. 그 절이 없으면 서술형을 내지 않는다(업로드 검사 오류).
-- 모든 문항에 쓸 수 있는 필드: \`category\` · \`question\`(필수) · \`explanation\` · \`hint\` · \`source\` · \`difficulty\` (+ 유형별 \`answer\` · \`choices\` · \`answers\` · \`displayAnswer\`, 서술형 \`modelAnswer\` · \`rubric\` · \`gradingNotes\`). 용어는 \`terms\` · \`group\` · \`desc\` 만.
+- **계산형**(\`"type": "numeric"\` + \`fields\`): 칸마다 숫자(\`{ "label": "하한", "value": 236.08 }\`)를 넣거나 보기(\`{ "label": "결론", "choices": ["H0 기각", "H0 채택"], "answer": "H0 기각" }\`)를 고른다. 숫자 칸은 \`|입력 − 정답| ≤ 0.01\` 이면 맞고, 모든 칸이 맞아야 정답. \`hint\` 필수. 확률및통계는 계산형만 낸다(아래 '계산형' 절). 다른 과목은 쓰지 않는다.
+- 모든 문항에 쓸 수 있는 필드: \`category\` · \`question\`(필수) · \`explanation\` · \`hint\` · \`source\` · \`difficulty\` (+ 유형별 \`answer\` · \`choices\` · \`answers\` · \`displayAnswer\`, 서술형 \`modelAnswer\` · \`rubric\` · \`gradingNotes\`, 계산형 \`type\` · \`fields\` · \`tables\`). 용어는 \`terms\` · \`group\` · \`desc\` 만.
 
 ### 세트 종류(\`meta.kind\`)별 출제 방향
 
@@ -113,18 +114,46 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 
 ### 넣으면 안 되는 것
 
-- 위에 없는 필드(\`type\` · \`number\` · \`score\` 등), 서버가 붙이는 \`id\` · \`uploader\` · \`practice\` · \`stats\` · \`outOfScope\` — 오류.
+- 위에 없는 필드(\`number\` · \`score\` 등), 계산형이 아닌 문항의 \`type\`, 서버가 붙이는 \`id\` · \`uploader\` · \`practice\` · \`stats\` · \`outOfScope\` — 오류.
 - \`registerPractice(\` 라는 글자(어디든), HTML 태그(줄바꿈은 \`\\n\`), 한 파일 안 같은 질문 두 번(띄어쓰기만 달라도 같음).
 - JSON 문법: 큰따옴표 문자열, 마지막 항목 뒤 쉼표 금지, 주석 금지.
 
 ### 좋은 문제 기준
 
 - 모든 문항에 \`category\`, 1~2문장 \`explanation\`(정답인 이유), \`source\`(근거 위치, 예 \`"7장 p.12"\`), \`difficulty\`(\`"기초"\` · \`"표준"\` · \`"심화"\`).
-- 단답 · 객관식 문항에는 \`hint\` 한 줄을 넣는다. 관련 개념 · 성질 · 대비 · 풀이 첫 단계처럼 생각할 방향만 알려 주고, 정답 표기 · 초성 · 첫 글자는 넣지 않는다. OX 에는 \`hint\` 를 넣지 않는다.
+- 단답 · 객관식 · 계산형 문항에는 \`hint\` 한 줄을 넣는다. 관련 개념 · 성질 · 대비 · 풀이 첫 단계처럼 생각할 방향만 알려 주고, 정답 표기 · 초성 · 첫 글자는 넣지 않는다. OX 에는 \`hint\` 를 넣지 않는다.
 - 수업 자료에 있는 사실만 쓴다. 모르는 건 지어내지 않는다. 수업과 다른 일반 지식으로 답이 갈리는 문제는 피한다.
 - 질문이 정답을 알려 주지 않게, 한 파일 안에서 한 문항이 다른 문항의 답을 알려 주지 않게(같은 개념을 객관식 · 단답으로 동시에 내지 않기).
 - 이미 있는 문제와 80% 넘게 비슷하면 경고 — 같은 사실을 참 · 거짓만 뒤집은 것도 비슷한 문제다.
 - 결과는 설명 없이 JSON 만, 코드 블록 하나에 담아 출력한다. 문항이 많으면 세트를 여러 파일로 나눈다.
+`;
+
+/** 계산형 (NUMERIC_ONLY_SUBJECTS 과목의 출제 규칙 md 에만 붙는다). docs/업로드_양식.md '계산형' 절 요약 */
+export const NUMERIC_GUIDE_MD = `### 계산형 (숫자 입력 칸)
+
+이 과목은 **계산형만** 낸다(OX · 객관식 · 단답 · 서술형이 섞이면 업로드 검사 오류). 학생이 계산기로 풀어 칸마다 숫자를 넣고, 칸별로 채점한다.
+
+- \`type\`: 꼭 \`"numeric"\`. \`answer\` · \`answers\` · \`choices\`(문항 바로 아래)는 쓰지 않는다. 정답은 \`fields\` 안에만.
+- \`fields\`(필수, 1~8개, 화면 순서): 숫자 칸 \`{ "label": "하한", "value": 236.08 }\`(\`value\` 는 따옴표 없는 수) 또는 선택 칸 \`{ "label": "결론", "choices": ["H0 기각", "H0 채택"], "answer": "H0 기각" }\`(\`answer\` 는 \`choices\` 안의 글과 똑같이). \`label\` 은 비우거나 겹치지 않게.
+- **채점**: 숫자 칸은 \`|입력 − 정답| ≤ 0.01\`. 그래서 질문에 "소수 둘째 자리까지"를 적고, 쓸 표 값으로 계산한 정답을 \`value\` 에 넣는다. 중간 반올림에 따라 0.01 넘게 달라질 수 있으면 반올림 시점을 질문에 적는다.
+- \`tables\`(선택): 분포표 값 \`[{ "label": "t₀.₀₂₅(15)", "value": 2.131 }]\` — 문제 아래 '분포표 값' 줄에 따로 보인다(채점과 무관). 꼬리 확률은 0.10 · 0.05 · 0.025 · 0.01 · 0.005 (와 그 여확률)만.
+- 신뢰수준 · 유의수준은 **90 · 95 · 99%**(α = 0.10 · 0.05 · 0.01)만 쓴다(다르면 경고).
+- \`hint\`(필수): 쓸 분포 · 공식이나 첫 단계 한 줄(숫자 대입 · 답은 넣지 않는다). \`explanation\` 은 풀이 단계.
+- 일반문제도 계산형으로 낸다: 일반문제는 공식 하나를 그대로 적용하는 짧은 계산, 모의고사는 여러 단계 계산 · 검정 결론까지.
+
+\`\`\`json
+{ "type": "numeric", "category": "모평균 검정",
+  "question": "모표준편차가 20인 정규모집단에서 H0: μ = 500, H1: μ ≠ 500 을 유의수준 5%로 검정한다. 크기 64인 표본의 평균이 506일 때 검정통계량, 기각역의 임계값(양수), 결론을 쓰시오. (소수 둘째 자리까지)",
+  "fields": [
+    { "label": "검정통계량 z", "value": 2.4 },
+    { "label": "임계값", "value": 1.96 },
+    { "label": "결론", "choices": ["H0 기각", "H0 채택"], "answer": "H0 기각" }
+  ],
+  "tables": [{ "label": "z₀.₀₂₅", "value": 1.96 }],
+  "hint": "z = (x̄ − μ0) / (σ/√n), 양측이면 α/2 = 0.025 의 z 값과 비교",
+  "explanation": "σ/√n = 20/8 = 2.5, z = 6/2.5 = 2.4 이다. |z| = 2.4 > 1.96 이므로 H0를 기각한다.",
+  "source": "10장 p.11", "difficulty": "표준" }
+\`\`\`
 `;
 
 /** 서술형 (ESSAY_SUBJECTS 과목의 출제 규칙 md 에만 붙는다). 실험 기록: ~/.local/share/quiz-tools/cpp-essay-test/ */
@@ -221,5 +250,6 @@ export function buildWritingRules({ catalog, rules, subject, exam, date }: Build
   L.push('## 좋은 문제 기준 · 업로드 양식', '');
   L.push(QUESTION_GUIDE_MD.trimEnd(), '');
   if (ESSAY_SUBJECTS.includes(subj)) L.push(ESSAY_GUIDE_MD.trimEnd(), '');
+  if (NUMERIC_ONLY_SUBJECTS.includes(subj)) L.push(NUMERIC_GUIDE_MD.trimEnd(), '');
   return L.join('\n');
 }

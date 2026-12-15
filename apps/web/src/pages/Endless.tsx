@@ -2,6 +2,7 @@
 // 그만두면(Esc 포함) 풀던 묶음의 답까지 저장하고 요약을 보여 준다.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { EndlessItem, EndlessPool, Exam, RawAnswer, SessionResult } from '@quiz/core';
+import { numericText } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { manifest, toast } from '../state.ts';
 import { navigate } from '../lib/router.ts';
@@ -14,6 +15,7 @@ import { addToday, CAT_LABEL, dropPool, EndlessQueue, ENDLESS_TYPES, inRange, lo
 import { Player, Meta, answerText, type EndlessAnswer, type EndlessMode, type PlayItem } from '../components/Player.tsx';
 import { Page, Spinner, ErrorBox } from '../components/common.tsx';
 import { RichText } from '../components/RichText.tsx';
+import { NumericResult, NumericTables } from '../components/Numeric.tsx';
 
 type SaveState = 'saving' | 'saved' | 'queued' | 'error';
 interface BundleRec { oks: boolean[]; state: SaveState; result?: SessionResult | null; error?: string }
@@ -254,7 +256,7 @@ function EndlessSummaryView({ subject, exam, stats, recs, unitsLine, minutes, ba
     const k = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); againRef.current(); } };
     document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k);
   }, []);
-  const rawText = (it: EndlessItem, raw: RawAnswer) => raw == null || raw === '' ? '(안 씀)' : it.type === 'ox' ? (raw ? 'O' : 'X') : it.type === 'choice' && typeof raw === 'number' && it.choices ? `${raw + 1}. ${it.choices[raw] ?? ''}` : String(raw);
+  const rawText = (it: EndlessItem, raw: RawAnswer) => raw == null || raw === '' ? '(안 씀)' : it.type === 'numeric' ? numericText(it, raw) : it.type === 'ox' ? (raw ? 'O' : 'X') : it.type === 'choice' && typeof raw === 'number' && it.choices ? `${raw + 1}. ${it.choices[raw] ?? ''}` : String(raw);
   return (
     <div class="play esummary">
       <section class="pband rband"><div class="pband-in">
@@ -310,10 +312,10 @@ function EndlessSummaryView({ subject, exam, stats, recs, unitsLine, minutes, ba
                   <div class="det">
                     <span class="meta">{it.unit} · <Meta it={it} /></span>
                     {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
-                    <div class="ans-row">
+                    {it.type === 'numeric' ? <><NumericTables q={it} light /><div class="num-res"><NumericResult q={it} raw={w.raw} /></div></> : <div class="ans-row">
                       <span class="ans ok"><span class="k">정답</span><b>{answerText(it)}</b></span>
                       <span class="ans ng"><span class="k">내 답</span><b>{rawText(it, w.raw)}</b></span>
-                    </div>
+                    </div>}
                     {it.explanation && <span class="ex"><RichText text={it.explanation} /></span>}
                     {it.source && <span class="source-line">출처 {it.source}</span>}
                     <div><button type="button" class={'mark sm' + (on ? ' on' : '')} disabled={!pinned} onClick={() => setPin([it.itemId], !on)}><IcBook fill={on} />{on ? '목록에 담음' : '다시 풀 목록에 담기'}</button></div>

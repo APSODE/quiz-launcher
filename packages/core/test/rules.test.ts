@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD, ESSAY_GUIDE_MD } from '../src/index.ts';
+import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD, ESSAY_GUIDE_MD, NUMERIC_GUIDE_MD } from '../src/index.ts';
 
 const catalog = validateCatalog([
   { subject: '운영체제', grade: 2, semester: 2, scope: { 기말고사: { rev: 3, updatedAt: '2026-11-20', units: ['7장', '8장'], include: ['페이지 교체'], exclude: ['Belady'], avoid: ['리눅스 명령어 옵션'], trend: '계산 비중 큼', difficultyMix: { 기초: 2, 표준: 5, 심화: 3 } } } },
@@ -71,6 +71,23 @@ describe('buildWritingRules', () => {
     const os = buildWritingRules({ catalog, rules: null, subject: '운영체제', exam: '기말고사', date: 'x' });
     expect(os).not.toContain('### 서술형 (AI 채점)');
     expect(ESSAY_GUIDE_MD).toContain('합은 **10점**');
+  });
+});
+
+describe('계산형 양식', () => {
+  it('양식 요약에 계산형 한 줄, 계산형 절은 계산형만 내는 과목(확률및통계)의 규칙 md 에만', () => {
+    expect(QUESTION_GUIDE_MD).toContain('**계산형**');
+    expect(QUESTION_GUIDE_MD).toContain('"type": "numeric"');
+    const catalog = [{ subject: '확률및통계', grade: 2, semester: 2 }, { subject: '운영체제', grade: 2, semester: 2 }] as any;
+    const st = buildWritingRules({ catalog, rules: null, subject: '확률및통계', exam: '기말고사', date: 'x' });
+    expect(st).toContain('### 계산형 (숫자 입력 칸)');
+    expect(st.indexOf('### 계산형 (숫자 입력 칸)')).toBeGreaterThan(st.indexOf('## 좋은 문제 기준 · 업로드 양식'));
+    expect(buildWritingRules({ catalog, rules: null, subject: '운영체제', exam: '기말고사', date: 'x' })).not.toContain('### 계산형 (숫자 입력 칸)');
+    // 양식 예시는 그대로 업로드 문항으로 통과하는 모양이어야 한다
+    const ex = JSON.parse(NUMERIC_GUIDE_MD.split('```json\n')[1].split('\n```')[0]);
+    expect(ex.type).toBe('numeric');
+    expect(ex.fields.map((f: any) => f.label)).toEqual(['검정통계량 z', '임계값', '결론']);
+    expect(ex.fields[2].choices).toContain(ex.fields[2].answer);
   });
 });
 

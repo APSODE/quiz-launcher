@@ -18,7 +18,7 @@ import { hiddenBySet, hiddenCount, loadHidden } from '../lib/hidden.ts';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
-const TYPE_ORDER = ['OX', '객관식', '단답', '혼합', '서술형'] as const;
+const TYPE_ORDER = ['OX', '객관식', '단답', '혼합', '서술형', '계산형'] as const;
 
 /** 카드 제목: 장 · 유형 · 문항 수는 카드가 따로 보여 주므로 제목에서 뺀다 */
 function cardTitle(s: SetSummary): string {

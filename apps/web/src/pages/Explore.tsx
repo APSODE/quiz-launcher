@@ -276,9 +276,9 @@ function ExploreLevels({ m, pos }: { m: Manifest; pos: NavPos }) {
 }
 
 export function setKindLabel(s: SetSummary): string {
-  const t = s.typeCounts, kinds = (['ox', 'choice', 'short', 'essay'] as const).filter((k) => (t[k] ?? 0) > 0);
+  const t = s.typeCounts, kinds = (['ox', 'choice', 'short', 'essay', 'numeric'] as const).filter((k) => (t[k] ?? 0) > 0);
   if (kinds.length > 1) return '혼합';
-  return kinds[0] === 'ox' ? 'OX' : kinds[0] === 'choice' ? '객관식' : kinds[0] === 'essay' ? '서술형' : '단답';
+  return kinds[0] === 'ox' ? 'OX' : kinds[0] === 'choice' ? '객관식' : kinds[0] === 'essay' ? '서술형' : kinds[0] === 'numeric' ? '계산형' : '단답';
 }
 
 function SetRow({ s, scopeRev, live }: { s: SetSummary; scopeRev?: number; live: ReturnType<typeof useLive> }) {
