@@ -16,6 +16,7 @@ import { GoingRec, ResumeCard, ReviewBox } from '../components/Resume.tsx';
 import { EndlessCard } from '../components/Endless.tsx';
 import { hiddenBySet, hiddenCount, loadHidden } from '../lib/hidden.ts';
 import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
+import { symText } from '../components/SymText.tsx';
 
 const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
 const TYPE_ORDER = ['OX', '객관식', '단답', '혼합', '서술형', '계산형'] as const;
@@ -216,7 +217,7 @@ export function DeskSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
           {practices?.length === 0 && !d.practicesFailed && <p class="note">이 시험에는 연습 도구가 없어요.</p>}
           {practices?.map((p) => (
             <a key={p.id} class="side-row tool" href={'/practice' + qs({ subject, exam, id: p.id })}>
-              <span class="tt"><span class="nm2">{p.title}</span><span class="dd">{p.desc}</span></span><span class="m">→</span>
+              <span class="tt"><span class="nm2">{symText(p.title)}</span><span class="dd">{symText(p.desc)}</span></span><span class="m">→</span>
             </a>
           ))}
           {d.practicesFailed && <PracticeRetry onRetry={d.retryPractices} />}

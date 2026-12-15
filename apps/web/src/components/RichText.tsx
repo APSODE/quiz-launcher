@@ -2,12 +2,13 @@
 // 나머지는 글자 그대로(줄바꿈은 부모의 white-space: pre-wrap). HTML 은 해석하지 않는다(Preact 가 글자로 넣음).
 import type { ComponentChildren } from 'preact';
 import { splitInlineCode } from '@quiz/core';
+import { symText } from './SymText.tsx';
 
 const FENCE = /```[ \t]*([\w+#.-]*)[ \t]*\n([\s\S]*?)\n?```/g;
 
 function inline(text: string, key: string): ComponentChildren[] {
   // 백틱 n개로 열고 n개로 닫는 마크다운 규칙(`` a`b ``) — core splitInlineCode
-  return splitInlineCode(text).map((p, n) => 'code' in p ? <code class="ic" key={`${key}c${n}`}>{p.code}</code> : p.text);
+  return splitInlineCode(text).map((p, n) => 'code' in p ? <code class="ic" key={`${key}c${n}`}>{symText(p.code)}</code> : symText(p.text));
 }
 
 // ── C++ 문법 강조 (라이브러리 없이: 주석 · 전처리 · 문자열 · 숫자 · 키워드 · 자료형 · 함수 이름만)

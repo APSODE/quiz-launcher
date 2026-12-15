@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { filledRaw, gradeNumeric, NUMERIC_TOLERANCE, parseNumericInput, type Item, type NumericField, type NumericRaw, type RawAnswer } from '@quiz/core';
 import { keyAction, keyHintText, type KeyAct } from '../lib/keys.ts';
+import { symText } from './SymText.tsx';
 
 /** 칸 이름 "검정통계량 z" → 이름 '검정통계량' + 기호 'z' (끝 낱말에 한글이 없을 때만 기호로 본다) */
 export function splitLabel(label: string): { name: string; sym: string } {
@@ -38,7 +39,7 @@ function cleanNum(s: string): string {
 export function NumericTables({ q, light }: { q: Pick<Item, 'type' | 'tables'>; light?: boolean }) {
   if (q.type !== 'numeric' || !q.tables?.length) return null;
   return <div class={'given' + (light ? ' light' : '')}><span class="k">분포표 값</span>
-    {q.tables.map((t, i) => <span key={i} class="v">{t.label} <i>=</i> {t.value}</span>)}</div>;
+    {q.tables.map((t, i) => <span key={i} class="v">{symText(t.label)} <i>=</i> {t.value}</span>)}</div>;
 }
 
 /* Player 의 KeyHint 와 같다(서로 불러오지 않게 여기 둔다) */
@@ -46,7 +47,7 @@ function KeyHintText({ act }: { act: KeyAct }) { const t = keyHintText(act); ret
 
 function FieldLabel({ f, forId }: { f: NumericField; forId?: string }) {
   const { name, sym } = splitLabel(f.label);
-  const inner = <><b>{name}</b>{sym && <span class="sym">{sym}</span>}</>;
+  const inner = <><b>{symText(name)}</b>{sym && <span class="sym">{symText(sym)}</span>}</>;
   return forId ? <label for={forId}>{inner}</label> : <label>{inner}</label>;
 }
 
@@ -97,7 +98,7 @@ export function NumericInputs({ q, vals, onChange, onDone, autoFocus = true }: {
               const byAct = optOfAct(keyAction(e.code));
               const d = byAct >= 0 ? byAct : /^[1-9]$/.test(e.key) ? +e.key - 1 : e.key === 'ArrowRight' ? (k + 1) % f.choices.length : e.key === 'ArrowLeft' ? (k - 1 + f.choices.length) % f.choices.length : -1;
               if (d >= 0 && d < f.choices.length) { e.preventDefault(); e.stopPropagation(); pickAt(d); }
-            }}>{c}{k < 6 ? <KeyHintText act={('c' + (k + 1)) as KeyAct} /> : k < 9 && <span class="key-hint">{k + 1}</span>}</button>;
+            }}><span>{symText(c)}</span>{k < 6 ? <KeyHintText act={('c' + (k + 1)) as KeyAct} /> : k < 9 && <span class="key-hint">{k + 1}</span>}</button>;
         })}</div></div>;
     }
     return <div class="nf" key={i}><FieldLabel f={f} forId={id} />
@@ -134,7 +135,7 @@ export function NumericResult({ q, raw }: { q: Pick<Item, 'fields'>; raw: RawAns
         <span /><span class="nst">{ok ? '○ 맞음' : v == null ? '✕ 안 고름' : '✕ 틀림'}</span>
         <div class="cf-opts">{f.choices.map((c, j) => {
           const isAns = c === f.answer, mine = c === v;
-          return <button type="button" key={j} disabled class={'opt ' + (isAns ? 'correct' : mine ? 'wrong' : 'dim')}>{c}{isAns ? ' · 정답' : mine ? ' · 내 답' : ''}</button>;
+          return <button type="button" key={j} disabled class={'opt ' + (isAns ? 'correct' : mine ? 'wrong' : 'dim')}><span>{symText(c)}{isAns ? ' · 정답' : mine ? ' · 내 답' : ''}</span></button>;
         })}</div></div>;
       const empty = !(v ?? '').trim(), x = empty ? null : parseNumericInput(v);
       const exact = fullVal(f.value) !== fmt2(f.value) && Number(fullVal(f.value)) !== Number(fmt2(f.value));

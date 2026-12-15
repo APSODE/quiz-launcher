@@ -19,6 +19,7 @@ import { GoingMeta, GoingMeter, ResumeCard, ReviewBox, Unfinished } from '../com
 import { EndlessButton } from '../components/Endless.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay, loadEssayStats, watchEssayStatus } from '../lib/essay.ts';
 import { hiddenBySet, hiddenCount, loadHidden } from '../lib/hidden.ts';
+import { symText } from '../components/SymText.tsx';
 
 const LAST_KEY = 'quizV2.lastSubject';
 interface LastLoc { path: string; label: string }
@@ -413,7 +414,7 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
         <a class="rowlink" href={'/terms' + ctx}><div><span class="t">용어 확인</span><span class="d">이 시험 용어집에 있는 말인지 확인</span></div><span class="arr">→</span></a>
         {hiddenCount(subject, exam) > 0 && <a class="rowlink hidden-line" href={'/hidden' + ctx}><div><span class="t">숨긴 문제 {hiddenCount(subject, exam)}개</span><span class="d">내 화면에서만 뺀 문제 · 되돌리기</span></div><span class="arr">→</span></a>}
         {practices?.map((p) => (
-          <a key={p.id} class="rowlink" href={'/practice' + qs({ subject, exam, id: p.id })}><div><span class="t">{p.title}</span><span class="d">연습 메뉴 · {p.desc}</span></div><span class="arr">→</span></a>
+          <a key={p.id} class="rowlink" href={'/practice' + qs({ subject, exam, id: p.id })}><div><span class="t">{p.title}</span><span class="d">연습 메뉴 · {symText(p.desc)}</span></div><span class="arr">→</span></a>
         ))}
         {d.practicesFailed && <PracticeRetry onRetry={d.retryPractices} />}
       </div>

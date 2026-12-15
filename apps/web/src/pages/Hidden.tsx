@@ -7,6 +7,7 @@ import { fmtDate, unitSort } from '../lib/util.ts';
 import { Page, Spinner } from '../components/common.tsx';
 import { RichText, hasCode, plainLead } from '../components/RichText.tsx';
 import { hiddenItems, loadHidden, restoreAllHidden, restoreHidden } from '../lib/hidden.ts';
+import { symText } from '../components/SymText.tsx';
 
 export function HiddenPage({ subject, exam }: { subject: string; exam: Exam }) {
   useEffect(() => { void loadHidden(true); }, []);
@@ -49,7 +50,7 @@ export function HiddenPage({ subject, exam }: { subject: string; exam: Exam }) {
                 const off = !hiddenItems.value!.has(x.itemId);
                 return (
                   <div key={x.itemId} class={'hid-row' + (off ? ' undone' : '')}>
-                    <div class="q">{hasCode(x.question) ? <>{plainLead(x.question)} <span class="muted">[코드]</span></> : <RichText text={x.question} />}</div>
+                    <div class="q">{hasCode(x.question) ? <>{symText(plainLead(x.question))} <span class="muted">[코드]</span></> : <RichText text={x.question} />}</div>
                     <div class="meta">
                       <span class="why">{x.reason}</span><span>{x.setTitle}</span><span>{fmtDate(x.createdAt)} 숨김{x.reported ? ' · 신고함' : ''}</span>
                       {x.changed && !x.gone && <span class="fixed" title="관리자가 문제를 고쳐 번호가 바뀌었어요">숨긴 뒤 고쳐졌어요</span>}

@@ -7,6 +7,7 @@ import { keyAction, keyEventUsable, enterUsable } from '../lib/keys.ts';
 import { ensureLegacyLoaded, PRACTICE_MODULES, practiceInExam, setCurrent, pluginErrors, type PracticeModule } from '../legacy/runtime.ts';
 import { Page, PageHead, Spinner, ErrorBox } from '../components/common.tsx';
 import '../styles/legacy-practice.css';
+import { symText, watchSymbols } from '../components/SymText.tsx';
 
 export function PracticePage({ subject, exam, id }: { subject: string; exam: Exam; id: string }) {
   const [mod, setMod] = useState<PracticeModule | null | undefined>(undefined);
@@ -29,6 +30,7 @@ export function PracticePage({ subject, exam, id }: { subject: string; exam: Exa
     if (!mod || !root.current) return;
     setCurrent(subject, mod);
     root.current.innerHTML = '';
+    const stopSym = watchSymbols(root.current);
     try { mod.mount(root.current); } catch (e) { setErr('연습 화면을 그리지 못했습니다: ' + (e as Error).message); }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter') { if (enterUsable(e) && mod.onEnter) mod.onEnter(e); return; }
@@ -37,7 +39,7 @@ export function PracticePage({ subject, exam, id }: { subject: string; exam: Exa
       if (act && mod.onKey) mod.onKey(act, e);
     };
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); setCurrent(null, null); };
+    return () => { document.removeEventListener('keydown', onKey); stopSym(); setCurrent(null, null); };
   }, [mod]);
 
   if (err) return <Page><ErrorBox error={err} /></Page>;
@@ -45,7 +47,7 @@ export function PracticePage({ subject, exam, id }: { subject: string; exam: Exa
   if (mod === null) return <Page><div class="banner warn">연습 메뉴 "{id}"를 찾을 수 없습니다.{pluginErrors.length ? <><br />플러그인 오류: {pluginErrors.join(' / ')}</> : null}</div><a href={back}>돌아가기</a></Page>;
   return (
     <>
-      <PageHead back={{ href: back, label: `${subject} ${exam}` }} title={mod.title} lead={mod.desc} />
+      <PageHead back={{ href: back, label: `${subject} ${exam}` }} title={mod.title} lead={symText(mod.desc)} />
       <div class="legacy-practice"><div class="pr-body" ref={root} /></div>
     </>
   );

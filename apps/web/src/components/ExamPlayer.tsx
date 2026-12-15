@@ -10,6 +10,7 @@ import { Page } from './common.tsx';
 import { Dialog } from './Dialog.tsx';
 import { RichText } from './RichText.tsx';
 import { choiceByKey, focusChoice, NumericInputs, NumericTables, numRaw, numVals } from './Numeric.tsx';
+import { symText } from './SymText.tsx';
 
 /** C-1: 풀이 방식 · 제한 시간 고르기 */
 export function ExamStart({ set, back, onStart }: { set: SetDetail; back: { href: string; label: string }; onStart: (mode: 'normal' | { limitMin: number }) => void }) {
@@ -196,7 +197,7 @@ export function ExamPlayer({ title, items, session, backLabel, onBack, history, 
             </div>
             : q.type === 'choice' ? <div class="rows choices pgrow">{(q.choices || []).map((c, k) => (
               <button key={k} class={'choice' + (v === k ? ' picked' : '')} aria-pressed={v === k} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); toggle(k); }}>
-                <span class="num">{k + 1}</span><span class="tx">{c}</span><span class="tg">{v === k ? '고름' : k < 6 ? <KeyHint act={('c' + (k + 1)) as KeyAct} /> : null}</span></button>))}</div>
+                <span class="num">{k + 1}</span><span class="tx">{symText(c)}</span><span class="tg">{v === k ? '고름' : k < 6 ? <KeyHint act={('c' + (k + 1)) as KeyAct} /> : null}</span></button>))}</div>
             : <div class={'panel pgrow short-panel' + (q.type === 'essay' ? ' essay-panel' : '')}>
               <div class="answer-head"><label class="answer-label" for="exam-answer">{q.type === 'essay' ? '내 답' : '답'}</label>
                 <span class="answer-guide">{q.type === 'essay' ? `${typed.trim().length}자 · 채점은 제출한 뒤에` : '띄어쓰기는 구분 · 대소문자는 상관없어요'}</span></div>

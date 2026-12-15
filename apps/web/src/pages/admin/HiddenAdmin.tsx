@@ -5,6 +5,7 @@ import { api } from '../../api.ts';
 import { fmtDate } from '../../lib/util.ts';
 import { ErrorBox, Spinner, useAsync } from '../../components/common.tsx';
 import { hasCode, plainLead } from '../../components/RichText.tsx';
+import { symText } from '../../components/SymText.tsx';
 
 export function HiddenAdmin() {
   const r = useAsync(() => api.admin.hidden(), []);
@@ -25,7 +26,7 @@ export function HiddenAdmin() {
           {shown.map((h) => (
             <div key={h.itemId} class="hh">
               <div class="cnt"><b>{h.users}</b><span>명 숨김</span></div>
-              <div class="q">{hasCode(h.question) ? <>{plainLead(h.question)} <span class="muted">[코드]</span></> : h.question}</div>
+              <div class="q">{hasCode(h.question) ? <>{symText(plainLead(h.question))} <span class="muted">[코드]</span></> : symText(h.question)}</div>
               <div class="path">{h.subject} {h.exam} · {h.setTitle}{h.no ? ` · ${h.no}번` : ''} · <span class="m">{h.setPath}</span>{h.gone ? ' · 지금은 없는 문항' : ''} · 마지막 {fmtDate(h.lastAt)}</div>
               <div class="dist">{h.reasons.map((x) => <span key={x.reason}>{x.reason}<b>{x.n}</b></span>)}{h.reported > 0 && <span>신고 함께<b>{h.reported}</b></span>}</div>
               {h.notes.length > 0 && <div class="memos">메모 — {h.notes.join(' / ')}</div>}

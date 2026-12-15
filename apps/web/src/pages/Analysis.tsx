@@ -12,6 +12,7 @@ import { resolveItems } from './Play.tsx';
 import { RichText } from '../components/RichText.tsx';
 import { ItemExtras } from '../components/ItemExtras.tsx';
 import { isHidden, loadHidden } from '../lib/hidden.ts';
+import { symText } from '../components/SymText.tsx';
 
 function Bar({ rate }: { rate: number }) {
   return <span class="weak-bar" style={{ display: 'inline-block', width: 90, verticalAlign: 'middle' }}><div style={{ width: Math.round(rate * 100) + '%' }} /></span>;
@@ -94,7 +95,7 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
           return (
             <div key={x.itemId} class={'weak-q' + (isHidden(x.itemId) ? ' is-hidden' : '')}>
               <div class="q">{it ? <RichText text={it.question} /> : <span class="muted">{x.itemId}</span>}</div>
-              {it && <div class="a">정답 <span class="hl" style={{ fontWeight: 700 }}>{answerText(it)}</span></div>}
+              {it && <div class="a">정답 <span class="hl" style={{ fontWeight: 700 }}>{symText(answerText(it))}</span></div>}
               {it?.explanation && <div class="ex"><RichText text={it.explanation} /></div>}
               <div class="muted m" style={{ marginTop: 4 }}>{x.category} · {x.unit} · 틀림 {x.wrong} / 풀이 {x.n} · 마지막 <span class={x.lastOk ? '' : 'warn'}>{x.lastOk ? '맞음' : '틀림'}</span> {fmtDate(x.at)}</div>
               <ItemExtras itemId={x.itemId} setPath={x.setPath} disabled={!it}

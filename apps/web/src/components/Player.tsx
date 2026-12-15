@@ -21,6 +21,7 @@ import { agoAt, clearProgress, saveProgress } from '../lib/progress.ts';
 import { Dialog } from './Dialog.tsx';
 import { AskChat, AskSheet, IconAsk, useWide } from './AskChat.tsx';
 import { isHidden } from '../lib/hidden.ts';
+import { symText } from './SymText.tsx';
 
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
@@ -482,10 +483,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     ) : (
       <div class="det">
         <span class="meta"><Meta it={it} />{st.guessed.includes(i) && st.oks[i] ? ' · 찍었어요' : ''}</span>
-        {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
+        {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{symText(it.choices.map((c, k) => `${k + 1}. ${c}`).join('   '))}</span>}
         {it.type === 'numeric' ? <><NumericTables q={it} light /><div class="num-res"><NumericResult q={it} raw={st.raws[i]} /></div></> : <div class="ans-row">
-          <span class="ans ok"><span class="k">정답</span><b>{answerText(it)}</b></span>
-          {!st.oks[i] && <span class="ans ng"><span class="k">내 답</span><b>{rawText(it, st.raws[i]) || '(안 씀)'}</b></span>}
+          <span class="ans ok"><span class="k">정답</span><b>{symText(answerText(it))}</b></span>
+          {!st.oks[i] && <span class="ans ng"><span class="k">내 답</span><b>{symText(rawText(it, st.raws[i]) || '(안 씀)')}</b></span>}
         </div>}
         {it.explanation && <span class="ex"><RichText text={it.explanation} /></span>}
         {it.source && <span class="source-line">출처 {it.source}</span>}
@@ -596,7 +597,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             <div class="rows">
               {rights.map(({ it, i }) => (
                 <details key={it.itemId + i} id={'r-' + i} class={'ritem' + (isHidden(it.itemId) ? ' is-hidden' : '')}>
-                  <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{hasCode(it.question) ? <>{plainLead(it.question)} <span class="muted">[코드]</span></> : it.question}</span><span class="open">펼치기</span></div></summary>
+                  <summary><div class="qline"><span class="n">{i + 1}</span><span class="tx">{hasCode(it.question) ? <>{symText(plainLead(it.question))} <span class="muted">[코드]</span></> : symText(it.question)}</span><span class="open">펼치기</span></div></summary>
                   {detail(it, i)}
                 </details>
               ))}
@@ -652,7 +653,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     {hintText
       ? <button class="linkbtn hint-btn" onClick={() => setSt({ ...st, showHint: !st.showHint })}>{bulb}<span>{st.showHint ? '힌트 닫기' : '힌트 보기'}</span></button>
       : <button class="linkbtn" disabled title="이 문항에는 힌트가 없어요">힌트 없음</button>}
-    {hintText && st.showHint && <p class="hint-note">{hintText}</p>}
+    {hintText && st.showHint && <p class="hint-note">{symText(hintText)}</p>}
   </div>;
 
   let body: preact.ComponentChildren;
@@ -691,7 +692,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           const tg = st.revealed ? (isAns && mine ? '정답 · 내 답' : isAns ? '정답' : mine ? '내 답' : '') : '';
           return <button key={i} class={cls} disabled={st.revealed} onClick={() => answer(i)}>
             <span class="num">{i + 1}</span>
-            <span class="tx">{st.revealed && isAns ? <span class="hl">{c}</span> : c}</span>
+            <span class="tx">{st.revealed && isAns ? <span class="hl">{symText(c)}</span> : symText(c)}</span>
             <span class="tg">{st.revealed ? tg : i < 6 ? <KeyHint act={('c' + (i + 1)) as KeyAct} /> : null}</span>
           </button>;
         })}
@@ -725,7 +726,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   } else {
     body = <>
       <div class="panel ans-cards">
-        <div class="ans-card ok"><span class="k">정답</span><b>{answerText(q)}</b></div>
+        <div class="ans-card ok"><span class="k">정답</span><b>{symText(answerText(q))}</b></div>
         <div class={'ans-card ' + (ok ? 'ok' : 'ng')}><span class="k">내 답 · {ok ? '맞음' : '틀림'}</span><b>{st.input.trim() || '(안 씀)'}</b></div>
       </div>
       {explain}

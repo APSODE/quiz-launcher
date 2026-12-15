@@ -42,6 +42,8 @@ a:hover { text-decoration-color: var(--ink); }
 button { font-family: inherit; color: inherit; }
 code { font-family: var(--mono); background: var(--wait-bg); border-radius: 5px; padding: 0 5px; font-size: 12px; }
 ul, ol { padding-left: 18px; }
+/* 막대 · 모자를 얹은 통계 기호와 첨자(components/SymText.tsx). 줄 높이에 끼어들지 않게 0 */
+.sym-mark { font-family: 'Noto Sans', var(--sans); line-height: 0; white-space: nowrap; }
 .m, .mono { font-family: var(--mono); }
 .hl { background: linear-gradient(transparent 45%, var(--hl) 45%, var(--hl) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .strike { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: var(--ink); color: var(--sub); }

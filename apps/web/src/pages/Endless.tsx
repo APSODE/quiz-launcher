@@ -16,6 +16,7 @@ import { Player, Meta, answerText, type EndlessAnswer, type EndlessMode, type Pl
 import { Page, Spinner, ErrorBox } from '../components/common.tsx';
 import { RichText } from '../components/RichText.tsx';
 import { NumericResult, NumericTables } from '../components/Numeric.tsx';
+import { symText } from '../components/SymText.tsx';
 
 type SaveState = 'saving' | 'saved' | 'queued' | 'error';
 interface BundleRec { oks: boolean[]; state: SaveState; result?: SessionResult | null; error?: string }
@@ -311,10 +312,10 @@ function EndlessSummaryView({ subject, exam, stats, recs, unitsLine, minutes, ba
                   <div class="qline"><span class="n ng">{w.no}</span><span class="tx"><RichText text={it.question} />{w.times > 1 && <span class="again-tag">{w.times}번 틀림</span>}</span></div>
                   <div class="det">
                     <span class="meta">{it.unit} · <Meta it={it} /></span>
-                    {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{it.choices.map((c, k) => `${k + 1}. ${c}`).join('   ')}</span>}
+                    {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{symText(it.choices.map((c, k) => `${k + 1}. ${c}`).join('   '))}</span>}
                     {it.type === 'numeric' ? <><NumericTables q={it} light /><div class="num-res"><NumericResult q={it} raw={w.raw} /></div></> : <div class="ans-row">
-                      <span class="ans ok"><span class="k">정답</span><b>{answerText(it)}</b></span>
-                      <span class="ans ng"><span class="k">내 답</span><b>{rawText(it, w.raw)}</b></span>
+                      <span class="ans ok"><span class="k">정답</span><b>{symText(answerText(it))}</b></span>
+                      <span class="ans ng"><span class="k">내 답</span><b>{symText(rawText(it, w.raw))}</b></span>
                     </div>}
                     {it.explanation && <span class="ex"><RichText text={it.explanation} /></span>}
                     {it.source && <span class="source-line">출처 {it.source}</span>}

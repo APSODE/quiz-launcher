@@ -5,6 +5,7 @@ import type { EssayJobView, Item } from '@quiz/core';
 import { api, ApiError } from '../api.ts';
 import { essayOffText, essayStatus, refreshEssayStatus } from '../lib/essay.ts';
 import { RichText } from './RichText.tsx';
+import { symText } from './SymText.tsx';
 
 /** 문항 하나의 서술형 진행. job = 서버 채점 작업(대기 · 채점 중 · 끝 · 오류) */
 export type EssayRun = { kind: 'skipped' } | { kind: 'job'; job: EssayJobView } | { kind: 'preview'; answer: string };
@@ -93,7 +94,7 @@ export function EssayInput({ item, input, onInput, onJob, onReveal, onSkip, onRe
         <textarea id="essay-answer" ref={ref} class="input essay-input" placeholder="생각한 내용을 문장으로 써 보세요" value={input} maxLength={3000}
           onInput={(e) => onInput((e.target as HTMLTextAreaElement).value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); if ((e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); void submit(); } } }} />
-        {item.hint && <details class="essay-hint"><summary>힌트 보기</summary><p>{item.hint}</p></details>}
+        {item.hint && <details class="essay-hint"><summary>힌트 보기</summary><p>{symText(item.hint)}</p></details>}
         {err && <p class="note warn" style={{ marginTop: 8 }}>{err}</p>}
       </div>
     </>

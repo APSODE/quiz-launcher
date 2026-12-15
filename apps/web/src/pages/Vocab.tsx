@@ -8,6 +8,7 @@ import { subjectHome } from '../lib/nav.ts';
 import { shuffle } from '../lib/util.ts';
 import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
+import { symText } from '../components/SymText.tsx';
 
 type Entry = Term & { group: string };
 const MODES = [
@@ -183,13 +184,13 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
           <span class="m muted">{R.score}점 · {e.group}</span>
         </div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" style={{ width: (R.idx / R.items.length) * 100 + '%' }} /></div>
-        <p class="question-text">다음 설명에 해당하는 용어는?{'\n\n'}{doMask ? mask(e) : String(e.desc)}</p>
+        <p class="question-text">다음 설명에 해당하는 용어는?{'\n\n'}{symText(doMask ? mask(e) : String(e.desc))}</p>
         {R.mode === 'choice' ? (
           <div class="choice-list">{it.opts!.map((o, i) => {
             let cls = 'choice-btn';
             if (R.revealed) cls += normalizeTerm(o) === normalizeTerm(primary(e)) ? ' correct' : i === R.selected ? ' wrong' : ' dim';
             const hint = i < 6 ? keyHintText(('c' + (i + 1)) as KeyAct) : '';
-            return <button key={i} class={cls} disabled={R.revealed} onClick={() => pick(i)}><span class="num">{i + 1}</span><span>{o}</span><span>{!R.revealed && hint && <span class="key-hint">{hint}</span>}</span></button>;
+            return <button key={i} class={cls} disabled={R.revealed} onClick={() => pick(i)}><span class="num">{i + 1}</span><span>{symText(o)}</span><span>{!R.revealed && hint && <span class="key-hint">{hint}</span>}</span></button>;
           })}</div>
         ) : !R.revealed && <>
           <div class="panel"><input ref={inputRef} class="memory-input" style={{ width: '100%' }} autoComplete="off" placeholder="용어를 입력하세요" value={R.input}
@@ -203,7 +204,7 @@ function Vocab({ all, subject }: { all: Entry[]; subject: string }) {
             {R.mode === 'type' && <div class="desc">내 답 <span class={R.last ? '' : 'strike'}>{R.input || '(미입력)'}</span></div>}
             <div class="answer-text">정답 <span class="hl">{primary(e)}</span></div>
             {e.terms.length > 1 && <div class="desc">인정 표기: {e.terms.join(' / ')}</div>}
-            <div class="desc">{e.desc}</div>
+            <div class="desc">{symText(e.desc)}</div>
           </div>
           <button class="primary-btn split" onClick={next}>{R.idx + 1 >= R.items.length ? '결과 보기' : '다음 문제'}<span class="m">Enter →</span></button>
         </>}
