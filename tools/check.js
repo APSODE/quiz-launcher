@@ -178,7 +178,8 @@ for (const f of quizzes) {
   s.files++; s.terms += r.terms.length;
   r.questions.forEach((q, i) => {
     const at = `${f.p}:${i + 1}`;
-    const t = Array.isArray(q.rubric) && q.rubric.length ? 'essay' : q.answer === true || q.answer === false ? 'ox' : (Array.isArray(q.choices) && q.choices.length ? 'choice' : 'short');
+    const t = Array.isArray(q.rubric) && q.rubric.length ? 'essay' : q.type === 'numeric' || Array.isArray(q.fields) ? 'numeric'
+      : q.answer === true || q.answer === false ? 'ox' : (Array.isArray(q.choices) && q.choices.length ? 'choice' : 'short');
     s[t] = (s[t] || 0) + 1;
     if (typeof q.question !== 'string' || !q.question.trim()) err(at, 'question 이 비어 있습니다');
     if (!q.explanation && t !== 'essay') warn(at, 'explanation 이 없습니다');
@@ -193,6 +194,30 @@ for (const f of quizzes) {
         if (typeof r.id !== 'string' || !r.id.trim()) err(w, 'id 가 비어 있습니다'); else if (rids.has(r.id)) err(w, `id 가 겹칩니다: ${r.id}`); else rids.add(r.id);
         if (typeof r.criterion !== 'string' || !r.criterion.trim()) err(w, 'criterion 이 비어 있습니다');
         if (!Number.isInteger(r.points) || r.points < 1) err(w, 'points 는 1 이상의 정수여야 합니다');
+      });
+    }
+    // 계산형: packages/core validate.ts validateNumeric 와 같은 핵심 규칙 (신뢰수준 · 유의수준 경고는 업로드 검사에서만)
+    if (['확률및통계'].includes(subj) && t !== 'numeric') err(at, `${subj}은(는) 계산형(type "numeric") 문항만 낼 수 있습니다`);
+    if (t === 'numeric') {
+      if (typeof q.hint !== 'string' || !q.hint.trim()) err(at, 'hint 가 없습니다 (계산형은 힌트 필수)');
+      if (q.answer != null || q.answers != null || q.choices != null) err(at, '계산형에는 answer · answers · choices 를 쓰지 않습니다 (정답은 fields 안에)');
+      if (!Array.isArray(q.fields) || !q.fields.length) err(at, '계산형 fields(입력 칸)가 비어 있습니다');
+      else q.fields.forEach((f, k) => {
+        const w = `${at} 칸 ${k + 1}`;
+        if (!f || typeof f !== 'object') { err(w, '칸은 객체여야 합니다'); return; }
+        if (typeof f.label !== 'string' || !f.label.trim()) err(w, 'label 이 비어 있습니다');
+        if ('choices' in f) {
+          if (!Array.isArray(f.choices) || f.choices.length < 2 || f.choices.some(c => typeof c !== 'string' || !c.trim())) err(w, '선택 칸 choices 는 비어 있지 않은 문자열 2개 이상이어야 합니다');
+          else if (typeof f.answer !== 'string' || !f.choices.includes(f.answer)) err(w, `선택 칸 answer 가 choices 안에 없습니다: ${JSON.stringify(f.answer)}`);
+        } else if (typeof f.value !== 'number' || !Number.isFinite(f.value)) err(w, `숫자 칸 value 는 유한한 수여야 합니다: ${JSON.stringify(f.value)}`);
+      });
+    }
+    if (q.tables != null) {
+      if (t !== 'numeric') err(at, 'tables(분포표 값)는 계산형 문항에만 씁니다');
+      else if (!Array.isArray(q.tables)) err(at, 'tables 는 배열이어야 합니다');
+      else q.tables.forEach((x, k) => {
+        if (!x || typeof x !== 'object' || typeof x.label !== 'string' || !x.label.trim()) err(`${at} 표 값 ${k + 1}`, 'label 이 비어 있습니다');
+        else if (typeof x.value !== 'number' || !Number.isFinite(x.value)) err(`${at} 표 값 ${k + 1}`, `value 는 유한한 수여야 합니다: ${JSON.stringify(x.value)}`);
       });
     }
     if (q.difficulty != null && !DIFFICULTIES.includes(q.difficulty)) err(at, `difficulty 는 "기초" · "표준" · "심화" 중 하나: ${JSON.stringify(q.difficulty)}`);
@@ -350,7 +375,7 @@ if (DUP) {
 // ── 출력 ──
 if (!QUIET) {
   console.log('■ 문제 세트 · 용어집');
-  for (const [k, s] of Object.entries(qStats)) console.log(`  ${k}: 파일 ${s.files} · OX ${s.ox} · 객관식 ${s.choice} · 단답형 ${s.short}${s.terms ? ' · 용어 ' + s.terms : ''}${s.cross ? ` · 다른 파일과 같은 문제 ${s.cross}${STATS ? '' : ' (--stats 로 목록)'}` : ''}`);
+  for (const [k, s] of Object.entries(qStats)) console.log(`  ${k}: 파일 ${s.files} · OX ${s.ox} · 객관식 ${s.choice} · 단답형 ${s.short}${s.numeric ? ' · 계산형 ' + s.numeric : ''}${s.terms ? ' · 용어 ' + s.terms : ''}${s.cross ? ` · 다른 파일과 같은 문제 ${s.cross}${STATS ? '' : ' (--stats 로 목록)'}` : ''}`);
   if (STATS && crossDup.length) { console.log('  다른 파일과 같은 문제:'); crossDup.forEach(x => console.log('    ' + x)); }
   console.log('■ 연습 문항');
   for (const p of pStats) {

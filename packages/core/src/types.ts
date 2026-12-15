@@ -1,8 +1,15 @@
 // 콘텐츠 · API 공통 타입. 서버와 웹은 이 파일을 계약으로 삼는다(docs/설계_v2.md 13 · 14장).
 
-export type QuestionType = 'ox' | 'choice' | 'short' | 'essay';
+export type QuestionType = 'ox' | 'choice' | 'short' | 'essay' | 'numeric';
 /** 서술형을 낼 수 있는 과목 (우선 C++만 — 2026-12-04 결정). 다른 과목은 업로드 검사에서 막는다 */
 export const ESSAY_SUBJECTS = ['C++프로그래밍'];
+/** 계산형만 내는 과목 (2026-12-15 결정). 이 과목에 다른 유형이 있으면 업로드 검사 오류 */
+export const NUMERIC_ONLY_SUBJECTS = ['확률및통계'];
+/** 계산형 숫자 칸 허용오차(절대값). |입력 − 정답| ≤ 이 값이면 맞음 */
+export const NUMERIC_TOLERANCE = 0.01;
+/** 계산형 문제 본문에 쓸 수 있는 신뢰수준(%) · 유의수준(α). 이 밖의 값이면 업로드 경고 */
+export const NUMERIC_CONFIDENCE_LEVELS = [90, 95, 99];
+export const NUMERIC_ALPHAS = [0.10, 0.05, 0.01];
 export type Exam = '중간고사' | '기말고사';
 export const EXAMS: Exam[] = ['중간고사', '기말고사'];
 export type Kind = '일반문제' | '모의고사' | '기출' | '단어집';
@@ -22,6 +29,8 @@ export interface Question {
   choices?: string[];
   answerIndex?: number;      // 객관식: 0-기반 정답 번호(-1 = 잘못된 정답)
   answers?: string[];        // 단답: 인정 표기(첫 번째가 대표)
+  fields?: NumericField[];   // 계산형: 입력 칸(화면 순서대로)
+  tables?: NumericTableValue[];   // 계산형(선택): 문제 아래 '분포표 값' 줄에 보여 줄 표 값
   // 서술형(rubric 이 있으면 서술형). 모범답안 · 기준표 · 채점 참고는 서버만 갖고, 브라우저에는 채점 결과와 함께 보낸다
   modelAnswer?: string;
   rubric?: RubricElement[];
@@ -33,6 +42,17 @@ export interface Question {
   stats?: { n: number; correct: number };   // 서버: 첫 풀이 통계(사용자별 첫 시도만)
   outOfScope?: string[];     // 서버: 현재 시험 범위 밖 의심 이유(scopeIssues)
 }
+
+/** 계산형 입력 칸. 숫자 칸 = value(정답 수, 허용오차 NUMERIC_TOLERANCE), 선택 칸 = choices + answer(choices 중 하나) */
+export type NumericField = NumericValueField | NumericChoiceField;
+export interface NumericValueField { label: string; value: number }
+export interface NumericChoiceField { label: string; choices: string[]; answer: string }
+/** 계산형 분포표 값 하나 (예: { label: "t₀.₀₂₅(15)", value: 2.131 }). 채점과 무관, 표시만 */
+export interface NumericTableValue { label: string; value: number }
+/** 계산형 분포표 값 이름에 쓸 수 있는 꼬리 확률(z₀.₀₂₅ · t₀.₀₅(10) · χ²₀.₉₇₅ 등). 90 · 95 · 99% 의 한쪽 · 양쪽 꼬리와 그 여확률 */
+export const NUMERIC_TAIL_PROBS = [0.10, 0.05, 0.025, 0.01, 0.005, 0.90, 0.95, 0.975, 0.99, 0.995];
+/** 계산형 채점 결과: fields = 칸별 맞음/틀림(칸 순서대로), correct = 모든 칸이 맞음 */
+export interface NumericGrade { correct: boolean; fields: boolean[] }
 
 /** 서술형 채점 기준 요소. accept = 같은 뜻으로 인정할 표현 예, reject = 틀림으로 볼 흔한 오답 */
 export interface RubricElement { id: string; criterion: string; points: number; accept?: string[]; reject?: string[] }
@@ -134,8 +154,10 @@ export interface Me { id: number; username: string; nickname: string; role: Role
 // ── 세션 (POST /api/sessions) ──
 /** endless = 끝없이 풀기(10문제 묶음마다 한 세션). 같은 사용자 · 문항은 하루(한국 시간) 한 번만 점수 · 복습에 센다 */
 export type SessionKind = 'set' | 'review' | 'partial' | 'endless';
-/** 원래 답: OX = boolean, 객관식 = 보기 번호(0-기반), 단답 = 문자열 */
-export type RawAnswer = boolean | number | string | null;
+/** 계산형 원래 답: 칸 순서대로. 숫자 칸 = 입력한 글(또는 수), 선택 칸 = 고른 보기 글(또는 보기 번호 0-기반), 비운 칸 = null */
+export type NumericRaw = (string | number | null)[];
+/** 원래 답: OX = boolean, 객관식 = 보기 번호(0-기반), 단답 = 문자열, 계산형 = 칸별 배열(NumericRaw) */
+export type RawAnswer = boolean | number | string | NumericRaw | null;
 export interface SessionSubmit {
   clientSessionId: string;
   kind: SessionKind;
@@ -157,8 +179,10 @@ export interface SessionResult {
   scoredCorrect: number;
   score: number;
   total: number;
-  results: { itemId: string; correct: boolean }[];
+  /** fields = 계산형 문항만: 칸별 맞음/틀림(문항의 fields 순서). 다른 유형은 없음 */
+  results: SessionItemResult[];
 }
+export interface SessionItemResult { itemId: string; correct: boolean; fields?: boolean[] }
 
 // ── 오답 분석 (GET /api/me/analysis?subject=&exam=) ──
 export interface AnalysisItemStat { itemId: string; setPath: string; category: string; unit: string; n: number; wrong: number; lastOk: boolean; at: number }

@@ -92,7 +92,7 @@ function resumedEssays(r: Resume): Record<number, EssayRun> {
 
 export function KeyHint({ act }: { act: KeyAct }) { const t = keyHintText(act); return t ? <span class="key-hint">{t}</span> : null; }
 export const pad2 = (n: number) => String(n).padStart(2, '0');
-export const KIND: Record<Item['type'], string> = { ox: 'OX', choice: '객관식', short: '단답', essay: '서술형' };
+export const KIND: Record<Item['type'], string> = { ox: 'OX', choice: '객관식', short: '단답', essay: '서술형', numeric: '계산형' };
 /** 분류 · 난이도 · 범위 밖 의심 (띠 위 · 결과 줄에서 같은 모양) */
 export function Meta({ it }: { it: Item }) {
   return <>{it.category}{' · '}<DifficultyBadge item={it} />{it.outOfScope?.length ? <>{' · '}<ScopeBadge reasons={it.outOfScope} /></> : null}</>;

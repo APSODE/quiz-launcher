@@ -10,7 +10,7 @@ import { fail, str } from './util.ts';
 
 interface ReportRow { id: number; item_id: string; type: string; body: string | null; snapshot: string; admin_note: string | null; resolved_at: number | null }
 interface RejectRow { id: number; upload_id: number; subject: string | null; exam: string | null; title: string | null; reject_reason: string | null; reject_flags: string | null; decided_by: string | null; raw_json: string; decided_at: number | null }
-interface RawQ { question?: unknown; choices?: unknown; answer?: unknown; answers?: unknown; answerIndex?: unknown; explanation?: unknown }
+interface RawQ { question?: unknown; choices?: unknown; answer?: unknown; answers?: unknown; answerIndex?: unknown; fields?: unknown; explanation?: unknown }
 
 const nfc = (s: unknown) => String(s ?? '').normalize('NFC').trim();
 const norm = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -43,7 +43,7 @@ export function feedbackRoutes(): Hono<Env> {
       const flags = parse<ItemFlag[]>(f.reject_flags, []).map((fl) => {
         const head = norm(fl.question).replace(/…$/, '');
         const q = head ? qs.find((x) => norm(x.question).startsWith(head)) : undefined;
-        return { ...fl, item: q ? { question: q.question, choices: q.choices, answer: q.answer, answers: q.answers, answerIndex: q.answerIndex, explanation: q.explanation } : null };
+        return { ...fl, item: q ? { question: q.question, choices: q.choices, answer: q.answer, answers: q.answers, answerIndex: q.answerIndex, ...(q.fields != null ? { fields: q.fields } : {}), explanation: q.explanation } : null };
       });
       return { id: f.id, uploadId: f.upload_id, subject: f.subject ?? '?', exam: f.exam ?? '?', title: f.title ?? '', rejectReason: f.reject_reason ?? '', decidedBy: f.decided_by ?? '', decidedAt: f.decided_at, flags };
     });

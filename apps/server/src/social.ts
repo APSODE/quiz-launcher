@@ -1,7 +1,7 @@
 // 문항 신고 · 댓글 (설계 9장) + 관리자 기능(신고 처리 · 별칭 · 초대 · 계정 · 콘텐츠)
 import { Hono } from 'hono';
 import {
-  REPORT_TYPES,
+  REPORT_TYPES, numericText,
   type AdminUserView, type AliasCandidateView, type CommentView, type InviteView, type Item, type ReportType, type ReportView,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -21,7 +21,7 @@ function commentView(app: AppContext, r: CommentRow, me: number): CommentView {
   return { id: r.id, itemId: app.resolve(r.item_id), nickname: nick, mine: r.user_id === me, body: r.body, createdAt: r.created_at, updatedAt: r.updated_at };
 }
 const answerOf = (q: Item): unknown =>
-  q.type === 'ox' ? q.answer : q.type === 'choice' ? (q.choices ?? [])[q.answerIndex ?? -1] ?? null : q.displayAnswer ?? (q.answers ?? [])[0] ?? null;
+  q.type === 'numeric' ? numericText(q) : q.type === 'ox' ? q.answer : q.type === 'choice' ? (q.choices ?? [])[q.answerIndex ?? -1] ?? null : q.displayAnswer ?? (q.answers ?? [])[0] ?? null;
 
 /** 문항 신고 하나 저장(신고 당시 문항 글 · 정답 · 해설 · 세트 경로를 남긴다). 신고 화면 · 나만 숨기기(관리자에게도 신고)가 같이 쓴다 */
 export function createReport(app: AppContext, userId: number, rawItemId: string, type: ReportType, text: string): number {

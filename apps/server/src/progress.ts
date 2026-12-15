@@ -5,7 +5,7 @@ import { filledRaw, matchProgress, type ExamProgress, type ProgressAnswer, type 
 import type { AppContext } from './context.ts';
 import { all, get, run } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
-import { body, fail, now, str } from './util.ts';
+import { body, fail, now, numericRaw, str } from './util.ts';
 import { hiddenIds } from './hidden.ts';
 
 interface Row { set_path: string; run_id: string; data: string | null; saved_at: number }
@@ -37,6 +37,7 @@ function rawOf(v: unknown): RawAnswer {
   if (typeof v === 'boolean') return v;
   if (typeof v === 'number' && Number.isInteger(v)) return v;
   if (typeof v === 'string' && v.length <= MAX_TEXT) return v;
+  if (Array.isArray(v)) { const n = numericRaw(v); if (n) return n; }   // 계산형: 칸별 입력
   return fail(400, '답 형식이 올바르지 않습니다.');
 }
 function parseProgress(b: Record<string, unknown>, path: string): SetProgress {

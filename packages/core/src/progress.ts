@@ -43,11 +43,14 @@ export interface ProgressState { progress: SetProgress | null; cleared: { runId:
 export interface ProgressSummary { setPath: string; subject: string; exam: Exam; title: string; answered: number; total: number; examMode: boolean; savedAt: number }
 
 /** 질문 글 · 보기가 그대로인지 보는 지문. 고정 ID 문항은 글이 바뀌어도 ID 가 같아서 따로 본다 */
-export function itemPrint(q: Pick<Question, 'type' | 'question' | 'choices'>): string {
-  return questionHash([q.type, q.question, ...(q.choices || [])].join('\u0001'));
+export function itemPrint(q: Pick<Question, 'type' | 'question' | 'choices'> & { fields?: Question['fields'] }): string {
+  // 계산형: 답이 칸 순서대로라 칸 이름 · 선택 칸 보기가 바뀌어도 다른 문항으로 본다 (다른 유형은 예전과 같은 값)
+  const fs = q.type === 'numeric' ? (q.fields || []).map((f) => [f.label, ...('choices' in f ? f.choices : [])].join('\u0002')) : [];
+  return questionHash([q.type, q.question, ...(q.choices || []), ...fs].join('\u0001'));
 }
 /** 답을 적었는가 (건너뛴 서술형도 지나온 문항으로 센다). 일반 풀이는 비워 두고 확인한 것도 answers 에 들어 있다 */
-export const filledRaw = (raw: RawAnswer | undefined): boolean => raw != null && (typeof raw !== 'string' || raw.trim() !== '');
+export const filledRaw = (raw: RawAnswer | undefined): boolean => raw != null
+  && (Array.isArray(raw) ? raw.some((x) => x != null && String(x).trim() !== '') : typeof raw !== 'string' || raw.trim() !== '');
 
 /** 저장된 답을 지금 세트에 맞춘다: 그대로인 문항의 답만 남기고, 빠지거나 고쳐진 수를 센다 */
 export function matchProgress<T extends Question & { itemId: string }>(p: SetProgress, items: T[]): { kept: Map<string, ProgressAnswer>; changed: number } {

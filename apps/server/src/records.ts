@@ -1,8 +1,8 @@
 // 콘텐츠 조회 · 풀이 세션 · 오답 분석 · 복습 · 리더보드 · 과목 표시 설정 (설계 3 · 5 · 6 · 7 · 10.4장)
 import { Hono } from 'hono';
 import {
-  gradeAnswer, publicItem, newCardState, reviewCard, EXAMS, REVIEW_COUNTS,
-  type Analysis, type EndlessItem, type EndlessItemState, type EndlessPool, type EndlessSummary, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionKind, type SessionResult,
+  gradeAnswer, gradeNumeric, publicItem, newCardState, reviewCard, EXAMS, REVIEW_COUNTS,
+  type Analysis, type EndlessItem, type EndlessItemState, type EndlessPool, type EndlessSummary, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionItemResult, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -10,7 +10,7 @@ import { all, get, run, tx, UPSERT_FIRST_ATTEMPT } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
 import { withEtag } from './tokens.ts';
 import { finishProgress, progressRoutes } from './progress.ts';
-import { body, fail, int, now, str } from './util.ts';
+import { body, fail, int, now, numericRaw, str } from './util.ts';
 import { dayStart, kstDay } from './live.ts';
 import { hiddenIds } from './hidden.ts';
 
@@ -37,12 +37,26 @@ const cardState = (r: CardRow): SrsCardState => ({
 
 function storedResult(app: AppContext, sessionId: number, duplicate: boolean): SessionResult {
   const s = get<{ id: number; score: number; total: number; counted: number }>(app.db, 'SELECT * FROM quiz_sessions WHERE id = ?', sessionId)!;
-  const rows = all<{ item_id: string; correct: number; scored: number }>(app.db, 'SELECT item_id, correct, scored FROM session_answers WHERE session_id = ? ORDER BY seq', sessionId);
+  const rows = all<{ item_id: string; correct: number; scored: number; raw_answer: string | null }>(app.db, 'SELECT item_id, correct, scored, raw_answer FROM session_answers WHERE session_id = ? ORDER BY seq', sessionId);
   const sc = s.counted ? rows.filter((r) => r.scored) : [];
   return {
     sessionId, duplicate, counted: !!s.counted, scored: sc.length, scoredCorrect: sc.filter((r) => r.correct).length,
-    score: s.score, total: s.total, results: rows.map((r) => ({ itemId: r.item_id, correct: !!r.correct })),
+    score: s.score, total: s.total, results: rows.map((r) => itemResult(app, r.item_id, !!r.correct, r.raw_answer)),
   };
+}
+/** 문항 하나의 결과. 계산형은 저장된 답을 지금 문항의 칸으로 다시 채점해 칸별 맞음/틀림을 붙인다(DB 에는 문항 정답 여부만 둔다) */
+function itemResult(app: AppContext, itemId: string, correct: boolean, rawJson: string | null): SessionItemResult {
+  const q = app.content.item(itemId);
+  if (q?.type !== 'numeric') return { itemId, correct };
+  let raw: RawAnswer = null;
+  try { raw = rawJson ? JSON.parse(rawJson) as RawAnswer : null; } catch { /* 옛 기록 */ }
+  return { itemId, correct, fields: gradeNumeric(q, raw).fields };
+}
+/** 저장할 원래 답: 계산형은 칸별 배열만, 다른 유형은 배열이 아닌 값만 (모양이 틀리면 null = 오답) */
+function cleanRaw(type: string, v: unknown): RawAnswer {
+  if (v === undefined || v === null) return null;
+  if (type === 'numeric') return numericRaw(v) ?? null;
+  return typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string' ? v : null;
 }
 
 /** 세션 저장 · 재채점 · 완료 판정 · SRS 반영 (설계 5 · 7장) */
@@ -65,8 +79,9 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
       if (!ref || ref.subject.normalize('NFC') !== subject || ref.exam !== s.exam) continue;
     }
     seen.add(a.itemId);
-    const correct = gradeAnswer(q, a.raw ?? null);
-    graded.push({ itemId: a.itemId, raw: a.raw ?? null, correct, guessed: correct && a.guess === true, elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
+    const raw = cleanRaw(q.type, a.raw);
+    const correct = gradeAnswer(q, raw);
+    graded.push({ itemId: a.itemId, raw, correct, guessed: correct && a.guess === true, elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
   }
   let counted = false;
   let batch: { id: number; item_ids: string; completed_at: number | null; user_id: number; subject: string; exam: string } | undefined;

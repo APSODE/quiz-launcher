@@ -54,8 +54,10 @@ export function normalizeAnswer(str: unknown): string {
   return String(str).trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-export function qType(q: { answer?: unknown; choices?: unknown; rubric?: unknown }): QuestionType {
+export function qType(q: { answer?: unknown; choices?: unknown; rubric?: unknown; type?: unknown; fields?: unknown }): QuestionType {
   if (Array.isArray(q.rubric) && q.rubric.length > 0) return 'essay';
+  if (q.type === 'numeric' || Array.isArray(q.fields)) return 'numeric';   // 계산형: type 을 적는 유일한 유형
+
   if (typeof q.answer === 'boolean') return 'ox';
   if (Array.isArray(q.choices) && q.choices.length > 0) return 'choice';
   return 'short';

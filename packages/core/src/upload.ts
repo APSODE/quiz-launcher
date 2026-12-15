@@ -10,7 +10,8 @@ import { DIFFICULTIES, EXAMS, KINDS } from './types.ts';
 
 const META_KEYS = new Set(['subject', 'exam', 'kind', 'title', 'unit', 'topic', 'grade', 'semester', 'scopeRev', 'rulesRev', 'replaces']);
 const Q_KEYS = new Set(['id', 'category', 'question', 'answer', 'choices', 'answers', 'displayAnswer', 'hint', 'explanation', 'source', 'difficulty',
-  'modelAnswer', 'rubric', 'gradingNotes']);   // 뒤 셋 = 서술형
+  'modelAnswer', 'rubric', 'gradingNotes',   // 서술형
+  'type', 'fields', 'tables']);               // 계산형 (type 은 "numeric" 만, tables = 분포표 값)
 /** 난이도 비율 경고: 난이도를 적은 문항이 이만큼 이상일 때, 목표 비율과 이만큼(%p) 넘게 다르면 */
 export const MIX_WARN_MIN = 10, MIX_WARN_GAP = 15;
 const T_KEYS = new Set(['terms', 'group', 'desc']);
@@ -54,7 +55,7 @@ export function resolveReplaceIds(questions: { id?: unknown; question?: unknown 
   return out;
 }
 
-const sigOf = (q: Question) => JSON.stringify([q.type, q.question, q.category, q.answer, q.answerIndex, q.choices, q.answers, q.displayAnswer, q.explanation, q.hint, q.source, q.difficulty, q.modelAnswer, q.rubric, q.gradingNotes]);
+const sigOf = (q: Question) => JSON.stringify([q.type, q.question, q.category, q.answer, q.answerIndex, q.choices, q.answers, q.displayAnswer, q.explanation, q.hint, q.source, q.difficulty, q.modelAnswer, q.rubric, q.gradingNotes, q.fields, q.tables]);
 
 /** 원본 세트와 업로드 문항 비교 (parsed = 업로드를 파싱한 문항, ids = resolveReplaceIds) */
 export function replaceDiff(target: ReplaceTarget, parsed: Question[], ids: (string | null | undefined)[]): ReplaceDiff {
@@ -122,6 +123,8 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
     const x = q as Record<string, unknown>;
     if (x.difficulty != null && !DIFFICULTIES.includes(x.difficulty as Difficulty)) err(`${i + 1}번`, `difficulty 는 "기초" · "표준" · "심화" 중 하나여야 합니다: ${JSON.stringify(x.difficulty)}`);
     if (x.source != null && (typeof x.source !== 'string' || !x.source.trim())) err(`${i + 1}번`, 'source 는 비어 있지 않은 문자열이어야 합니다.');
+    if (x.type != null && x.type !== 'numeric') err(`${i + 1}번`, `type 은 계산형("numeric")에만 씁니다(다른 유형은 모양으로 판별): ${JSON.stringify(x.type)}`);
+    if (x.fields != null && x.type !== 'numeric') err(`${i + 1}번`, 'fields 는 계산형(type "numeric") 문항에만 씁니다.');
     if (x.id != null) {
       if (m.replaces == null) err(`${i + 1}번`, 'id 는 교체 업로드(meta.replaces)에서만 쓸 수 있습니다.');
       else if (typeof x.id !== 'string' || !x.id.trim()) err(`${i + 1}번`, 'id 는 비어 있지 않은 문자열이어야 합니다.');

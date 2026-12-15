@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { HTTPException } from 'hono/http-exception';
+import type { NumericRaw } from '@quiz/core';
 
 export const now = () => Date.now();
 export const randomToken = () => randomBytes(32).toString('base64url');
@@ -36,6 +37,13 @@ export function int(v: unknown, name: string): number {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
   if (typeof n !== 'number' || !Number.isInteger(n)) fail(400, `${name} 는 정수여야 합니다.`);
   return n;
+}
+/** 계산형 답(칸별 배열) 형식: 칸 16개 이하, 칸마다 null · 유한수 · 200자 이하 글. 아니면 undefined */
+export const NUMERIC_RAW_MAX = { fields: 16, text: 200 } as const;
+export function numericRaw(v: unknown): NumericRaw | undefined {
+  if (!Array.isArray(v) || v.length > NUMERIC_RAW_MAX.fields) return undefined;
+  const ok = v.every((x) => x === null || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= NUMERIC_RAW_MAX.text));
+  return ok ? v as NumericRaw : undefined;
 }
 export async function body(c: { req: { json: () => Promise<unknown> } }): Promise<Record<string, unknown>> {
   try {

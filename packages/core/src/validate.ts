@@ -3,7 +3,7 @@ import { normalizeAnswer } from './parse.ts';
 import { questionHash } from './itemId.ts';
 import { hasStrayBacktick } from './codespan.ts';
 import type { CheckMessage, ParsedSet } from './types.ts';
-import { EXAMS, ESSAY_SUBJECTS } from './types.ts';
+import { EXAMS, ESSAY_SUBJECTS, NUMERIC_ALPHAS, NUMERIC_CONFIDENCE_LEVELS, NUMERIC_ONLY_SUBJECTS, NUMERIC_TAIL_PROBS } from './types.ts';
 
 export function validateParsedSet(set: ParsedSet, opts: { requireExam?: boolean } = {}): CheckMessage[] {
   const out: CheckMessage[] = [];
@@ -17,8 +17,10 @@ export function validateParsedSet(set: ParsedSet, opts: { requireExam?: boolean 
   const seenQ = new Map<string, number>();
   const seenId = new Map<string, number>();
   let oxTrue = 0, oxAll = 0;
+  const numericOnly = NUMERIC_ONLY_SUBJECTS.includes(set.group.normalize('NFC'));
   set.questions.forEach((q, i) => {
     const w = `${i + 1}번`;
+    if (numericOnly && q.type !== 'numeric') err(w, `${set.group.normalize('NFC')}은(는) 계산형(type "numeric") 문항만 낼 수 있습니다.`);
     if (typeof q.question !== 'string' || !q.question.trim()) err(w, 'question 이 비어 있습니다.');
     if (q.answer === 'true' || q.answer === 'false') err(w, 'OX 정답이 문자열입니다(따옴표 없이 true/false).');
     if (!q.explanation && q.type !== 'essay') warn(w, 'explanation 이 없습니다.');
@@ -41,6 +43,8 @@ export function validateParsedSet(set: ParsedSet, opts: { requireExam?: boolean 
       if (ch.some((c) => /^\s*([①-⑩]|\d+[.)](\s|$))/.test(String(c)))) err(w, '보기 앞에 번호를 붙이지 않습니다.');
     }
     if (q.type === 'essay') validateEssay(q, w, err, warn, set.group);
+    if (q.type === 'numeric') validateNumeric(q, w, err, warn);
+    else if (q.tables != null) err(w, 'tables(분포표 값)는 계산형(type "numeric") 문항에만 씁니다.');
     if (q.type === 'short') {
       if (!q.answers || !q.answers.length || q.answers.every((a) => !String(a).trim())) err(w, '단답 정답(answers)이 비어 있습니다.');
     }
@@ -82,6 +86,92 @@ function validateEssay(q: ParsedSet['questions'][number], w: string, err: (w: st
   if ((q.rubric || []).length > 8) err(w, '기준 요소는 8개까지입니다.');
   if (total && total !== 10) warn(w, `기준표 점수 합이 ${total}점입니다(보통 10점).`);
   if (q.gradingNotes != null && typeof q.gradingNotes !== 'string') err(w, 'gradingNotes 는 문자열이어야 합니다.');
+}
+
+/** 계산형: hint 필수 · 칸(fields) 모양 · 다른 유형 필드 섞임 · 본문의 신뢰수준 · 유의수준 */
+function validateNumeric(q: ParsedSet['questions'][number], w: string, err: (w: string, m: string) => void, warn: (w: string, m: string) => void): void {
+  if (!String(q.hint ?? '').trim()) err(w, 'hint 가 없습니다(계산형은 힌트 필수 — 쓸 공식이나 첫 단계 한 줄).');
+  if (q.answer != null || q.answers != null || q.choices != null || q.rubric != null) err(w, '계산형에는 answer · answers · choices · rubric 을 쓰지 않습니다(정답은 fields 안에).');
+  const fs: unknown = q.fields;
+  if (!Array.isArray(fs) || !fs.length) { err(w, '계산형 fields(입력 칸)가 비어 있습니다.'); }
+  else {
+    if (fs.length > 8) err(w, '입력 칸은 8개까지입니다.');
+    const labels = new Set<string>();
+    fs.forEach((f: unknown, k) => {
+      const at = `${w} 칸 ${k + 1}`;
+      if (!f || typeof f !== 'object' || Array.isArray(f)) { err(at, '칸은 객체여야 합니다.'); return; }
+      const x = f as Record<string, unknown>;
+      for (const key of Object.keys(x)) if (!['label', 'value', 'choices', 'answer'].includes(key)) err(at, `받지 않는 필드: ${key}`);
+      if (typeof x.label !== 'string' || !x.label.trim()) err(at, 'label(칸 이름, 예: "하한")이 비어 있습니다.');
+      else if (labels.has(x.label.trim())) err(at, `칸 이름이 겹칩니다: ${x.label}`); else labels.add(x.label.trim());
+      if ('choices' in x) {
+        if ('value' in x) err(at, '한 칸에 value 와 choices 를 같이 쓰지 않습니다(숫자 칸 또는 선택 칸 하나만).');
+        const ch = x.choices;
+        if (!Array.isArray(ch) || ch.length < 2 || ch.some((c) => typeof c !== 'string' || !c.trim())) err(at, '선택 칸 choices 는 비어 있지 않은 문자열 2개 이상이어야 합니다.');
+        else {
+          if (new Set(ch.map((c) => normalizeAnswer(c))).size !== ch.length) err(at, '선택 칸에 같은 보기가 두 번 있습니다.');
+          if (typeof x.answer !== 'string' || !ch.includes(x.answer)) err(at, `선택 칸 answer 가 choices 안에 없습니다: ${JSON.stringify(x.answer)}`);
+        }
+      } else {
+        if ('answer' in x) err(at, '숫자 칸 정답은 answer 가 아니라 value(수)로 씁니다.');
+        if (typeof x.value !== 'number' || !Number.isFinite(x.value)) err(at, `숫자 칸 value 는 유한한 수여야 합니다(따옴표 없이): ${JSON.stringify(x.value)}`);
+      }
+    });
+  }
+  const tables: unknown = q.tables;
+  const tableLabels: string[] = [];
+  if (tables != null) {
+    if (!Array.isArray(tables)) err(w, 'tables(분포표 값)는 배열이어야 합니다.');
+    else {
+      if (tables.length > 12) err(w, '분포표 값은 12개까지입니다.');
+      tables.forEach((x: unknown, k) => {
+        const at = `${w} 표 값 ${k + 1}`;
+        if (!x || typeof x !== 'object' || Array.isArray(x)) { err(at, '표 값은 객체여야 합니다.'); return; }
+        const o = x as Record<string, unknown>;
+        for (const key of Object.keys(o)) if (!['label', 'value'].includes(key)) err(at, `받지 않는 필드: ${key}`);
+        if (typeof o.label !== 'string' || !o.label.trim()) err(at, 'label(표 값 이름, 예: "t₀.₀₂₅(15)")이 비어 있습니다.');
+        else tableLabels.push(o.label);
+        if (typeof o.value !== 'number' || !Number.isFinite(o.value)) err(at, `표 값 value 는 유한한 수여야 합니다(따옴표 없이): ${JSON.stringify(o.value)}`);
+      });
+    }
+  }
+  for (const m of levelWarnings(String(q.question ?? ''))) warn(w, m);
+  for (const label of tableLabels) for (const m of [...levelWarnings(label), ...tailWarnings(label)]) warn(w, `분포표 값 "${label}": ${m}`);
+}
+
+const SUB_DIGITS: Record<string, string> = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '.': '.', '‚': '.' };
+/** 분포표 값 이름(z₀.₀₂₅ · t_{0.05}(10) · χ²0.975(9) · F0.05(3,10))의 꼬리 확률이 90 · 95 · 99% 에서 나오는 값이 아니면 경고 문장 */
+export function tailWarnings(label: string): string[] {
+  const t = label.normalize('NFC').replace(/[₀-₉]/g, (c) => SUB_DIGITS[c]);
+  const m = /^\s*(z|t|χ\s*²|χ\s*\^?\s*2|chi\s*\^?\s*2|F)\s*(?:_\s*\{?|\(\s*)?\s*(0?\.\d+)/i.exec(t);
+  if (!m) return [];
+  const p = +m[2];
+  return NUMERIC_TAIL_PROBS.some((x) => near(x, p)) ? [] : [`꼬리 확률 ${m[2]} 는 90 · 95 · 99% 에서 나오지 않습니다(0.10 · 0.05 · 0.025 · 0.01 · 0.005 와 그 여확률만).`];
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+/** 문제 본문의 신뢰수준 · 유의수준이 90 · 95 · 99%(α 0.10 · 0.05 · 0.01) 밖이면 경고 문장 */
+export function levelWarnings(text: string): string[] {
+  const t = text.normalize('NFC');
+  const out = new Set<string>();
+  // v = 퍼센트(신뢰수준) · 비율(유의수준)로 맞춘 값, shown = 본문에 적힌 그대로
+  const conf = (v: number, shown: string) => { if (!NUMERIC_CONFIDENCE_LEVELS.some((x) => near(x, v))) out.add(`신뢰수준 ${shown} 는 쓰지 않습니다(90 · 95 · 99% 만).`); };
+  const alpha = (v: number, shown: string) => { if (!NUMERIC_ALPHAS.some((x) => near(x, v))) out.add(`유의수준 ${shown} 는 쓰지 않습니다(α = 0.10 · 0.05 · 0.01, 곧 10 · 5 · 1% 만).`); };
+  const num = String.raw`(\d+(?:\.\d+)?|\.\d+)`;
+  // 신뢰수준 95% · 신뢰수준 0.95 (% 없이 1 이하면 비율)
+  for (const m of t.matchAll(new RegExp(String.raw`신뢰\s*(?:수준|계수|도)\s*(?:은|는|이|가|을|를|:|=)?\s*${num}\s*(%)?`, 'g'))) {
+    const v = +m[1], pct = !!m[2] || v > 1;
+    conf(pct ? v : v * 100, m[1] + (m[2] ? '%' : ''));
+  }
+  for (const m of t.matchAll(new RegExp(String.raw`${num}\s*%\s*(?:의\s*)?신뢰`, 'g'))) conf(+m[1], m[1] + '%');
+  // 유의수준 5% · 유의수준 0.05 · 유의수준 α = 0.05 (% 없이 1 이상이면 퍼센트) · 5% 유의 · α = 0.05 (1 − α = 0.95 는 빼고)
+  for (const m of t.matchAll(new RegExp(String.raw`유의\s*수준\s*(?:은|는|이|가|을|를|:|=)?\s*(?:[αa]\s*=\s*)?${num}\s*(%)?`, 'g'))) {
+    const v = +m[1], pct = !!m[2] || v >= 1;
+    alpha(pct ? v / 100 : v, m[1] + (m[2] ? '%' : ''));
+  }
+  for (const m of t.matchAll(new RegExp(String.raw`${num}\s*%\s*(?:의\s*)?유의`, 'g'))) alpha(+m[1] / 100, m[1] + '%');
+  for (const m of t.matchAll(new RegExp(String.raw`(?<![-−]\s*)(?:α|알파)\s*=\s*${num}`, 'g'))) alpha(+m[1], m[1]);
+  return [...out];
 }
 
 /** 콘텐츠 경로 해석: <과목>/<분류>/...  */

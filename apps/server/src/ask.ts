@@ -10,13 +10,13 @@
 import { Hono } from 'hono';
 import { timingSafeEqual } from 'node:crypto';
 import {
-  ASK_LABELS, ASK_MAX_QUESTION, gradeAnswer, normalizeAnswer, type AskAdminView, type AskItemView, type AskJobStatus, type AskJobView, type AskKind,
+  ASK_LABELS, ASK_MAX_QUESTION, gradeAnswer, normalizeAnswer, numericText, type AskAdminView, type AskItemView, type AskJobStatus, type AskJobView, type AskKind,
   type AskState, type AskStatus, type Item, type RawAnswer, type SetProgress,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { all, get, run } from './db.ts';
 import { isSuperAdmin, requireSuperAdmin, requireUser, type Env, type UserRow } from './auth.ts';
-import { body, fail, int, now, sha256, str } from './util.ts';
+import { body, fail, int, now, numericRaw, sha256, str } from './util.ts';
 
 /** 지시문을 크게 바꿔 저장된 답을 모두 새로 받고 싶을 때만 올린다 */
 export const ASK_PROMPT_VER = 1;
@@ -51,21 +51,25 @@ const ASKS: Record<ButtonKind, string> = {
 /** 사용자 · 문항 글이 자료 칸이나 끝 표시를 흉내 내지 못하게 */
 const plain = (s: unknown) => String(s ?? '').replace(/<(\/?\s*(?:자료|질문|앞선 대화))/g, '＜$1').replace(/\[끝\]/g, '(끝)');
 
-const answerText = (q: Item) => q.type === 'ox' ? (q.answer ? 'O' : 'X')
+const answerText = (q: Item) => q.type === 'numeric' ? numericText(q) : q.type === 'ox' ? (q.answer ? 'O' : 'X')
   : q.type === 'choice' ? `${(q.answerIndex ?? 0) + 1}. ${q.choices?.[q.answerIndex ?? -1] ?? ''}` : (q.answers ?? []).join(' / ');
 /** 낸 답을 글로. 안 냈으면 '' */
 export function rawAsText(q: Item, raw: RawAnswer): string {
   if (raw == null) return '';
   if (q.type === 'ox') return typeof raw === 'boolean' ? (raw ? 'O' : 'X') : '';
   if (q.type === 'choice') return typeof raw === 'number' && q.choices?.[raw] != null ? `${raw + 1}. ${q.choices[raw]}` : '';
+  if (q.type === 'numeric') return Array.isArray(raw) && raw.some((x) => x != null && String(x).trim() !== '') ? numericText(q, raw).slice(0, WRONG_MAX) : '';
+  if (Array.isArray(raw)) return '';
   return String(raw).trim().slice(0, WRONG_MAX);
 }
 /** 문항 내용 지문: 질문 · 보기 · 정답 · 해설 · 출처 중 하나라도 바뀌면 달라진다 */
-export const askItemHash = (q: Item) => sha256(JSON.stringify([q.type, q.question, q.choices ?? [], q.answer ?? null, q.answerIndex ?? null, q.answers ?? [], q.explanation ?? '', q.source ?? '']));
+export const askItemHash = (q: Item) => sha256(JSON.stringify([q.type, q.question, q.choices ?? [], q.answer ?? null, q.answerIndex ?? null, q.answers ?? [], q.explanation ?? '', q.source ?? '',
+  ...(q.fields ? [q.fields] : []), ...(q.tables ? [q.tables] : [])]));   // 계산형 칸은 있을 때만(다른 유형의 저장된 답 지문이 바뀌지 않게)
 const cacheKey = (q: Item, kind: ButtonKind, wrong: string) => sha256([ASK_PROMPT_VER, askItemHash(q), kind, kind === 'why_wrong' ? normalizeAnswer(wrong) : ''].join('\u0001'));
 
 export function askPrompt(q: Item, subject: string, o: { kind: AskKind; wrong: string; question: string; prev?: { q: string; a: string }[] }): string {
-  const choices = q.type === 'choice' ? `\n보기:\n${(q.choices ?? []).map((c, i) => `${i + 1}. ${plain(c)}`).join('\n')}` : '';
+  const choices = q.type === 'choice' ? `\n보기:\n${(q.choices ?? []).map((c, i) => `${i + 1}. ${plain(c)}`).join('\n')}`
+    : q.type === 'numeric' && q.tables?.length ? `\n분포표 값: ${q.tables.map((x) => `${plain(x.label)} = ${x.value}`).join(' · ')}` : '';
   const prev = o.prev?.length ? `\n<앞선 대화>\n${o.prev.map((p) => `질문: ${plain(p.q)}\n답: ${plain(p.a)}`).join('\n\n')}\n</앞선 대화>\n` : '';
   // 낸 답은 그 답을 낸 사람만 보는 질문에만 넣는다: 나머지 답은 다른 답을 낸 사람도 같이 본다
   const mine = o.kind === 'why_wrong' || o.kind === 'own' ? `낸 답: ${plain(o.wrong) || '(답을 안 냄)'}\n` : '';
@@ -218,7 +222,8 @@ export function askRoutes(): Hono<Env> {
     if (p?.data && (JSON.parse(p.data) as SetProgress).exam) fail(409, '시험 모드로 풀고 있는 세트예요. 시험을 끝내면 물어볼 수 있어요.');
     return q;
   };
-  const rawOf = (v: unknown): RawAnswer => v === null || v === undefined || typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string' ? (v ?? null) : fail(400, '답 형식이 잘못됐습니다.');
+  const rawOf = (v: unknown): RawAnswer => v === null || v === undefined || typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string' ? (v ?? null)
+    : numericRaw(v) ?? fail(400, '답 형식이 잘못됐습니다.');
   const kindsFor = (q: Item, raw: RawAnswer): ButtonKind[] =>
     [gradeAnswer(q, raw) || !rawAsText(q, raw) ? 'why_right' : 'why_wrong', 'easier', 'example', ...(q.type === 'choice' ? ['others' as const] : [])];
   const saved = (app: AppContext, key: string) => get<JobRow>(app.db, "SELECT * FROM ask_jobs WHERE cache_key = ? AND status IN ('pending', 'working', 'done')", key);
