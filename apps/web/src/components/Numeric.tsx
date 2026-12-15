@@ -2,6 +2,7 @@
 // 답(raw)은 칸 순서 배열: 숫자 칸 = 입력한 글(빈칸 null), 선택 칸 = 고른 보기 글(안 고르면 null).
 import { useEffect, useRef } from 'preact/hooks';
 import { filledRaw, gradeNumeric, NUMERIC_TOLERANCE, parseNumericInput, type Item, type NumericField, type NumericRaw, type RawAnswer } from '@quiz/core';
+import { keyAction, keyHintText, type KeyAct } from '../lib/keys.ts';
 
 /** 칸 이름 "검정통계량 z" → 이름 '검정통계량' + 기호 'z' (끝 낱말에 한글이 없을 때만 기호로 본다) */
 export function splitLabel(label: string): { name: string; sym: string } {
@@ -40,10 +41,27 @@ export function NumericTables({ q, light }: { q: Pick<Item, 'type' | 'tables'>; 
     {q.tables.map((t, i) => <span key={i} class="v">{t.label} <i>=</i> {t.value}</span>)}</div>;
 }
 
+/* Player 의 KeyHint 와 같다(서로 불러오지 않게 여기 둔다) */
+function KeyHintText({ act }: { act: KeyAct }) { const t = keyHintText(act); return t ? <span class="key-hint">{t}</span> : null; }
+
 function FieldLabel({ f, forId }: { f: NumericField; forId?: string }) {
   const { name, sym } = splitLabel(f.label);
   const inner = <><b>{name}</b>{sym && <span class="sym">{sym}</span>}</>;
   return forId ? <label for={forId}>{inner}</label> : <label>{inner}</label>;
+}
+
+/** 보기 번호 단축키(설정에서 바꾼 키 포함) → 보기 자리. 없으면 -1 */
+const optOfAct = (act: KeyAct | null) => act && act[0] === 'c' ? +act.slice(1) - 1 : -1;
+/** 커서가 칸 밖에 있을 때 보기 번호 단축키를 받을 선택 칸: 아직 안 고른 첫 칸, 다 골랐으면 마지막 선택 칸. 받을 칸이 없으면 null */
+export function choiceByKey(q: Pick<Item, 'fields'>, vals: (string | null)[], act: KeyAct): { field: number; opt: number; value: string } | null {
+  const opt = optOfAct(act), at = (q.fields || []).map((f, i) => isChoice(f) ? i : -1).filter((i) => i >= 0);
+  if (opt < 0 || !at.length) return null;
+  const field = at.find((i) => vals[i] == null) ?? at[at.length - 1], f = q.fields![field];
+  return isChoice(f) && opt < f.choices.length ? { field, opt, value: f.choices[opt] } : null;
+}
+/** 고른 보기로 커서를 옮긴다(이어서 Enter · ← → 가 듣게) */
+export function focusChoice(field: number, opt: number) {
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(`.nf-list [data-f="${field}"][data-opt="${opt}"]`)?.focus());
 }
 
 /** 칸 입력. Enter = 다음 칸 · 마지막 칸이면 onDone, 선택 칸은 1 · 2 또는 ← → 로 고른다 */
@@ -76,9 +94,10 @@ export function NumericInputs({ q, vals, onChange, onDone, autoFocus = true }: {
             onKeyDown={(e) => {
               if (e.isComposing) return;
               if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); onChange(i, c); if (i + 1 < n) requestAnimationFrame(() => focusField(i + 1)); else onDone(); return; }
-              const d = /^[1-9]$/.test(e.key) ? +e.key - 1 : e.key === 'ArrowRight' ? (k + 1) % f.choices.length : e.key === 'ArrowLeft' ? (k - 1 + f.choices.length) % f.choices.length : -1;
+              const byAct = optOfAct(keyAction(e.code));
+              const d = byAct >= 0 ? byAct : /^[1-9]$/.test(e.key) ? +e.key - 1 : e.key === 'ArrowRight' ? (k + 1) % f.choices.length : e.key === 'ArrowLeft' ? (k - 1 + f.choices.length) % f.choices.length : -1;
               if (d >= 0 && d < f.choices.length) { e.preventDefault(); e.stopPropagation(); pickAt(d); }
-            }}>{c}{k < 9 && <span class="key-hint">{k + 1}</span>}</button>;
+            }}>{c}{k < 6 ? <KeyHintText act={('c' + (k + 1)) as KeyAct} /> : k < 9 && <span class="key-hint">{k + 1}</span>}</button>;
         })}</div></div>;
     }
     return <div class="nf" key={i}><FieldLabel f={f} forId={id} />

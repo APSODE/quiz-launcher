@@ -9,7 +9,7 @@ import { KIND, KeyHint, Meta, pad2, Player, RestartDialog, type PlayItem, type S
 import { Page } from './common.tsx';
 import { Dialog } from './Dialog.tsx';
 import { RichText } from './RichText.tsx';
-import { NumericInputs, NumericTables, numRaw, numVals } from './Numeric.tsx';
+import { choiceByKey, focusChoice, NumericInputs, NumericTables, numRaw, numVals } from './Numeric.tsx';
 
 /** C-1: 풀이 방식 · 제한 시간 고르기 */
 export function ExamStart({ set, back, onStart }: { set: SetDetail; back: { href: string; label: string }; onStart: (mode: 'normal' | { limitMin: number }) => void }) {
@@ -133,6 +133,10 @@ export function ExamPlayer({ title, items, session, backLabel, onBack, history, 
       if (!act) return;
       if (cur.type === 'ox' && (act === 'o' || act === 'x')) { e.preventDefault(); toggle(act === 'o'); }
       else if (cur.type === 'choice' && act[0] === 'c') { const k = +act.slice(1) - 1; if (cur.choices && k < cur.choices.length) { e.preventDefault(); toggle(k); } }
+      else if (cur.type === 'numeric') {
+        const vals = numVals(cur, state.current.ans[cur.itemId]), c = choiceByKey(cur, vals, act);
+        if (c) { e.preventDefault(); vals[c.field] = c.value; set(numRaw(vals)); focusChoice(c.field, c.opt); }
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

@@ -5,7 +5,7 @@ import type { Exam, Item, ItemFlag, RankInfo, RawAnswer, ReportType, SessionKind
 import { invalidateSetStats } from '../lib/setStats.ts';
 import { FLAG_LIMITS, DIFFICULTY_MIN_SOLVERS } from '@quiz/core';
 import { gradeAnswer, gradeNumeric, itemPrint, numericText, type ProgressAnswer } from '@quiz/core';
-import { NumericInputs, NumericResult, NumericTables, numRaw, numVals } from './Numeric.tsx';
+import { choiceByKey, focusChoice, NumericInputs, NumericResult, NumericTables, numRaw, numVals } from './Numeric.tsx';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { pct } from '../lib/util.ts';
 import { keyAction, keyEventUsable, enterUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
@@ -418,6 +418,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       const act = keyAction(e.code); if (!act) return;
       if (cur.type === 'ox' && (act === 'o' || act === 'x')) { e.preventDefault(); pick(act === 'o'); }
       else if (cur.type === 'choice' && act[0] === 'c') { const i = +act.slice(1) - 1; if (cur.choices && i < cur.choices.length) { e.preventDefault(); answer(i); } }
+      else if (cur.type === 'numeric') {
+        const nums = numVals(cur, s.nums), c = choiceByKey(cur, nums, act);
+        if (c) { e.preventDefault(); nums[c.field] = c.value; setSt({ ...s, nums }); focusChoice(c.field, c.opt); }
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
