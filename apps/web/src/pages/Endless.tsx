@@ -1,8 +1,8 @@
-// 끝없이 풀기(/endless?subject=&exam=&u=장&t=유형&weak=1): 10문제 묶음마다 결과 화면 없이 저장하고 이어 푼다.
+// 끝없이 풀기(/endless?subject=&exam=&k=분류&u=장&t=유형&weak=1): 10문제 묶음마다 결과 화면 없이 저장하고 이어 푼다.
 // 그만두면(Esc 포함) 풀던 묶음의 답까지 저장하고 요약을 보여 준다.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { EndlessItem, EndlessPool, Exam, RawAnswer, SessionResult } from '@quiz/core';
-import { numericText } from '@quiz/core';
+import { ENDLESS_FULL_UNIT, endlessUnitsFor, numericText, parseEndlessRange } from '@quiz/core';
 import { submitSessionQueued, api, ApiError } from '../api.ts';
 import { manifest, toast } from '../state.ts';
 import { navigate } from '../lib/router.ts';
@@ -11,7 +11,7 @@ import { pct, unitSort } from '../lib/util.ts';
 import { usePresence } from '../lib/live.ts';
 import { invalidateSetStats } from '../lib/setStats.ts';
 import { hiddenNow, isHidden } from '../lib/hidden.ts';
-import { addToday, CAT_LABEL, dropPool, EndlessQueue, ENDLESS_TYPES, inRange, loadPool, memOf, saveLast, todayCount, type Bundle, type Cat, type Notice, type Range } from '../lib/endless.ts';
+import { addToday, CAT_LABEL, dropPool, EndlessQueue, ENDLESS_TYPES, inRange, kindsLine, loadPool, memOf, saveLast, todayCount, type Bundle, type Cat, type Notice, type Range } from '../lib/endless.ts';
 import { Player, Meta, answerText, type EndlessAnswer, type EndlessMode, type PlayItem } from '../components/Player.tsx';
 import { Page, Spinner, ErrorBox } from '../components/common.tsx';
 import { RichText } from '../components/RichText.tsx';
@@ -28,14 +28,16 @@ interface Stats {
 }
 const freshStats = (): Stats => ({ done: 0, ok: 0, streak: 0, best: 0, againN: 0, againOk: 0, newN: 0, units: new Map(), wrongs: new Map() });
 
-function parseRange(q: URLSearchParams): Range {
-  return { units: q.getAll('u'), types: q.getAll('t'), weak: q.get('weak') !== '0' };
+/** 예전 주소: 장 없는 모의고사 · 기출이 '기타'였다. 지금 '기타'가 없으면 전 범위 묶음으로 읽는다 */
+function oldUnits(units: string[], items: EndlessItem[]): string[] {
+  if (!units.includes('기타') || items.some((i) => i.unit === '기타')) return units;
+  return [...new Set(units.map((u) => u === '기타' ? ENDLESS_FULL_UNIT : u))];
 }
 const IcLoop = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" /></svg>;
 const IcBook = ({ fill }: { fill: boolean }) => <svg width="18" height="18" viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>;
 
 export function EndlessPage({ subject, exam, query }: { subject: string; exam: Exam; query: URLSearchParams }) {
-  const range0 = useMemo(() => parseRange(query), [query.toString()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const range0 = useMemo(() => parseEndlessRange(query), [query.toString()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [gen, setGen] = useState(0);
   const [pool, setPool] = useState<EndlessPool | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -48,15 +50,16 @@ export function EndlessPage({ subject, exam, query }: { subject: string; exam: E
   usePresence({ subject, exam });
   if (err) return <Page><ErrorBox error={err} onRetry={() => setGen((g) => g + 1)} /></Page>;
   if (!pool) return <Spinner text="범위를 불러오는 중…" />;
-  // 주소에 장 · 유형이 없으면 전체
+  // 주소에 분류 · 장 · 유형이 없으면 전체(분류는 빈 목록 = 전체)
   const range: Range = {
-    units: range0.units.length ? range0.units : [...new Set(pool.items.map((i) => i.unit))],
+    kinds: range0.kinds,
+    units: range0.units.length ? oldUnits(range0.units, pool.items) : endlessUnitsFor(pool.items, range0.kinds),
     types: range0.types.length ? range0.types : ENDLESS_TYPES.map((x) => x.t),
     weak: range0.weak,
   };
   const items = pool.items.filter((it) => inRange(it, range) && !isHidden(it.itemId));   // 받아 둔 범위(30초)보다 늦게 숨긴 문항도 뺀다
   if (!items.length) return (
-    <Page narrow back={{ href: back, label: `${subject} ${exam}` }} title="고른 범위에 문제가 없어요" lead="장이나 유형을 바꿔서 다시 시작해 보세요.">
+    <Page narrow back={{ href: back, label: `${subject} ${exam}` }} title="고른 범위에 문제가 없어요" lead="분류 · 장 · 유형을 바꿔서 다시 시작해 보세요.">
       <button class="primary-btn" onClick={() => navigate(back)}>{subject} {exam}로 돌아가기</button>
     </Page>
   );
@@ -156,7 +159,7 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const label = `${subject} · 끝없이 풀기`;
-  const unitsLine = [...range.units].sort(unitSort).join(' · ') + ' · ' + (range.weak ? '약한 것부터' : '그냥 섞기');
+  const unitsLine = (range.kinds.length ? kindsLine(range.kinds) + ' · ' : '') + [...range.units].sort(unitSort).join(' · ') + ' · ' + (range.weak ? '약한 것부터' : '그냥 섞기');
 
   if (phase === 'retry') {
     const list = [...stats.wrongs.values()].sort((a, b) => a.no - b.no).map((w) => w.item);

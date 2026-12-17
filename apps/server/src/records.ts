@@ -1,7 +1,7 @@
 // 콘텐츠 조회 · 풀이 세션 · 오답 분석 · 복습 · 리더보드 · 과목 표시 설정 (설계 3 · 5 · 6 · 7 · 10.4장)
 import { Hono } from 'hono';
 import {
-  gradeAnswer, gradeNumeric, publicItem, newCardState, reviewCard, EXAMS, REVIEW_COUNTS,
+  gradeAnswer, gradeNumeric, publicItem, newCardState, reviewCard, endlessUnitOf, EXAMS, REVIEW_COUNTS,
   type Analysis, type EndlessItem, type EndlessItemState, type EndlessPool, type EndlessSummary, type Exam, type HomeSummary, type LeaderboardRow, type RankInfo, type RankNeighbor, type RawAnswer, type ReviewBatch, type SessionItemResult, type SessionKind, type SessionResult,
   type SessionSubmit, type SrsCardState, type SubjectPref, type SetStat,
 } from '@quiz/core';
@@ -188,7 +188,7 @@ function endlessItems(app: AppContext, userId: number, subject: string, exam: Ex
   for (const set of app.content.data.sets.values()) {
     const sm = set.summary;
     if (sm.subject !== subject || sm.exam !== exam || sm.kind === '단어집') continue;
-    for (const it of set.items) if (it.type !== 'essay' && !hid.has(app.resolve(it.itemId))) out.push({ ...app.withStats(publicItem(it)), setPath: sm.path, unit: sm.unit || '기타' });
+    for (const it of set.items) if (it.type !== 'essay' && !hid.has(app.resolve(it.itemId))) out.push({ ...app.withStats(publicItem(it)), setPath: sm.path, unit: endlessUnitOf(sm.kind, sm.unit), kind: sm.kind });
   }
   return out;
 }

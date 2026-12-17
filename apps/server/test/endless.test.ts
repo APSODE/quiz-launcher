@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs';
 import { makeTestApp, memberClient, answersFor } from './helpers.ts';
 import { all } from '../src/db.ts';
 import { kstDay, weekStartDay } from '../src/live.ts';
+import { endlessUnitOf, ENDLESS_FULL_UNIT } from '@quiz/core';
 
 let t: Awaited<ReturnType<typeof makeTestApp>>;
 beforeAll(async () => { t = await makeTestApp(); }, 60000);
@@ -54,6 +55,35 @@ describe('끝없이 풀기', () => {
     for (const st of pr.json.state) expect(st).toMatchObject({ n: 1, lastOk: !wrongIds.has(st.itemId) });
     const sm = (await a.get('/endless/summary?' + new URLSearchParams({ subject: p.subject, exam: p.exam }))).json;
     expect(sm).toEqual({ total: p.items.length, todo: p.items.length - 10, wrong: wrongIds.size, guessed: 0 });
+  });
+
+  it('범위 응답의 문항마다 분류(kind) · 장(모의고사 · 기출 전 범위 묶음)', async () => {
+    const a = await memberClient(t, 'endk', '끝없이분류');
+    // 분류가 둘 이상이고 장 없는 모의고사 · 기출이 있는 과목 · 시험
+    const by = new Map<string, Set<string>>();
+    let target: { subject: string; exam: string } | null = null;
+    for (const s of t.ctx.content.data.sets.values()) {
+      const sm = s.summary; if (sm.kind === '단어집' || !s.items.some((i) => i.type !== 'essay')) continue;
+      const k = sm.subject + '|' + sm.exam; const ks = by.get(k) ?? new Set(); ks.add(sm.kind); by.set(k, ks);
+    }
+    for (const s of t.ctx.content.data.sets.values()) {
+      const sm = s.summary;
+      if ((by.get(sm.subject + '|' + sm.exam)?.size ?? 0) > 1 && endlessUnitOf(sm.kind, sm.unit) === ENDLESS_FULL_UNIT && s.items.some((i) => i.type !== 'essay')) { target = { subject: sm.subject, exam: sm.exam }; break; }
+    }
+    expect(target).not.toBeNull();
+    const pr = await a.get('/endless/pool?' + new URLSearchParams(target!));
+    expect(pr.status).toBe(200);
+    const sets = t.ctx.content.data.sets;
+    const kinds = new Set<string>();
+    for (const it of pr.json.items) {
+      const sm = [...sets.values()].find((s) => s.summary.path === it.setPath)!.summary;
+      expect(it.kind).toBe(sm.kind);
+      expect(it.unit).toBe(endlessUnitOf(sm.kind, sm.unit));
+      kinds.add(it.kind);
+    }
+    expect(kinds.size).toBeGreaterThan(1);
+    expect(pr.json.items.some((i: any) => i.unit === ENDLESS_FULL_UNIT)).toBe(true);
+    expect(pr.json.items.some((i: any) => i.unit === '기타' && (i.kind === '모의고사' || i.kind === '기출'))).toBe(false);
   });
 
   it('같은 문항은 하루(한국 시간)에 한 번만 점수 · 리더보드 · 복습에 센다', async () => {

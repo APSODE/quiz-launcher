@@ -1,11 +1,11 @@
 // 끝없이 풀기: 과목 화면에서 들어가는 칸(컴퓨터 · 휴대폰)과 범위 고르는 창(시안 B안)
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { EndlessPool, EndlessSummary, Exam } from '@quiz/core';
+import { compactKinds, endlessKindLabel, endlessKindsOf, endlessUnitsFor, followUnits, kindIn, type EndlessPool, type EndlessSummary, type Exam } from '@quiz/core';
 import { api } from '../api.ts';
 import { navigate } from '../lib/router.ts';
 import { unitSort } from '../lib/util.ts';
 import { agoAt } from '../lib/progress.ts';
-import { countRange, ENDLESS_TYPES, endlessUrl, loadLast, loadPool, memOf, type LastRun, type Range } from '../lib/endless.ts';
+import { countRange, ENDLESS_TYPES, endlessUrl, kindsLine, loadLast, loadPool, memOf, type LastRun, type Range } from '../lib/endless.ts';
 import { Dialog } from './Dialog.tsx';
 
 function useEndlessSummary(subject: string, exam: Exam) {
@@ -17,7 +17,7 @@ function useEndlessSummary(subject: string, exam: Exam) {
   }, [subject, exam]);
   return s;
 }
-const lastLine = (l: LastRun) => `${l.units.length > 3 ? `${l.units.slice(0, 3).join(' · ')} 외 ${l.units.length - 3}개` : l.units.join(' · ')} · ${l.n}문제 · ${agoAt(l.at)}`;
+const lastLine = (l: LastRun) => `${l.kinds.length ? kindsLine(l.kinds) + ' · ' : ''}${l.units.length > 3 ? `${l.units.slice(0, 3).join(' · ')} 외 ${l.units.length - 3}개` : l.units.join(' · ')} · ${l.n}문제 · ${agoAt(l.at)}`;
 
 /** 컴퓨터: 과목 화면 오른쪽 칸(오늘의 복습 아래) */
 export function EndlessCard({ subject, exam }: { subject: string; exam: Exam }) {
@@ -51,22 +51,28 @@ export function EndlessButton({ subject, exam }: { subject: string; exam: Exam }
   </>;
 }
 
-/** 범위 고르는 창: 장 · 유형 칩, '약한 것부터' 스위치. 과목은 지금 보던 과목 */
+/** 범위 고르는 창: 분류 · 장 · 유형 칩, '약한 것부터' 스위치. 과목은 지금 보던 과목 */
 export function EndlessStart({ subject, exam, onClose }: { subject: string; exam: Exam; onClose: () => void }) {
   const [pool, setPool] = useState<EndlessPool | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { let live = true; loadPool(subject, exam, 0).then((p) => { if (live) setPool(p); }, (e: Error) => { if (live) setErr(e.message); }); return () => { live = false; }; }, [subject, exam]);
-  const units = useMemo(() => pool ? [...new Set(pool.items.map((i) => i.unit))].sort(unitSort) : [], [pool]);
+  const kinds = useMemo(() => pool ? endlessKindsOf(pool.items) : [], [pool]);
+  const unitsOf = (ks: string[]) => pool ? endlessUnitsFor(pool.items, ks).sort(unitSort) : [];
   const types = useMemo(() => pool ? ENDLESS_TYPES.filter((x) => pool.items.some((i) => i.type === x.t)) : [], [pool]);
   const mem = useMemo(() => memOf(pool?.state ?? []), [pool]);
+  // 창 안에서는 분류를 늘 펼친 목록으로 들고 있다(전체 = 있는 분류 전부). 시작할 때 전체면 주소에서 뺀다
   const [r, setR] = useState<Range | null>(null);
-  // 처음 값: 지난번 범위(지금도 있는 장 · 유형만) → 없으면 전체
+  // 처음 값: 지난번 범위(지금도 있는 분류 · 장 · 유형만) → 없으면 전체
   useEffect(() => {
     if (!pool) return;
     const last = loadLast(subject, exam);
-    const u = last?.units.filter((x) => units.includes(x)) ?? [], t = last?.types.filter((x) => types.some((y) => y.t === x)) ?? [];
-    setR({ units: u.length ? u : units, types: t.length ? t : types.map((x) => x.t), weak: last?.weak ?? true });
+    const k = last?.kinds.filter((x) => kinds.includes(x)) ?? [];
+    const ks = k.length ? k : kinds;
+    const avail = unitsOf(ks);
+    const u = last?.units.filter((x) => avail.includes(x)) ?? [], t = last?.types.filter((x) => types.some((y) => y.t === x)) ?? [];
+    setR({ kinds: ks, units: u.length ? u : avail, types: t.length ? t : types.map((x) => x.t), weak: last?.weak ?? true });
   }, [pool]); // eslint-disable-line react-hooks/exhaustive-deps
+  const units = r ? unitsOf(r.kinds) : [];
   const c = pool && r ? countRange(pool.items, mem, r) : null;
   const toggle = (k: 'units' | 'types', v: string) => setR((x) => {
     if (!x) return x;
@@ -74,8 +80,17 @@ export function EndlessStart({ subject, exam, onClose }: { subject: string; exam
     if (has && x[k].length === 1) return x;   // 하나는 남긴다
     return { ...x, [k]: has ? x[k].filter((y) => y !== v) : [...x[k], v] };
   });
-  const start = () => { if (r && c?.n) navigate(endlessUrl(subject, exam, r)); };
-  const unitN = (u: string) => pool!.items.filter((i) => i.unit === u && (!r || r.types.includes(i.type))).length;
+  // 분류를 바꾸면 장도 따라간다: 장을 모두 골라 두었으면 새 분류의 장 모두, 아니면 새 분류에 없는 장은 뺀다
+  const setKinds = (next: string[]) => setR((x) => x && ({ ...x, kinds: next, units: followUnits(x.units, unitsOf(x.kinds), unitsOf(next)) }));
+  const toggleKind = (v: string) => {
+    if (!r) return;
+    const has = r.kinds.includes(v);
+    if (has && r.kinds.length === 1) return;
+    setKinds(has ? r.kinds.filter((y) => y !== v) : kinds.filter((y) => y === v || r.kinds.includes(y)));
+  };
+  const start = () => { if (r && c?.n) navigate(endlessUrl(subject, exam, { ...r, kinds: compactKinds(r.kinds, kinds) })); };
+  const kindN = (k: string) => pool!.items.filter((i) => i.kind === k && (!r || r.types.includes(i.type))).length;
+  const unitN = (u: string) => pool!.items.filter((i) => i.unit === u && (!r || (kindIn(i, r.kinds) && r.types.includes(i.type)))).length;
   return (
     <Dialog label="끝없이 풀기" onClose={onClose} cls="edlg">
       <div onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); start(); } }}>
@@ -85,6 +100,13 @@ export function EndlessStart({ subject, exam, onClose }: { subject: string; exam
         {err && <div class="banner err" style={{ marginTop: 12 }}>{err}</div>}
         {!pool && !err && <p class="note" style={{ marginTop: 16 }}>범위를 불러오는 중…</p>}
         {pool && r && c && <>
+          <div class="egrp">
+            <div class="lab2"><span>분류</span><span class="muted">여러 개 고를 수 있어요</span></div>
+            <div class="pick-chips">
+              {kinds.map((k) => <button type="button" key={k} class={r.kinds.includes(k) ? 'on' : ''} aria-pressed={r.kinds.includes(k)} onClick={() => toggleKind(k)}>{endlessKindLabel(k)}<span class="m">{kindN(k)}</span></button>)}
+              <button type="button" onClick={() => setKinds(kinds)}>전체</button>
+            </div>
+          </div>
           <div class="egrp">
             <div class="lab2"><span>장</span><span class="muted">여러 개 고를 수 있어요</span></div>
             <div class="pick-chips">

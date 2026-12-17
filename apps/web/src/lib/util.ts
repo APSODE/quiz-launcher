@@ -1,4 +1,5 @@
 // 화면 공통 유틸 (기존 실행기의 색 규칙을 그대로 옮김)
+import { ENDLESS_FULL_UNIT } from '@quiz/core';
 export function hashStr(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -32,7 +33,7 @@ export function escHtml(str: unknown): string {
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 /** 장 정보가 없는 모의고사 묶음 이름 (여러 장을 섞은 실전 · 종합 모의고사) */
-export const FULL_MOCK = '실전 (전 범위)';
+export const FULL_MOCK = ENDLESS_FULL_UNIT;
 /** 화면에서 세트를 묶는 이름. 모의고사는 unit 이 없거나 "모의고사" 면 전 범위 묶음으로 */
 export function unitOf(s: { kind: string; unit?: string }): string {
   if (s.kind === '모의고사' && (!s.unit || s.unit === '모의고사')) return FULL_MOCK;

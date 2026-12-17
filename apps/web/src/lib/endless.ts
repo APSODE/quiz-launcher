@@ -1,7 +1,7 @@
 // 끝없이 풀기: 범위 고르기 · 출제 차례(묶음 만들기) · 지난 범위 기억.
 // 차례: '약한 것부터'면 안 푼 → 틀린 → 찍은 → 맞힌(각 무리 안은 섞음), 끄면 전부 섞음.
 // 틀린 문제는 5~10문제 뒤에 다시 내되 반드시 다음 묶음으로 넘긴다(한 묶음 = 한 세션, 서버가 같은 문항 ID 를 한 세션에 한 번만 받으므로).
-import { ENDLESS_BUNDLE, type EndlessItem, type EndlessItemState, type EndlessPool, type Exam, type QuestionType } from '@quiz/core';
+import { ENDLESS_BUNDLE, endlessKindLabel, endlessRangeQuery, inEndlessRange, type EndlessItem, type EndlessRange, type EndlessItemState, type EndlessPool, type Exam, type QuestionType } from '@quiz/core';
 import { api } from '../api.ts';
 import { lsGet, lsSet } from './util.ts';
 
@@ -15,27 +15,30 @@ export function memOf(state: EndlessItemState[]): Map<string, Mem> {
   return new Map(state.map((s) => [s.itemId, { n: s.n, lastOk: s.lastOk, guessed: s.guessed }]));
 }
 
-export interface Range { units: string[]; types: string[]; weak: boolean }
-export const inRange = (it: EndlessItem, r: Pick<Range, 'units' | 'types'>) => r.units.includes(it.unit) && r.types.includes(it.type);
-export function countRange(items: EndlessItem[], mem: Map<string, Mem>, r: Pick<Range, 'units' | 'types'>) {
+/** kinds 가 비었으면 모든 분류(예전 주소 · 기록 하위 호환) */
+export type Range = EndlessRange;
+export const inRange = (it: EndlessItem, r: Pick<Range, 'kinds' | 'units' | 'types'>) => inEndlessRange(it, r);
+export function countRange(items: EndlessItem[], mem: Map<string, Mem>, r: Pick<Range, 'kinds' | 'units' | 'types'>) {
   const c = { n: 0, new: 0, wrong: 0, guess: 0, ok: 0 };
   for (const it of items) if (inRange(it, r)) { c.n++; c[catOf(mem.get(it.itemId))]++; }
   return c;
 }
+/** 범위 줄에 붙이는 분류 이름(전체면 빈 문자열) */
+export const kindsLine = (kinds: string[] | undefined) => kinds?.length ? kinds.map(endlessKindLabel).join(' · ') : '';
 
-/** 주소: /endless?subject=&exam=&u=장&u=장&t=ox&weak=1 */
+/** 주소: /endless?subject=&exam=&k=분류&u=장&u=장&t=ox&weak=1 (k 가 없으면 모든 분류) */
 export function endlessUrl(subject: string, exam: Exam, r: Range): string {
-  const u = new URLSearchParams({ subject, exam });
-  r.units.forEach((x) => u.append('u', x));
-  r.types.forEach((x) => u.append('t', x));
-  u.set('weak', r.weak ? '1' : '0');
-  return '/endless?' + u.toString();
+  return '/endless?' + endlessRangeQuery(new URLSearchParams({ subject, exam }), { ...r, kinds: r.kinds ?? [] }).toString();
 }
 
 // ── 지난번 범위 (이 브라우저) ──
 export interface LastRun extends Range { n: number; at: number }
 const lastKey = (subject: string, exam: Exam) => `quizV2.endlessLast:${subject}|${exam}`;
-export const loadLast = (subject: string, exam: Exam) => lsGet<LastRun | null>(lastKey(subject, exam), null);
+/** 분류가 없는 예전 기록은 모든 분류로 본다 */
+export function loadLast(subject: string, exam: Exam): LastRun | null {
+  const v = lsGet<(Omit<LastRun, 'kinds'> & { kinds?: string[] }) | null>(lastKey(subject, exam), null);
+  return v ? { ...v, kinds: Array.isArray(v.kinds) ? v.kinds : [] } : null;
+}
 export const saveLast = (subject: string, exam: Exam, v: LastRun) => lsSet(lastKey(subject, exam), v);
 
 // ── 오늘 푼 수 (이 브라우저, 한국 시간 날짜) ──

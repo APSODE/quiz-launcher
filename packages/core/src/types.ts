@@ -215,8 +215,8 @@ export interface SetStat {
 export interface ReviewBatch { batchId: number; subject: string; exam: Exam; due: number; items: (Item & { setPath: string })[] }
 
 // ── 끝없이 풀기 (GET /endless/pool?subject=&exam=) ──
-/** 범위 안 문항(서술형 · 단어집 제외)에 장(unit)을 붙인 것 */
-export type EndlessItem = Item & { setPath: string; unit: string };
+/** 범위 안 문항(서술형 · 단어집 제외)에 장(unit) · 분류(kind)를 붙인 것. 장 없는 모의고사 · 기출은 unit = '실전 (전 범위)' */
+export type EndlessItem = Item & { setPath: string; unit: string; kind: Kind };
 /** 문항별 내 기록(모든 풀이 종류): 푼 횟수 · 마지막 정답 여부 · 마지막에 찍어서 맞혔는지 */
 export interface EndlessItemState { itemId: string; n: number; lastOk: boolean; guessed: boolean; at: number }
 export interface EndlessPool { subject: string; exam: Exam; items: EndlessItem[]; state: EndlessItemState[] }
