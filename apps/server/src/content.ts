@@ -143,7 +143,7 @@ export function loadContent(dir: string): LoadResult {
       const it: Item = { ...q, itemId };
       if (!it.difficulty) { const sd = sidecar.get(parts[0])?.get(itemId); if (sd) it.difficulty = sd; }
       // 범위 밖 의심: 로드할 때마다 현재 범위로 다시 계산(데이터는 바꾸지 않음)
-      const issues = scopeIssues(scope, { unit: parsed.unit, category: q.category, topic: parsed.topic, question: q.question });
+      const issues = scopeIssues(scope, { kind: parts[1] as Kind, unit: parsed.unit, category: q.category, topic: parsed.topic, question: q.question });
       if (issues.length) { it.outOfScope = issues; suspectCount++; }
       its.push(it);
       items.set(itemId, { itemId, setPath: path, subject: parts[0], exam, unit: parsed.unit, category: q.category, question: q.question, index });

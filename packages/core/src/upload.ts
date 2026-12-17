@@ -118,6 +118,7 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
   if (!qa.length && !ta.length) err('파일', 'questions 와 terms 가 모두 비어 있습니다.');
   if (m.kind === '단어집' && !ta.length) err('terms', '단어집은 terms 가 필요합니다.');
   if (m.kind === '개념익히기' && m.unit == null) messages.push({ level: 'warn', where: 'meta', message: '개념익히기 세트는 장별로 묶여 보입니다. unit(예: "7장")을 적어 주세요.' });
+  if (m.kind === '일반문제' && m.unit == null) messages.push({ level: 'warn', where: 'meta', message: '일반문제 세트에 unit 이 없으면 화면에서 "기타" 로 묶입니다. unit(예: "7장")을 적어 주세요.' });
   qa.forEach((q, i) => {
     if (!q || typeof q !== 'object') { err(`${i + 1}번`, '객체여야 합니다.'); return; }
     for (const k of Object.keys(q)) if (!Q_KEYS.has(k)) err(`${i + 1}번`, `받지 않는 필드: ${k}`);
@@ -266,7 +267,7 @@ function scopeAndDifficultyWarnings(data: UploadJson, parsed: ParsedSet, catalog
     if (rev == null) warn('meta', `scopeRev 가 없습니다. 지금 ${data.meta.exam} 범위는 rev ${scope.rev} 입니다.`);
     else if (rev !== scope.rev) warn('meta', `scopeRev ${rev} 가 지금 ${data.meta.exam} 범위(rev ${scope.rev})와 다릅니다. 바뀐 범위를 확인하세요.`);
     qs.forEach((q, i) => {
-      const r = scopeIssues(scope, { unit: parsed.unit, category: q.category, topic: parsed.topic, question: q.question });
+      const r = scopeIssues(scope, { kind: data.meta.kind, unit: parsed.unit, category: q.category, topic: parsed.topic, question: q.question });
       if (r.length) warn(`${i + 1}번`, `범위 밖 의심: ${r.join(' · ')}`);
     });
   } else if (rev != null) warn('meta', `scopeRev 를 적었지만 ${subj} ${data.meta.exam} 에는 등록된 범위가 없습니다.`);

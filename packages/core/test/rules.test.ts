@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, QUESTION_GUIDE_MD, ESSAY_GUIDE_MD, NUMERIC_GUIDE_MD } from '../src/index.ts';
+import { validateWritingRules, formatWritingRules, validateExamScope, buildWritingRules, validateCatalog, DIFFICULTY_RUBRIC_MD, questionGuideMd, ESSAY_GUIDE_MD, NUMERIC_GUIDE_MD, checkUploadFile, EXAMS } from '../src/index.ts';
 
 const catalog = validateCatalog([
   { subject: '운영체제', grade: 2, semester: 2, scope: { 기말고사: { rev: 3, updatedAt: '2026-11-20', units: ['7장', '8장'], include: ['페이지 교체'], exclude: ['Belady'], avoid: ['리눅스 명령어 옵션'], trend: '계산 비중 큼', difficultyMix: { 기초: 2, 표준: 5, 심화: 3 } } } },
   { subject: '컴퓨터네트워크', grade: 2, semester: 2 },
 ]).catalog;
+const GUIDE = questionGuideMd('');
 const rules = { rev: 2, updatedAt: '2026-11-25', avoid: ['단축키 · 메뉴 위치 등 도구 조작법', '수업 운영 정보'] };
 
 describe('validateWritingRules', () => {
@@ -46,7 +47,7 @@ describe('buildWritingRules', () => {
     expect(md).toContain('- 제외: Belady');
     expect(md).toContain('2 : 5 : 3');
     expect(md).toContain('**심화**');
-    expect(md).toContain('"rulesRev": 1');
+    expect(md).toContain('"scopeRev": 3, "rulesRev": 2');
     expect(md.indexOf('## 내지 말 것')).toBeLessThan(md.indexOf('## 시험 범위'));
   });
   it('범위 · 규칙이 없어도 만든다', () => {
@@ -60,7 +61,7 @@ describe('buildWritingRules', () => {
   });
   it('기준표 · 양식 상수', () => {
     expect(DIFFICULTY_RUBRIC_MD).toMatch(/^# 난이도 3단계 기준표/);
-    expect(QUESTION_GUIDE_MD).toContain('0부터 세는 번호');
+    expect(GUIDE).toContain('0부터 세는 번호');
   });
   it('서술형 절은 서술형 과목(C++)의 규칙 md 에만, 업로드 양식 절 안에 붙는다', () => {
     const catalog = [{ subject: 'C++프로그래밍', grade: 2, semester: 2 }, { subject: '운영체제', grade: 2, semester: 2 }] as any;
@@ -76,8 +77,8 @@ describe('buildWritingRules', () => {
 
 describe('계산형 양식', () => {
   it('양식 요약에 계산형 한 줄, 계산형 절은 계산형만 내는 과목(확률및통계)의 규칙 md 에만', () => {
-    expect(QUESTION_GUIDE_MD).toContain('**계산형**');
-    expect(QUESTION_GUIDE_MD).toContain('"type": "numeric"');
+    expect(GUIDE).toContain('**계산형**');
+    expect(GUIDE).toContain('"type": "numeric"');
     const catalog = [{ subject: '확률및통계', grade: 2, semester: 2 }, { subject: '운영체제', grade: 2, semester: 2 }] as any;
     const st = buildWritingRules({ catalog, rules: null, subject: '확률및통계', exam: '기말고사', date: 'x' });
     expect(st).toContain('### 계산형 (숫자 입력 칸)');
@@ -103,5 +104,30 @@ describe('자주 지적된 실수 (pitfalls)', () => {
     const md = buildWritingRules({ catalog: cat, rules: { rev: 3, avoid: ['x'], pitfalls: ['보기는 같은 범주로'] }, subject: '운영체제', exam: '기말고사', date: 'd' });
     expect(md).toMatch(/## 내지 말 것[\s\S]*## 자주 지적된 실수\n\n[^\n]+\n\n- 보기는 같은 범주로\n\n이 시험\(운영체제 기말고사\)에서:\n\n- 계산 문제는 단위를 적는다\n\n## 시험 범위/);
     expect(buildWritingRules({ catalog: cat, rules: { rev: 3, avoid: [] }, subject: '운영체제', exam: '중간고사', date: 'd' })).not.toContain('자주 지적된 실수');
+  });
+});
+
+// 규칙 md 가 시키는 meta 와 업로드 검사가 어긋나지 않는지, 실제 과목목록 · 출제규칙으로 본다
+describe('규칙 md 의 meta 예시 = 업로드 검사', () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8'));
+  const real = validateCatalog(read('과목목록.json')).catalog;
+  const realRules = validateWritingRules(read('출제규칙.json')).rules!;
+  // meta · 단원에 관한 경고만 본다(난이도 비율 · 비슷한 문제 등은 이 시험과 무관)
+  const check = (meta: Record<string, unknown>) => checkUploadFile('a.json', {
+    meta, questions: [{ category: '확인', question: '예시 문항 자리', type: 'numeric', fields: [{ label: '값', value: 1 }], hint: 'h', explanation: 'e', source: 'p.1', difficulty: '표준' }],
+  }, { catalog: real, existing: [], rules: realRules }).messages.filter((m) => m.where === 'meta' || /범위 밖/.test(m.message));
+  const cases = real.flatMap((c) => EXAMS.map((exam) => ({ subject: c.subject, exam, scope: c.scope?.[exam] })));
+  const exampleOf = (subject: string, exam: (typeof EXAMS)[number]) => {
+    const md = buildWritingRules({ catalog: real, rules: realRules, subject, exam, date: 'd' });
+    return JSON.parse(`{${md.split('```json\n"meta"')[1].split('\n```')[0].replace(/^/, '"meta"')}}`).meta as Record<string, unknown>;
+  };
+  it.each(cases)('$subject $exam: 예시 그대로 · 섞은 모의고사 · 섞은 기출은 경고 없음', ({ subject, exam, scope }) => {
+    const ex = exampleOf(subject, exam);
+    expect(ex).toMatchObject({ subject, exam });
+    expect(ex.scopeRev).toBe(scope?.rev);
+    expect(check(ex)).toEqual([]);
+    expect(check({ ...ex, kind: '모의고사', unit: '모의고사' })).toEqual([]);
+    expect(check({ ...ex, kind: '기출', unit: '기출' })).toEqual([]);
+    if (scope?.units.length) expect(check({ ...ex, unit: '99장' })[0].message).toMatch(/범위 밖 의심/);
   });
 });

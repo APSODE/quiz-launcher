@@ -1,6 +1,7 @@
 // 출제 규칙: 전역 "내지 말 것"(콘텐츠 루트 출제규칙.json) + 시험 범위 + 난이도 기준 + 양식 → AI 출제 에이전트용 md 한 장.
 // 웹 "🤖 출제 규칙 받기"(GET /api/rules)와 CLI 도구가 같은 buildWritingRules 를 쓴다.
-import { DIFFICULTIES, ESSAY_SUBJECTS, NUMERIC_ONLY_SUBJECTS, type Catalog, type Exam, type WritingRules } from './types.ts';
+import { MIXED_UNIT_KINDS } from './scope.ts';
+import { DIFFICULTIES, ESSAY_SUBJECTS, NUMERIC_ONLY_SUBJECTS, type Catalog, type Exam, type WritingRules, type ExamScope } from './types.ts';
 import { CONCEPT_DIFFICULTY_MIX, DEFAULT_DIFFICULTY_MIX } from './difficulty.ts';
 
 const RULES_KEYS = new Set(['rev', 'updatedAt', 'avoid', 'pitfalls', 'note']);
@@ -61,7 +62,7 @@ export const DIFFICULTY_RUBRIC_MD = `# 난이도 3단계 기준표 (기초 · �
 `;
 
 /** 문항 양식 · 좋은 문제 기준 · 업로드 JSON (docs/업로드_양식.md 4~6장 요약. 콘텐츠 샌드박스엔 docs/ 가 없어 코드에 둔다) */
-export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
+export const questionGuideMd = (metaExample: string): string => `### 업로드 JSON 형식
 
 파일 하나 = 세트 하나. 최상위에는 \`meta\` · \`questions\` · \`terms\` 만 둔다(\`questions\` · \`terms\` 중 하나는 비어 있지 않아야 함).
 
@@ -71,22 +72,42 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 | \`exam\` | ✅ | \`"중간고사"\` 또는 \`"기말고사"\` |
 | \`kind\` | ✅ | \`"개념익히기"\` · \`"일반문제"\` · \`"모의고사"\` · \`"기출"\` · \`"단어집"\` (단어집이면 terms 필수) |
 | \`title\` | ✅ | 세트 제목 (예: \`"7장 메모리 관리 혼합 30문제"\`) |
-| \`unit\` | | 장 · 단원 (시험 범위의 단원 표기와 똑같이, 예 \`"7장"\`) |
+| \`unit\` | | 장 · 단원. 아래 '\`unit\` 에 쓸 값' 표대로 |
 | \`topic\` | | 부제 |
 | \`grade\` · \`semester\` | 새 과목만 | 학년(1 이상 정수) · 학기(1 또는 2). 기존 과목이면 빼기 |
-| \`scopeRev\` | | 기준으로 삼은 시험 범위 rev (아래 머리말의 범위 rev) |
-| \`rulesRev\` | | 기준으로 삼은 출제 규칙 rev (아래 머리말의 규칙 rev) |
+| \`scopeRev\` | | 기준으로 삼은 시험 범위 rev (이 문서 맨 위 머리말의 범위 rev. 없으면 빼기) |
+| \`rulesRev\` | | 기준으로 삼은 출제 규칙 rev (이 문서 맨 위 머리말의 규칙 rev) |
+
+#### \`unit\` 에 쓸 값
+
+| 세트 종류 | 한 단원만 다룸 | 여러 단원을 섞음 |
+|---|---|---|
+| 개념익히기 · 일반문제 | 그 단원(꼭 적는다 — 없으면 경고) | 섞지 않는다. 단원마다 세트를 나눈다 |
+| 모의고사 | 그 단원 | \`"모의고사"\` |
+| 기출 | 그 단원 | \`"기출"\` |
+| 단어집 | 그 단원 | \`unit\` 을 뺀다 |
+
+단원은 '시험 범위' 절의 단원 목록에 있는 표기를 한 글자도 바꾸지 않고 쓴다. 목록이 없으면 수업 자료의 장 이름(예 \`"7장"\`)을 쓴다.
+
+#### 예시
+
+\`meta\` (이 시험 기준 — \`kind\` · \`title\` · \`unit\` 은 만드는 세트에 맞게 바꾼다):
+
+\`\`\`json
+${metaExample}
+\`\`\`
+
+\`questions\` · \`terms\` (모양만 보는 예시, 내용은 운영체제). 실제 파일에는 위 \`meta\` 와 함께 한 객체에 넣는다:
 
 \`\`\`json
 {
-  "meta": { "subject": "운영체제", "exam": "기말고사", "kind": "일반문제", "title": "7장 페이징 4문제", "unit": "7장", "scopeRev": 3, "rulesRev": 1 },
   "questions": [
-    { "category": "페이징", "question": "페이징은 외부 단편화가 생기지 않는다.", "answer": true, "explanation": "고정 크기 프레임에 나눠 담아 외부 단편화가 없다(내부 단편화는 생길 수 있다).", "source": "7장 p.12", "difficulty": "기초" },
-    { "category": "페이지 교체", "question": "Belady의 이상 현상이 생길 수 있는 교체 알고리즘은?", "choices": ["LRU", "FIFO", "OPT", "LFU"], "answer": 1, "explanation": "FIFO는 프레임을 늘려도 페이지 부재가 늘 수 있다.", "source": "8장 p.20", "difficulty": "표준" },
-    { "category": "주소 변환", "question": "페이지 크기 4KB, 논리 주소 0x3A7F 의 페이지 번호는? (10진수 숫자만)", "answers": ["3"], "explanation": "0x3A7F ÷ 0x1000 = 3 (나머지 0xA7F 가 오프셋).", "source": "7장 p.15", "difficulty": "표준" }
+    { "category": "페이징", "question": "페이징은 외부 단편화가 생기지 않는다.", "answer": true, "explanation": "고정 크기 프레임에 나눠 담아 외부 단편화가 없다(내부 단편화는 생길 수 있다).", "source": "8장 p.12", "difficulty": "기초" },
+    { "category": "페이지 교체", "question": "Belady의 이상 현상이 생길 수 있는 교체 알고리즘은?", "choices": ["LRU", "FIFO", "OPT", "LFU"], "answer": 1, "explanation": "FIFO는 프레임을 늘려도 페이지 부재가 늘 수 있다.", "source": "9장 p.20", "difficulty": "표준" },
+    { "category": "주소 변환", "question": "페이지 크기 4KB, 논리 주소 0x3A7F 의 페이지 번호는? (10진수 숫자만)", "answers": ["3"], "explanation": "0x3A7F ÷ 0x1000 = 3 (나머지 0xA7F 가 오프셋).", "source": "8장 p.15", "difficulty": "표준" }
   ],
   "terms": [
-    { "terms": ["TLB", "변환 색인 버퍼", "Translation Lookaside Buffer"], "group": "7장", "desc": "페이지 테이블 항목을 캐시해 주소 변환을 빠르게 하는 하드웨어" }
+    { "terms": ["TLB", "변환 색인 버퍼", "Translation Lookaside Buffer"], "group": "8장", "desc": "페이지 테이블 항목을 캐시해 주소 변환을 빠르게 하는 하드웨어" }
   ]
 }
 \`\`\`
@@ -96,7 +117,7 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 - **OX**: \`answer\` 가 따옴표 없는 \`true\` / \`false\`. 한 문장에 판단할 사실은 하나. 참 · 거짓 비율 40~60%.
 - **객관식**: \`choices\` 배열(보기 4개) + \`answer\` 는 **0부터 세는 번호**. 보기 앞에 \`①\` · \`1.\` 같은 번호 금지, 같은 보기 두 번 금지. 정답 위치(0~3)를 고르게. 오답은 같은 범주의 그럴듯한 것, 사실 맞는 오답 금지, "모두 옳다" · "정답 없음" 금지.
 - **단답**: \`answers\` 에 인정할 표기를 전부(띄어쓰기 유무 · 약어 · 풀네임 · 한영, 숫자면 단위 유무 · 분수 · 소수). 채점은 대소문자 · 앞뒤 공백만 무시하고 띄어쓰기는 구분. 답이 용어 하나나 숫자 하나로 딱 정해지는 질문만(문장으로 설명해야 하는 답은 단답으로 내지 않는다), 숫자 답이면 질문에 \`(숫자만)\` 같은 입력 형식. \`displayAnswer\` 는 대표 정답(선택).
-- **용어**(\`terms\`): \`terms\` 첫 번째가 대표 표기(한 글자 표기 금지), \`desc\` 는 그 용어 하나로 답이 정해지는 한 줄 정의(정답 용어를 그대로 쓰지 않기), \`group\` 은 \`meta.unit\` 과 같은 표기.
+- **용어**(\`terms\`): \`terms\` 첫 번째가 대표 표기(한 글자 표기 금지), \`desc\` 는 그 용어 하나로 답이 정해지는 한 줄 정의(정답 용어를 그대로 쓰지 않기), \`group\` 은 그 용어가 나온 단원(\`meta.unit\` 과 같은 표기).
 - **서술형**(\`rubric\` 이 있는 문항): 서술형을 낼 수 있는 과목에서만 쓴다. 이 과목이 해당하면 아래 '서술형 (AI 채점)' 절이 있다. 그 절이 없으면 서술형을 내지 않는다(업로드 검사 오류).
 - **계산형**(\`"type": "numeric"\` + \`fields\`): 칸마다 숫자(\`{ "label": "하한", "value": 236.08 }\`)를 넣거나 보기(\`{ "label": "결론", "choices": ["H0 기각", "H0 채택"], "answer": "H0 기각" }\`)를 고른다. 숫자 칸은 \`|입력 − 정답| ≤ 0.01\` 이면 맞고, 모든 칸이 맞아야 정답. \`hint\` 필수. 확률및통계는 계산형만 낸다(아래 '계산형' 절). 다른 과목은 쓰지 않는다.
 - 모든 문항에 쓸 수 있는 필드: \`category\` · \`question\`(필수) · \`explanation\` · \`hint\` · \`source\` · \`difficulty\` (+ 유형별 \`answer\` · \`choices\` · \`answers\` · \`displayAnswer\`, 서술형 \`modelAnswer\` · \`rubric\` · \`gradingNotes\`, 계산형 \`type\` · \`fields\` · \`tables\`). 용어는 \`terms\` · \`group\` · \`desc\` 만.
@@ -107,14 +128,14 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
   - 그 장의 시험 범위 개념을 빠짐없이 다룬다. 쉬운 것 → 어려운 것 순으로 놓고, 앞 문항에서 익힌 개념을 뒤 문항이 이어받게 한다(화면에도 적은 순서대로 나온다).
   - 새 용어 · 문법은 처음 나오는 문항의 질문이나 해설에서 뜻을 풀어 준다. 배경 지식이 없어도 힌트와 해설로 따라올 수 있어야 한다.
   - \`explanation\` 은 2~4문장으로 정답인 이유와 헷갈리기 쉬운 점까지 설명한다. 짧은 코드 · 예시를 보여 주고 묻는 문항도 된다.
-  - 난이도 비율은 시험 범위 설정과 상관없이 기초 5 : 표준 4 : 심화 1 이다. \`meta.unit\` 에 장을 꼭 적는다.
+  - 난이도 비율은 시험 범위 설정과 상관없이 기초 5 : 표준 4 : 심화 1 이다.
 - **일반문제** (장별 OX · 단답 · 객관식 세트): **개념 확인용**이다. 그 장의 정의 · 용어 · 특징 · 비교를 제대로 알고 있는지 묻는다.
   - 문항 하나가 개념 하나를 확인한다. 원천의 사실 한 줄이나 두 개념의 차이로 답이 정해져야 한다.
   - 계산 문제, 여러 개념을 엮은 응용 문제, 코드 · 표 · 상황을 길게 제시하고 결과를 묻는 문제는 내지 않는다(이런 문제는 모의고사로).
   - 심화는 정의를 살짝 비튼 함정이나 예외 · 경계 조건을 알아채는 **개념 문제**로만 낸다. 그렇게 낼 심화가 모자라면 표준으로 쓴다.
 - **모의고사**: 실제 시험처럼 **개념과 응용**을 함께 묻는다.
   - 개념 확인 문항에 더해 개념을 적용한 계산 문제(공식 적용, 여러 단계 계산)와, 주어진 상황 · 코드 · 표를 보고 결과를 판단하는 응용 문제를 낸다.
-  - 여러 장을 섞어도 된다(\`meta.unit\` 은 \`"모의고사"\`).
+  - 여러 장을 섞어도 된다.
   - 응용 문제도 원천에 있는 개념 · 공식 · 규칙만으로 풀 수 있어야 한다. 원천에 없는 공식이나 일반 지식이 필요하면 안 된다.
 
 ### 넣으면 안 되는 것
@@ -202,6 +223,17 @@ export const ESSAY_GUIDE_MD = `### 서술형 (AI 채점)
 
 export interface BuildWritingRulesInput { catalog: Catalog; rules: WritingRules | null | undefined; subject: string; exam: Exam; date: string }
 
+/** 그 과목 · 시험 값으로 채운 meta 예시 (그대로 업로드 검사를 경고 없이 통과해야 한다 — rules.test.ts) */
+function metaExample(subject: string, exam: Exam, entry: Catalog[number] | undefined, scope: ExamScope | undefined, rulesRev: number): string {
+  // 범위 units 에 '모의고사' · '기출' 처럼 장이 아닌 이름이 섞여 있을 수 있어 건너뛴다
+  const unit = scope?.units.find((u) => !(MIXED_UNIT_KINDS as string[]).includes(u)) ?? '1장';
+  const meta = {
+    subject, ...(entry ? {} : { grade: 2, semester: 2 }), exam, kind: '일반문제', title: `${unit} 개념 확인 3문제`, unit,
+    ...(scope ? { scopeRev: scope.rev } : {}), ...(rulesRev ? { rulesRev } : {}),
+  };
+  return `"meta": { ${Object.entries(meta).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(', ')} }`;
+}
+
 /** AI 출제 에이전트용 출제 규칙 md (머리말 · 내지 말 것 · 자주 지적된 실수 · 시험 범위 · 난이도 기준 · 좋은 문제 기준 · 업로드 양식) */
 export function buildWritingRules({ catalog, rules, subject, exam, date }: BuildWritingRulesInput): string {
   const subj = subject.normalize('NFC').trim();
@@ -239,7 +271,8 @@ export function buildWritingRules({ catalog, rules, subject, exam, date }: Build
   L.push('## 시험 범위', '');
   if (!scope) L.push(`등록된 범위가 없다. 받은 수업 자료 안에서 고르게 출제하고 \`meta.scopeRev\` 는 뺀다.`, '');
   else {
-    if (scope.units.length) L.push(`- 단원: ${scope.units.join(', ')} — \`meta.unit\` 은 이 표기 그대로 쓴다. 밖의 단원은 범위 밖.`);
+    if (scope.units.length) L.push(`- 단원: ${scope.units.join(', ')} — 단원은 이 표기 그대로 쓴다. 밖의 단원은 범위 밖. \`meta.unit\` 에 쓸 값은 아래 '\`unit\` 에 쓸 값' 표를 따른다.`);
+    else L.push('- 단원: 등록된 목록 없음 — 수업 자료의 장 이름을 쓴다.');
     if (scope.include.length) L.push(`- 포함: ${scope.include.join(' · ')}`);
     if (scope.exclude.length) L.push(`- 제외: ${scope.exclude.join(' · ')} — 이 키워드가 category · topic · question 에 들어가면(띄어쓰기 · 대소문자 무시) 범위 밖으로 경고된다. 이 내용은 내지 말고, 다른 개념을 설명하다 이 단어를 쓰지도 않게 한다.`);
     if (scope.trend) L.push(`- 출제 경향: ${scope.trend}`);
@@ -253,7 +286,7 @@ export function buildWritingRules({ catalog, rules, subject, exam, date }: Build
   L.push(DIFFICULTY_RUBRIC_MD.replace(/^# .*\n\n/, '').replace(/^## /gm, '### ').trimEnd(), '');
 
   L.push('## 좋은 문제 기준 · 업로드 양식', '');
-  L.push(QUESTION_GUIDE_MD.trimEnd(), '');
+  L.push(questionGuideMd(metaExample(subj, exam, entry, scope, rulesRev)).trimEnd(), '');
   if (ESSAY_SUBJECTS.includes(subj)) L.push(ESSAY_GUIDE_MD.trimEnd(), '');
   if (NUMERIC_ONLY_SUBJECTS.includes(subj)) L.push(NUMERIC_GUIDE_MD.trimEnd(), '');
   return L.join('\n');

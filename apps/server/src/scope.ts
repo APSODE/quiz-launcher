@@ -31,7 +31,7 @@ export function previewScope(app: AppContext, subject: string, exam: Exam, scope
   const entries = [...app.content.data.sets.values()].filter((s) => s.summary.subject === subject && s.summary.exam === exam)
     .sort((a, b) => a.summary.path.localeCompare(b.summary.path));
   for (const s of entries) {
-    const suspects = s.items.map((q) => ({ itemId: q.itemId, question: q.question, reasons: scopeIssues(scope, { unit: s.summary.unit, category: q.category, topic: s.summary.topic, question: q.question }) }))
+    const suspects = s.items.map((q) => ({ itemId: q.itemId, question: q.question, reasons: scopeIssues(scope, { kind: s.summary.kind, unit: s.summary.unit, category: q.category, topic: s.summary.topic, question: q.question }) }))
       .filter((x) => x.reasons.length);
     if (!suspects.length) continue;
     suspectCount += suspects.length;

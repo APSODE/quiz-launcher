@@ -1,12 +1,15 @@
 // 시험 범위 (과목목록.json 의 scope[시험]). 업로드 검사의 "범위 밖 의심" 경고와 서버 로더의 의심 표시가 같은 함수를 쓴다.
-import { DIFFICULTIES, type Difficulty, type ExamScope } from './types.ts';
+import { DIFFICULTIES, type Difficulty, type ExamScope, type Kind } from './types.ts';
 
 /** 키워드 비교용: NFC · 공백 제거 · 소문자 */
 export function normalizeKw(s: unknown): string {
   return String(s ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
 }
 
-export interface ScopeTarget { unit?: string; category?: string; topic?: string; question?: string }
+/** 여러 단원을 섞은 세트가 단원 이름 대신 meta.unit 에 종류 이름을 쓰는 종류 (모의고사 → "모의고사", 기출 → "기출") */
+export const MIXED_UNIT_KINDS: Kind[] = ['모의고사', '기출'];
+
+export interface ScopeTarget { kind?: Kind; unit?: string; category?: string; topic?: string; question?: string }
 
 /** 범위 밖 의심 이유. 범위가 없거나 해당 없음이면 [] */
 export function scopeIssues(scope: ExamScope | undefined | null, q: ScopeTarget): string[] {
@@ -14,7 +17,9 @@ export function scopeIssues(scope: ExamScope | undefined | null, q: ScopeTarget)
   const out: string[] = [];
   const unit = (q.unit ?? '').trim();
   // 단원: units 가 비었거나 세트에 unit 이 없으면 판정하지 않는다
-  if (scope.units.length && unit && !scope.units.includes(unit)) out.push(`단원 '${unit}' 이 시험 범위(${scope.units.join(', ')})에 없습니다`);
+  // 여러 단원을 섞은 모의고사 · 기출은 unit 이 종류 이름이다 → 관리자가 excludedUnits 로 뺀 때만 단원 밖. 제외 키워드는 아래에서 그대로 본다
+  const mixed = !!q.kind && MIXED_UNIT_KINDS.includes(q.kind) && unit === q.kind && !scope.excludedUnits?.includes(unit);
+  if (scope.units.length && unit && !mixed && !scope.units.includes(unit)) out.push(`단원 '${unit}' 이 시험 범위(${scope.units.join(', ')})에 없습니다`);
   const hay = [q.category, q.topic, q.question].map(normalizeKw);
   for (const kw of scope.exclude) {
     const k = normalizeKw(kw);

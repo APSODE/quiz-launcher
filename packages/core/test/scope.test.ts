@@ -21,6 +21,15 @@ describe('scopeIssues', () => {
     expect(scopeIssues(scope, { unit: '8장', topic: '세그멘테이션  하드웨어 구조', question: 'x' })).toHaveLength(1);
     expect(scopeIssues(scope, { unit: '3장', question: 'Belady' })).toHaveLength(2);
   });
+  it('섞은 모의고사 · 기출은 unit 이 종류 이름이어도 단원 경고 없음 — 종류가 다르거나 직접 뺀 단원 · 제외 키워드는 그대로 경고', () => {
+    expect(scopeIssues(scope, { kind: '모의고사', unit: '모의고사', question: 'LRU 는?' })).toEqual([]);
+    expect(scopeIssues(scope, { kind: '기출', unit: '기출', question: 'LRU 는?' })).toEqual([]);
+    expect(scopeIssues(scope, { kind: '일반문제', unit: '모의고사', question: 'x' })).toHaveLength(1);
+    expect(scopeIssues(scope, { kind: '모의고사', unit: '기출', question: 'x' })).toHaveLength(1);
+    expect(scopeIssues(scope, { kind: '모의고사', unit: '3장', question: 'x' })).toHaveLength(1);
+    expect(scopeIssues(scope, { kind: '모의고사', unit: '모의고사', question: 'Belady' })).toEqual([`제외 항목 'Belady' 에 해당합니다`]);
+    expect(scopeIssues({ ...scope, excludedUnits: ['모의고사'] }, { kind: '모의고사', unit: '모의고사', question: 'x' })).toHaveLength(1);
+  });
   it('normalizeKw', () => expect(normalizeKw(' Page  Fault ')).toBe('pagefault'));
 });
 

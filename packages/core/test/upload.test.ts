@@ -61,6 +61,12 @@ describe('업로드 · source · difficulty · scopeRev', () => {
     r = checkUploadFile('a.json', file(ok), ctx);
     expect(msgs(r).filter((x) => x.includes('난이도 비율'))).toEqual([]);
   });
+  it('일반문제: unit 이 없으면 경고(오류 아님), 모의고사는 없어도 경고 없음', () => {
+    const r = checkUploadFile('a.json', file([q(1)], { unit: undefined }), ctx);
+    expect(r.ok).toBe(true);
+    expect(r.messages.filter((m) => m.where === 'meta').map((m) => m.message)).toEqual([expect.stringMatching(/unit/)]);
+    expect(checkUploadFile('a.json', file([q(1)], { kind: '모의고사', unit: undefined }), ctx).messages.filter((m) => m.where === 'meta')).toEqual([]);
+  });
   it('개념익히기: 범위 비율 대신 5:4:1 로 검사하고, unit 이 없으면 경고', () => {
     const concept = Array.from({ length: 10 }, (_, i) => q(i, { difficulty: i < 5 ? '기초' : i < 9 ? '표준' : '심화' }));
     let r = checkUploadFile('a.json', file(concept, { kind: '개념익히기' }), ctx);
