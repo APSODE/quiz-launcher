@@ -2,7 +2,7 @@
 import { parseJSX, type Evaluate } from './parse.ts';
 import { validateParsedSet } from './validate.ts';
 import { newFixedId, questionHash } from './itemId.ts';
-import { similarity } from './similar.ts';
+import { similarFinder, type SimilarCorpus, type SimilarHit, type SimilarQuery } from './similar.ts';
 import { scopeIssues } from './scope.ts';
 import { CONCEPT_DIFFICULTY_MIX, DEFAULT_DIFFICULTY_MIX, difficultyMixGap } from './difficulty.ts';
 import type { Catalog, CheckMessage, WritingRules, Difficulty, Exam, FileCheckResult, Kind, ParsedSet, Question, ReplaceDiff, ReplaceTarget, UploadJson } from './types.ts';
@@ -190,10 +190,36 @@ export function uploadTargetPath(data: UploadJson, exists: (p: string) => boolea
   return p;
 }
 
+export type UploadBatch = { name: string; data: UploadJson }[];
+export type CheckedUpload = FileCheckResult & { data: UploadJson | null; parsed: ParsedSet | null };
+
+/** 비슷한 문제 비교 대상. subjects 를 주면 그 과목의 기존 문항만 담는다(결과는 같음) */
+export function similarCorpus(existing: ExistingQuestion[], batch: UploadBatch, subjects?: Set<string>): SimilarCorpus {
+  return {
+    existing: subjects ? existing.filter((e) => subjects.has(e.subject)) : existing,
+    batch: batch.map((o) => ({
+      name: o.name, subject: o.data.meta.subject.normalize('NFC').trim(),
+      questions: (Array.isArray(o.data.questions) ? o.data.questions : []).map((x) => String((x as { question?: unknown } | null)?.question ?? '')),
+    })),
+  };
+}
+
 /** 파일 하나 전체 검사 (스키마 → JSX 변환 → 파서로 다시 읽기 → 세트 규칙 → 기존 · 같은 제출 내 비슷한 문제) */
-export function checkUploadFile(name: string, raw: unknown, ctx: CheckUploadContext, batchOthers: { name: string; data: UploadJson }[] = []): FileCheckResult & { data: UploadJson | null; parsed: ParsedSet | null } {
+export function checkUploadFile(name: string, raw: unknown, ctx: CheckUploadContext, batchOthers: UploadBatch = []): CheckedUpload {
+  const steps = checkUploadSteps(name, raw, ctx, batchOthers);
+  const r = steps.next();
+  if (r.done) return r.value;
+  const find = similarFinder(similarCorpus(ctx.existing, batchOthers));
+  return steps.next(r.value.questions.map((_, i) => find(r.value as SimilarQuery, i))).value as CheckedUpload;
+}
+
+/**
+ * 검사를 '비슷한 문제 비교' 앞뒤로 나눈 것. 비교 요청을 한 번 내놓고(문항마다 SimilarHit 하나씩 받음) 이어서 끝낸다.
+ * 서버는 이 비교를 여러 코어에 맡긴다(apps/server/src/similarPool.ts).
+ */
+export function* checkUploadSteps(name: string, raw: unknown, ctx: CheckUploadContext, batchOthers: UploadBatch = []): Generator<SimilarQuery, CheckedUpload, SimilarHit[]> {
   const { data, messages, newSubject } = checkUploadSchema(raw, ctx.catalog);
-  const res: FileCheckResult & { data: UploadJson | null; parsed: ParsedSet | null } = { name, ok: false, messages, data, parsed: null, newSubject };
+  const res: CheckedUpload = { name, ok: false, messages, data, parsed: null, newSubject };
   if (!data) return res;
   res.subject = data.meta.subject.normalize('NFC').trim(); res.exam = data.meta.exam; res.kind = data.meta.kind; res.title = data.meta.title;
   let parsed: ParsedSet;
@@ -230,18 +256,10 @@ export function checkUploadFile(name: string, raw: unknown, ctx: CheckUploadCont
     }
     if (batchOthers.some((o) => o.name !== name && o.data.meta.replaces?.normalize('NFC') === rp)) err('meta', `같이 올린 다른 파일도 ${rp} 를 교체합니다.`);
   }
-  const th = ctx.dupThreshold ?? 0.8;
-  const same = ctx.existing.filter((e) => e.subject === res.subject && e.path !== rp);
-  parsed.questions.forEach((q, i) => {
-    for (const e of same) {
-      const s = similarity(q.question, e.question);
-      if (s >= th) { messages.push({ level: 'warn', where: `${i + 1}번`, message: `기존 문제와 비슷합니다(${Math.round(s * 100)}%): ${e.path} — ${e.question.slice(0, 60)}` }); break; }
-    }
-    for (const o of batchOthers) {
-      if (o.name === name || o.data.meta.subject.normalize('NFC').trim() !== res.subject) continue;
-      const hit = (o.data.questions || []).find((x) => similarity(q.question, String((x as { question?: unknown }).question ?? '')) >= th);
-      if (hit) { messages.push({ level: 'warn', where: `${i + 1}번`, message: `같이 올린 ${o.name} 의 문제와 비슷합니다.` }); break; }
-    }
+  const hits = yield { name, subject: res.subject, questions: parsed.questions.map((q) => q.question), excludePath: rp, threshold: ctx.dupThreshold ?? 0.8 };
+  hits.forEach(({ existing: e, batch }, i) => {
+    if (e) messages.push({ level: 'warn', where: `${i + 1}번`, message: `기존 문제와 비슷합니다(${Math.round(e.score * 100)}%): ${e.path} — ${e.question.slice(0, 60)}` });
+    if (batch != null) messages.push({ level: 'warn', where: `${i + 1}번`, message: `같이 올린 ${batch} 의 문제와 비슷합니다.` });
   });
   messages.push(...scopeAndDifficultyWarnings(data, parsed, ctx.catalog));
   const rr = data.meta.rulesRev;

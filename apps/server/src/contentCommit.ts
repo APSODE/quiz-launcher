@@ -21,7 +21,7 @@ export interface CommitOutcome {
  * prepare 안에서 fail() 을 던져도 된다(아직 아무것도 쓰지 않았으므로 되돌릴 것 없음).
  */
 /** opts.rebaseOnPushFail=false: push 가 밀리면(그 사이 원격에 새 커밋) rebase 해서 다시 밀지 않고 실패로 돌려준다 — 집 PC 작업자용(서버가 대신 반영했을 수 있음) */
-export async function commitContent(app: AppContext, prepare: () => CommitPlan | { error: string }, opts: { rebaseOnPushFail?: boolean } = {}): Promise<CommitOutcome> {
+export async function commitContent(app: AppContext, prepare: () => CommitPlan | { error: string } | Promise<CommitPlan | { error: string }>, opts: { rebaseOnPushFail?: boolean } = {}): Promise<CommitOutcome> {
   const dir = app.config.contentDir;
   const id = { name: app.config.gitAuthorName, email: app.config.gitAuthorEmail };
   const remote = await hasRemote(dir);
@@ -30,7 +30,7 @@ export async function commitContent(app: AppContext, prepare: () => CommitPlan |
     if (p.code !== 0) return { ok: false, committed: false, error: 'git pull 실패: ' + (p.stdout + p.stderr).trim() };
     app.reloadNow();
   }
-  const plan = prepare();
+  const plan = await prepare();
   if ('error' in plan) return { ok: false, committed: false, error: plan.error };
 
   // 원래 내용을 기억해 두고 쓴다(되돌림용; null = 새 파일)

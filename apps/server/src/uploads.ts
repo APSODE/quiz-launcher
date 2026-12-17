@@ -3,8 +3,8 @@ import { Hono } from 'hono';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  checkUploadFile, parseJSX, uploadTargetPath, uploadToJsx, formatCatalog, itemIdOf, REPORT_TYPES, UPLOAD_VOTE_DAYS, FLAG_LIMITS,
-  type FileCheckResult, type SetDetail, type UploadFileView, type UploadJson, type UploadView, type QuestionType,
+  checkUploadSteps, similarCorpus, parseJSX, uploadTargetPath, uploadToJsx, formatCatalog, itemIdOf, REPORT_TYPES, UPLOAD_VOTE_DAYS, FLAG_LIMITS,
+  type CheckedUpload, type FileCheckResult, type SetDetail, type UploadFileView, type UploadJson, type UploadView, type QuestionType,
   type ReportType, type ReviewFileView, type UploadVoteTally, type VoteResult, type ItemFlag, type ReplaceTarget,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -14,6 +14,7 @@ import { requireAdmin, requireUser, type Env } from './auth.ts';
 import { commitContent, readCatalogFile, type ContentWrite } from './contentCommit.ts';
 import { body, fail, int, now } from './util.ts';
 import { commitViaWorker, findFilesCommit } from './commitWorker.ts';
+import { findSimilarParallel } from './similarPool.ts';
 import { randomUUID } from 'node:crypto';
 
 type Checked = FileCheckResult & { data: UploadJson | null };
@@ -40,8 +41,10 @@ export function replaceTargetOf(app: AppContext, path: string): ReplaceTarget | 
   return { path: s.summary.path, subject: s.summary.subject, kind: s.summary.kind, exam: s.summary.exam, uploader: s.summary.uploaderUsername, questions: s.items };
 }
 
-/** 파일들 검사 (스키마 · 형식 · 기존/같은 제출 내 비슷한 문제 · 교체 대상). user 를 주면 교체 권한도 본다 */
-export function checkFiles(app: AppContext, files: { name: string; text: string }[], user?: { username: string; admin: boolean }): Checked[] {
+const withoutParsed = ({ parsed: _p, ...rest }: CheckedUpload): Checked => rest;
+
+/** 파일들 검사 (스키마 · 형식 · 기존/같은 제출 내 비슷한 문제 · 교체 대상). user 를 주면 교체 권한도 본다. 비슷한 문제 비교는 여러 코어로 나눠 한다 */
+export async function checkFiles(app: AppContext, files: { name: string; text: string }[], user?: { username: string; admin: boolean }): Promise<Checked[]> {
   const parsed = files.map((f) => {
     try { return { name: f.name, raw: JSON.parse(f.text.replace(/^﻿/, '')) as unknown, err: null as string | null }; }
     catch (e) { return { name: f.name, raw: null, err: (e as Error).message }; }
@@ -49,12 +52,16 @@ export function checkFiles(app: AppContext, files: { name: string; text: string 
   const ok = parsed.filter((p) => !p.err && p.raw && typeof p.raw === 'object' && (p.raw as UploadJson).meta && typeof (p.raw as UploadJson).meta.subject === 'string')
     .map((p) => ({ name: p.name, data: p.raw as UploadJson }));
   const ctx = { catalog: app.content.data.catalog, rules: app.content.data.rules, existing: app.content.existingQuestions(), evaluate: vmEvaluate, replaceTarget: (p: string) => replaceTargetOf(app, p), user };
-  return parsed.map((p) => {
-    if (p.err) return { name: p.name, ok: false, messages: [{ level: 'error' as const, where: '파일', message: 'JSON 문법 오류: ' + p.err }], data: null };
-    const r = checkUploadFile(p.name, p.raw, ctx, ok);
-    const { parsed: _p, ...rest } = r;
-    return rest;
+  const running = parsed.map((p) => {
+    if (p.err) return { result: { name: p.name, ok: false, messages: [{ level: 'error' as const, where: '파일', message: 'JSON 문법 오류: ' + p.err }], data: null } as Checked };
+    const steps = checkUploadSteps(p.name, p.raw, ctx, ok);
+    const first = steps.next();
+    return first.done ? { result: withoutParsed(first.value) } : { steps, query: first.value };
   });
+  const queries = running.flatMap((x) => (x.query ? [x.query] : []));
+  const hits = await findSimilarParallel(similarCorpus(ctx.existing, ok, new Set(queries.map((q) => q.subject))), queries, app.config.uploadCheckThreads);
+  let n = 0;
+  return running.map((x) => (x.steps ? withoutParsed(x.steps.next(hits[n++]).value as CheckedUpload) : x.result));
 }
 const strip = (r: Checked): FileCheckResult => { const { data: _d, ...rest } = r; return rest; };
 
@@ -122,9 +129,9 @@ export async function commitApproved(app: AppContext, approved: ApprovedFile[], 
   if (prior) return prior;
   const dir = app.config.contentDir;
   const paths = new Map<number, string>();
-  const r = await commitContent(app, () => {
+  const r = await commitContent(app, async () => {
     // 최신 콘텐츠 기준으로 다시 검사
-    const recheck = checkFiles(app, approved.map((a) => ({ name: a.row.original_name, text: a.row.raw_json })));
+    const recheck = await checkFiles(app, approved.map((a) => ({ name: a.row.original_name, text: a.row.raw_json })));
     const bad = recheck.filter((x) => !x.ok);
     if (bad.length) return { error: '다시 검사에서 오류: ' + bad.map((b) => `${b.name}: ${b.messages.filter((m) => m.level === 'error').map((m) => m.message).join(' / ')}`).join('; ') };
 
@@ -266,17 +273,21 @@ export function uploadRoutes(): Hono<Env> {
   r.post('/uploads/check', async (c) => {
     const u = requireUser(c);
     const app = c.get('app');
-    return c.json(checkFiles(app, await readFiles(c, app), { username: u.username, admin: u.role === 'admin' }).map(strip));
+    return c.json((await checkFiles(app, await readFiles(c, app), { username: u.username, admin: u.role === 'admin' })).map(strip));
   });
 
   r.post('/uploads', async (c) => {
     const u = requireUser(c);
     const app = c.get('app');
-    const n = get<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM uploads WHERE user_id = ? AND created_at > ?', u.id, now() - 86400000)!.n;
-    if (n >= app.config.uploadDailyLimit) fail(429, `하루 제출은 ${app.config.uploadDailyLimit}건까지입니다.`);
+    const checkDailyLimit = () => {
+      const n = get<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM uploads WHERE user_id = ? AND created_at > ?', u.id, now() - 86400000)!.n;
+      if (n >= app.config.uploadDailyLimit) fail(429, `하루 제출은 ${app.config.uploadDailyLimit}건까지입니다.`);
+    };
+    checkDailyLimit();
     const files = await readFiles(c, app);
-    const results = checkFiles(app, files, { username: u.username, admin: u.role === 'admin' });
+    const results = await checkFiles(app, files, { username: u.username, admin: u.role === 'admin' });
     if (results.some((x) => !x.ok)) return c.json({ error: '오류가 있는 파일이 있어 제출하지 않았습니다.', results: results.map(strip) }, 400);
+    checkDailyLimit();   // 검사하는 사이 다른 제출이 들어왔을 수 있다
     const id = tx(app.db, () => {
       const t = now();
       // 투표권자 스냅샷: 제출 시점의 최근 14일 활동자(올린 사람 제외). 이후 활동이 바뀌어도 분모는 그대로

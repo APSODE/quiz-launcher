@@ -17,6 +17,8 @@ export interface Config {
   uploadMaxFileBytes: number;
   uploadMaxFiles: number;
   uploadDailyLimit: number;
+  /** 업로드 검사(비슷한 문제 비교)에 쓸 스레드 수 상한(UPLOAD_CHECK_THREADS). 실제로는 코어 수 - 1 을 넘지 않는다 */
+  uploadCheckThreads: number;
   trustProxy: TrustProxy;          // TRUST_PROXY: private(기본) | none | N — security.ts clientIp
   /** 반영 작업자(집 PC, commitWorker.ts). 비우면 늘 이 서버에서 반영 */
   commitWorkerUrl: string;
@@ -46,6 +48,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     uploadMaxFileBytes: Number(env.UPLOAD_MAX_FILE_BYTES || 1024 * 1024),
     uploadMaxFiles: Number(env.UPLOAD_MAX_FILES || 20),
     uploadDailyLimit: Number(env.UPLOAD_DAILY_LIMIT || 10),
+    uploadCheckThreads: Math.max(1, Math.floor(Number(env.UPLOAD_CHECK_THREADS)) || 4),
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
     commitWorkerUrl: (env.COMMIT_WORKER_URL || '').replace(/\/$/, ''),
     commitWorkerToken: env.COMMIT_WORKER_TOKEN || '',
