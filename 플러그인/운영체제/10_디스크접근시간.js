@@ -9,7 +9,8 @@
 //   연속 섹터 k개     = 평균 탐색 + 평균 회전지연 + 1블록 전송 × k          (탐색 · 회전지연은 처음 한 번만)
 //   강의 예제: 6000 rpm · 50 블록/트랙 · 평균 탐색 10 msec · 5개 → 임의 76 msec · 연속 16 msec
 //   블록 크기 · 갭 · 표면당 트랙 수 · 플래터 수는 강의 예제처럼 보여 주기만 하고 계산에는 쓰지 않는다.
-//   채점: 소수 셋째 자리까지 반올림한 값이면 맞음. 합계(임의 · 연속 · 차이)는 중간값을 셋째 자리로 반올림해 생긴 차이(섹터 8개에서 최대 0.008)까지만 봐준다(±0.01).
+//   채점: 회전지연 · 전송이 소수 셋째 자리 안에서 딱 떨어지는 문제(daClean)는 정확한 값만 맞음(몇 배는 둘째 자리 반올림).
+//         딱 떨어지지 않는 문제만 문제 아래에 반올림 안내(중간값을 셋째 자리까지)를 띄우고 오차를 허용한다. 합계(임의 · 연속 · 차이)는 중간값을 셋째 자리로 반올림해 생긴 차이(섹터 8개에서 최대 0.008)까지만 봐준다(±0.01).
 //
 // ════════════════════════════════════════════════════════
 //  계산 (순수 함수, tools/os-disk-calc.js 가 참조 구현과 비교)
@@ -17,7 +18,8 @@
 //   daSolveK(kind, t, { rpm, spt, seek })    접근시간 t(kind = 'rand' | 'seq')에서 섹터 수
 //   daSolveSeek(kind, t, { rpm, spt, k })    접근시간 t에서 평균 탐색시간
 //   daSolveRpm(kind, t, { spt, seek, k })    접근시간 t에서 회전속도(rpm)
-//   daOk(v, exact, kind)                      입력 채점 (kind = 'ms' | 'sum' | 'int' | 'ratio')
+//   daOk(v, exact, kind, clean)               입력 채점 (kind = 'ms' | 'sum' | 'int' | 'ratio', clean = 딱 떨어지는 문제 → 오차 없음)
+//   daClean(c)                                중간값이 딱 떨어지는 문제인가
 //   거꾸로 풀기는 주어지는 시간이 소수 셋째 자리 안에서 딱 떨어지는 조합만 낸다(daExact) — 반올림한 시간으로 풀면 답이 어긋나기 때문
 // ════════════════════════════════════════════════════════
 const DA_MODES = [['basic', '기본 계산'], ['compare', '임의 vs 연속 비교'], ['reverse', '거꾸로 풀기'], ['form', '주어진 값이 다른 형식'], ['mix', '섞어서']];
@@ -45,15 +47,17 @@ function daSolveRpm(kind, t, p) {
   const rot = kind === 'rand' ? (t / p.k - p.seek) / (0.5 + 1 / p.spt) : (t - p.seek) / (0.5 + p.k / p.spt);
   return 60000 / rot;
 }
-function daOk(v, exact, kind) {
+function daOk(v, exact, kind, clean) {
   const s = String(v == null ? '' : v).replace(/\s|msec|ms|rpm|개|배/gi, '').replace(/,/g, '');
   if (!/^-?\d+(\.\d+)?$/.test(s)) return false;
   const x = +s;
   if (kind === 'int') return x === Math.round(exact);
-  if (kind === 'ratio') return Math.abs(x - exact) <= 0.011;
+  if (kind === 'ratio') return Math.abs(x - exact) <= (clean ? 0.005 + 1e-9 : 0.011);
+  if (clean) return Math.abs(x - exact) < 1e-6;   // 부동소수점 오차만
   return Math.abs(x - exact) <= (kind === 'sum' ? 0.01 + 1e-9 : 0.0051);   // 정답 크기에 비례시키지 않는다: 84.28 에 84.14 가 맞음이 됐다
 }
 function daExact(x) { return Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6; }   // 소수 셋째 자리 안에서 딱 떨어지나
+function daClean(c) { return daExact(c.rot) && daExact(c.lat) && daExact(c.xfer); }
 function daFmt(x) { return String(daR3(x)); }
 function daPick(a) { return a[prRand(0, a.length - 1)]; }
 
@@ -164,7 +168,7 @@ function daMount(root) {
   root.innerHTML = `<style>${DA_CSS}</style>
     <div class="pr-card">
       <div class="pr-seg" id="da-modes"></div>
-      <div class="pr-sub" style="margin-top:8px">값은 msec 숫자로 쓰세요(소수 셋째 자리까지 반올림, ms · msec를 붙여도 됩니다). 입력칸에서 Enter = 채점, 채점 뒤 Enter = 다음 문제.</div>
+      <div class="pr-sub" style="margin-top:8px">값은 msec 숫자로 쓰세요(ms · msec를 붙여도 됩니다). 딱 떨어지는 문제는 정확한 값만 정답이고, 딱 떨어지지 않는 문제는 반올림할 자리를 문제에 알려 줍니다. 입력칸에서 Enter = 채점, 채점 뒤 Enter = 다음 문제.</div>
     </div>
     <div id="da-main"></div>`;
   daDrawModes();
@@ -180,7 +184,7 @@ function daNext() { DA.st = daMake(false); DA.angle = 0; daRender(); }
 function daExample() { DA.st = daMake(true); DA.angle = 0; daRender(); }
 function daSetView(v) { DA.view = v; daDrawFig(); }
 function daKey(e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (DA.st.marks || DA.st.revealed) daNext(); else daCheck(); } }
-function daCheck() { const S = DA.st; S.marks = {}; S.fields.forEach(([k, , , kind, exact]) => { S.marks[k] = daOk(S.vals[k], exact, kind); }); daRender(); }
+function daCheck() { const S = DA.st; S.marks = {}; S.fields.forEach(([k, , , kind, exact]) => { S.marks[k] = daOk(S.vals[k], exact, kind, daClean(S.c)); }); daRender(); }
 function daReveal() { const S = DA.st; S.revealed = true; S.marks = null; S.fields.forEach(([k, , a]) => { S.vals[k] = a; }); daRender(); }
 function daTogglePlay() {
   if (typeof requestAnimationFrame !== 'function') return;
@@ -273,6 +277,7 @@ function daDrawFig(svgOnly) {
 }
 
 // ── 문제 · 풀이 글 ──
+const DA_ROUND = '※ 딱 떨어지지 않는 문제: 1회전 · 회전지연 · 전송시간을 각각 <b>소수 셋째 자리까지 반올림</b>해서 이어 계산하세요. 반올림 때문에 생기는 작은 차이는 맞음으로 봅니다.';
 function daGiven(S) {
   const p = S.p, kn = S.kind === 'rand' ? '임의' : '연속';
   let speed = `회전속도 <b>${p.rpm} rpm</b>`;
@@ -284,7 +289,7 @@ function daGiven(S) {
     : `${kn} 섹터 <b>${p.k}</b>개를 읽는 데 <b>${daFmt(S.t)} msec</b> 걸렸다`;
   return `블록(=섹터) 크기 <b>${p.block}</b> Bytes, 갭 <b>${p.gap}</b> Bytes<br>
     트랙당 <b>${p.spt}</b> 블록, 표면당 <b>${p.tps}</b> 트랙, 이중 표면 플래터 1개<br>
-    ${speed}, ${seek}<br>${tail}`;
+    ${speed}, ${seek}<br>${tail}${daClean(S.c) ? '' : `<div class="pr-sub" style="margin-top:6px">${DA_ROUND}</div>`}`;
 }
 function daExplain(S) {
   const p = S.p, c = S.c, F = daFmt, L = [];

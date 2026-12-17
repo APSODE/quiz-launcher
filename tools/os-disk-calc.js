@@ -35,7 +35,8 @@ function loadEngine() {
     solveK: (kind, t, p) => call('daSolveK', kind, t, p),
     solveSeek: (kind, t, p) => call('daSolveSeek', kind, t, p),
     solveRpm: (kind, t, p) => call('daSolveRpm', kind, t, p),
-    ok: (v, exact, kind) => call('daOk', v, exact, kind),
+    ok: (v, exact, kind, clean) => call('daOk', v, exact, kind, !!clean),
+    clean: c => call('daClean', c),
     consts: () => JSON.parse(vm.runInContext('JSON.stringify({ ex: DA_EX, rpms: DA_RPMS, nice: DA_NICE_RPMS, spts: DA_SPTS, seeks: DA_SEEKS })', ctx)),
     registered: () => JSON.parse(vm.runInContext('JSON.stringify({ id: __reg.id, subject: __reg.subject, exams: __reg.exams })', ctx)),
   };
@@ -125,6 +126,7 @@ function renderSmoke() {
       run('daNext(); DA.st.fields.forEach(function (f) { DA.st.vals[f[0]] = f[2]; }); daCheck()');
       const bad = run('JSON.stringify(Object.keys(DA.st.marks).filter(function (k) { return !DA.st.marks[k]; }))');
       if (bad !== '[]') { problems.push(`${mode}: 정답 표시값으로 채점했는데 틀림 ${bad} ${run('JSON.stringify([DA.st.mode, DA.st.sub, DA.st.kind, DA.st.p])')}`); break; }
+      if (run('/딱 떨어지지 않는 문제/.test(daGiven(DA.st)) === daClean(DA.st.c)')) { problems.push(`${mode}: 반올림 안내가 문제와 맞지 않음`); break; }
       const wrong = run(`(function () { var S = DA.st, i = Math.floor(Math.random() * S.fields.length), f = S.fields[i];
         S.vals[f[0]] = String(+f[2] + (f[3] === 'ratio' ? 0.1 : 1)); daCheck(); return JSON.stringify([f[0], S.marks[f[0]]]); })()`);
       if (JSON.parse(wrong)[1] !== false) { problems.push(`${mode}: 틀린 값(정답 + 1)을 맞음으로 채점 ${wrong}`); break; }
@@ -185,13 +187,18 @@ function cmdSelfTest(args) {
     ['84.28', 84.28, 'sum', true], ['84.14', 84.28, 'sum', false], ['84.272', 84.28, 'sum', true], ['84.3', 84.28, 'sum', false], ['100.1', 100, 'ms', false],
     ['7500', 7500, 'int', true], ['7,500 rpm', 7500, 'int', true], ['4.75', 76 / 16, 'ratio', true], ['4.8', 76 / 16, 'ratio', false], ['4.75배', 76 / 16, 'ratio', true]];
   for (const [v, x, kind, exp] of okCases) if (E.ok(v, x, kind) !== exp) fail(`채점 daOk(${JSON.stringify(v)}, ${x}, ${kind}) = ${!exp} (기대 ${exp})`);
-  // 중간값(회전지연 · 전송)을 셋째 자리로 반올림해 푼 합계는 맞음, 전송 한 번을 빠뜨린 합계는 틀림 — 출제 값 범위 전부
+  for (const [v, x, kind, exp] of [['84.28', 12.04 * 7, 'sum', true], ['84.280', 12.04 * 7, 'sum', true], ['84.27', 84.28, 'sum', false], ['84.281', 84.28, 'sum', false], ['0.041', 0.04, 'ms', false],
+    ['0.04', 4 / 100, 'ms', true], ['6.86', 84.28 / 12.28, 'ratio', true], ['6.863', 84.28 / 12.28, 'ratio', true], ['6.87', 84.28 / 12.28, 'ratio', false]])
+    if (E.ok(v, x, kind, true) !== exp) fail(`딱 떨어지는 문제 채점 daOk(${JSON.stringify(v)}, ${x}, ${kind}) = ${!exp} (기대 ${exp})`);
+  // 중간값(1회전 · 회전지연 · 전송)을 차례로 셋째 자리로 반올림해 푼 합계는 맞음, 전송 한 번을 빠뜨린 합계는 틀림 — 출제 값 범위 전부
   for (const rpm of C.rpms.concat(C.nice)) for (const spt of C.spts) for (const seek of C.seeks) for (let k = 3; k <= 8; k++) {
-    const a = ref({ rpm, spt, seek, k }), lat = r3(a.lat), xfer = r3(a.xfer), rand = (seek + lat + xfer) * k, seq = seek + lat + xfer * k;
+    const a = ref({ rpm, spt, seek, k }), rot = r3(a.rot), lat = r3(rot / 2), xfer = r3(rot / spt), clean = E.clean(a), rand = (seek + lat + xfer) * k, seq = seek + lat + xfer * k;
     for (const [nm, x, v] of [['임의', a.rand, rand], ['연속', a.seq, seq], ['차이', a.diff, rand - seq]])
-      if (!E.ok(String(r3(v)), x, 'sum')) fail(`중간값 반올림한 ${nm} ${r3(v)} 을 틀림으로 채점 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
+      if (!E.ok(String(r3(v)), x, 'sum', clean)) fail(`중간값 반올림한 ${nm} ${r3(v)} 을 틀림으로 채점 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
+    if (clean) for (const [nm, x] of [['임의', a.rand], ['연속', a.seq], ['차이', a.diff]])
+      if (E.ok(String(r3(x + 0.001)), x, 'sum', true)) fail(`딱 떨어지는 문제인데 ${nm} 에 오차를 허용함 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
     for (const [nm, x] of [['임의', a.rand], ['연속', a.seq]])
-      if (E.ok(String(r3(x - a.xfer)), x, 'sum')) fail(`전송 한 번 빠뜨린 ${nm} 을 맞음으로 채점 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
+      if (E.ok(String(r3(x - a.xfer)), x, 'sum', clean)) fail(`전송 한 번 빠뜨린 ${nm} 을 맞음으로 채점 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
   }
   // 6) 화면
   const sm = renderSmoke();
