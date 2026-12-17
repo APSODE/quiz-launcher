@@ -15,6 +15,8 @@
 //  연결 할당 node tools/os-fs-calc.js alloc linked --start 2 --next "2:13, 13:18, 18:12, 12:7, 7:-1"
 //  인덱스    node tools/os-fs-calc.js alloc index --list "2 13 18 12 7 -1"
 //            블록 순서 · 데이터 블록 수 · k번째 블록을 읽을 때 읽는 블록 수 (--k 3)
+//  비트맵    node tools/os-fs-calc.js bitmap 8GiB 4KiB
+//            전체 블록 수 · 비트맵 크기(블록 수 비트 = ⌈÷ 8⌉ 바이트) · 비트맵 저장 블록 수 ⌈비트맵 ÷ 블록 크기⌉
 //  자체 검사 node tools/os-fs-calc.js --self-test [횟수]   엔진과 참조 구현을 무작위 입력으로 비교 + 강의 예제 고정 검사
 //            (pre-commit 훅이 플러그인/운영체제/9_ 를 고친 커밋에서 실행)
 //
@@ -45,6 +47,19 @@ function loadEngine() {
     range: (d, n) => call('fsyInodeRange', d, n), locate: (k, d, n) => call('fsyInodeLocate', k, d, n),
     count: (data, d, n) => call('fsyInodeCount', data, d, n), blocksFor: (s, bs) => call('fsyBlocksFor', s, bs),
     linked: (start, next) => call('fsyLinked', start, next), indexed: l => call('fsyIndexed', l),
+    bitmap: (cap, bs) => call('fsyBitmap', cap, bs),
+    // 문제 생성기를 kind 마다 n번 돌려: 정답 표시 문자열이 자기 채점 칸을 통과하는지, 풀이 화면이 오류 없이 만들어지는지 + 비트맵 문제 원본
+    gen: (kind, n) => { ctx.__k = kind; ctx.__n = n; return JSON.parse(vm.runInContext(`(function () {
+      FSY = { opt: { n: Math.random() < 0.5 ? '128' : 'var' }, exi: { o2s: 0, s2o: 0, cmd: 0, locate: 0, alloc: 0, bitmap: 0 } };
+      var out = { bad: [], items: [] };
+      for (var i = 0; i < __n; i++) {
+        var ex = i < 4, S = Object.assign(FSY_MODES[__k].make(ex), { kind: __k });
+        var F = FSY_FIELDS[__k](S);
+        F.forEach(function (f) { if (!f[3](f[2])) out.bad.push({ kind: __k, ex: ex, field: f[0], shown: f[2] }); });
+        try { FSY_MODES[__k].exp(S); FSY_MODES[__k].given(S); } catch (e) { out.bad.push({ kind: __k, err: String(e) }); }
+        if (__k === 'bitmap') out.items.push({ ex: ex, cap: S.cap, bs: S.bs, type: S.type, given: S.given, run: S.run, fields: F.map(function (f) { return f[0]; }) });
+      }
+      return JSON.stringify(out); })()`, ctx, { timeout: 60000 })); },
     parseInt: v => call('fsyParseInt', v), parseSize: v => call('fsyParseSize', v), parseList: v => call('fsyParseList', v),
     examples: () => JSON.parse(vm.runInContext('JSON.stringify(FSY_EXAMPLES)', ctx)),
     registered: () => JSON.parse(vm.runInContext('JSON.stringify({ id: __reg && __reg.id, subject: __reg && __reg.subject, exams: __reg && __reg.exams })', ctx)),
@@ -136,6 +151,12 @@ function refCountFast(data, direct, n) {   // 큰 n 용: 단계마다 "포인터
   return { data, pb, ptr, total: data + ptr };
 }
 
+// 비트맵: BigInt 로 블록 수 · 바이트 · 저장 블록 수를 나눗셈 그대로 계산
+function refBitmap(cap, bs) {
+  const C = BigInt(cap), B = BigInt(bs), blocks = C / B, bytes = (blocks + 7n) / 8n, store = (bytes + B - 1n) / B;
+  return { blocks: Number(blocks), bits: Number(blocks), bytes: Number(bytes), store: Number(store) };
+}
+
 // ── 출력 도우미 ──
 function opt(args, k) { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; }
 function comma(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -146,6 +167,10 @@ function bitTable(E, bits, prev) {
     return `  ${nm}  ${p === null ? '' : `${REF_DIGIT[p]} (${p}) → `}${REF_DIGIT[d]}  r w x = ${bin}  → ${[4, 2, 1].filter(v => d & v).join('+') || '0'} = ${d}`;
   });
   return rows.join('\n');
+}
+function humanSize(b) {
+  for (const [m, u] of [[2 ** 40, 'TiB'], [2 ** 30, 'GiB'], [2 ** 20, 'MiB'], [2 ** 10, 'KiB']]) if (b >= m && b % m === 0) return b / m + u;
+  return b + 'B';
 }
 function warnIf(label, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { console.log(`⚠️ ${label}: 엔진 ${JSON.stringify(a)} ≠ 참조 ${JSON.stringify(b)}`); return 1; } return 0; }
 function inodeArgs(args, E) {
@@ -247,6 +272,16 @@ function cmdAlloc(args) {
   throw new Error('alloc linked --start … --next … | alloc index --list …');
 }
 
+function cmdBitmap(args) {
+  const E = loadEngine(), cap = E.parseSize(args[0]), bs = E.parseSize(args[1]);
+  if (!cap || !bs) throw new Error('예: bitmap 8GiB 4KiB');
+  const r = E.bitmap(cap, bs);
+  console.log(`용량 ${comma(cap)}바이트 · 블록 ${comma(bs)}바이트`);
+  console.log(`  전체 블록 수 = ${comma(cap)} ÷ ${comma(bs)} = ${comma(r.blocks)}개${cap % bs ? ' (나머지 버림)' : ''}`);
+  console.log(`  비트맵 = ${comma(r.bits)}비트 = ⌈÷ 8⌉ = ${comma(r.bytes)}바이트`);
+  console.log(`  저장 블록 수 = ⌈${comma(r.bytes)} ÷ ${comma(bs)}⌉ = ${comma(r.store)}개`);
+  return warnIf('bitmap', r, refBitmap(cap, bs));
+}
 function cmdSelfTest(args) {
   const N = +(args[0] || 300), E = loadEngine();
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -313,6 +348,37 @@ function cmdSelfTest(args) {
     .forEach(([v, w]) => expect(`fsyParseSize(${JSON.stringify(v)})`, E.parseSize(v), w));
   [['2 13 18', [2, 13, 18]], ['2, 13, 18', [2, 13, 18]], ['2 → 13 → 18', [2, 13, 18]], ['2->13->18', [2, 13, 18]], ['1 60', [1, 60]], ['a b', null], ['', null]]
     .forEach(([v, w]) => expect(`fsyParseList(${JSON.stringify(v)})`, E.parseList(v), w));
+  // 4-2. 비트맵: 무작위(2의 거듭제곱 아닌 값 포함) 엔진 = 참조
+  for (let i = 0; i < N * 2; i++) {
+    const bs = R(0, 1) ? 2 ** R(9, 16) : R(1, 70000);
+    const cap = R(0, 2) ? R(0, 4096) * 2 ** R(10, 40) + (R(0, 1) ? R(0, bs * 20) : 0) : R(0, 10 ** 7);
+    if (!Number.isSafeInteger(cap)) continue;
+    const e = E.bitmap(cap, bs), r = refBitmap(cap, bs);
+    if (JSON.stringify(e) !== JSON.stringify(r)) diff('bitmap', { cap, bs }, e, r);
+  }
+  // 4-3. 문제 생성기: 모든 탭에서 정답 표시가 자기 칸을 통과 · 풀이 화면 오류 없음, 비트맵 문제는 정수 · 조건 확인
+  const GEN = Math.max(200, N), typeCnt = { basic: 0, ceil: 0, rev: 0 };
+  let oddCap = 0;
+  for (const kind of ['o2s', 's2o', 'cmd', 'range', 'locate', 'count', 'alloc', 'bitmap']) {
+    const g = E.gen(kind, kind === 'bitmap' ? GEN * 3 : GEN);
+    g.bad.forEach(b => diff('생성기', b, null, null));
+    for (const it of g.items) {
+      const { cap, bs, type, given, run } = it, r = refBitmap(cap, bs);
+      const why = [];
+      if (JSON.stringify(run) !== JSON.stringify(r)) why.push('계산 다름');
+      if (!Number.isSafeInteger(cap) || cap % bs) why.push('용량이 블록 크기로 안 나눠짐');
+      if (r.blocks % 8) why.push('블록 수가 8의 배수 아님');
+      if (!(bs >= 512 && bs <= 65536 && (bs & (bs - 1)) === 0)) why.push('블록 크기');
+      if (!/^\d+(MiB|GiB|TiB)$/.test(humanSize(cap)) || +humanSize(cap).replace(/\D/g, '') >= 1024) why.push('용량 표기 ' + humanSize(cap));
+      if (type === 'ceil' ? r.bytes % bs === 0 : r.bytes % bs !== 0) why.push('올림 조건');
+      if (type === 'rev' && !['bytes', 'store'].includes(given)) why.push('거꾸로 주는 값');
+      if (why.length) diff('비트맵 생성기 ' + why.join(' · '), it, run, r);
+      if (!it.ex) { typeCnt[type]++; if ((cap / 2 ** Math.floor(Math.log2(cap))) !== 1) oddCap++; }
+    }
+  }
+  const tot = typeCnt.basic + typeCnt.ceil + typeCnt.rev;
+  console.log(`  비트맵 생성기 ${tot}문제: 기본 ${typeCnt.basic} · 올림 ${typeCnt.ceil} · 거꾸로 ${typeCnt.rev} · 배수 용량 ${oddCap}`);
+  if (typeCnt.ceil < tot * 0.15 || typeCnt.rev < tot * 0.15 || oddCap < tot * 0.08) diff('비트맵 비율', typeCnt, oddCap, null);
   // 5. 강의 예제 · 13장 문제 고정 검사
   const o = s => E.bitsToOct(s), y = s => E.bitsToSym(s);
   expect('p.54 chmod 755', y(E.octToBits('755')), 'rwxr-xr-x');
@@ -345,17 +411,25 @@ function cmdSelfTest(args) {
   expect('p.22 연결 할당 Pics', E.linked(2, { 2: 13, 13: 18, 18: 12, 12: 7, 7: -1 }), [2, 13, 18, 12, 7]);
   expect('p.24 인덱스 블록 11', E.indexed([2, 13, 18, 12, 7, -1]), [2, 13, 18, 12, 7]);
   expect('고리는 null', E.linked(1, { 1: 2, 2: 1 }), null);
+  expect('연습자료 8GiB · 4KiB → 2^21 · 262144바이트 · 64', E.bitmap(8 * 2 ** 30, 4096), { blocks: 2 ** 21, bits: 2 ** 21, bytes: 262144, store: 64 });
+  expect('올림 512MiB · 64KiB → 1KiB · 1블록', E.bitmap(512 * 2 ** 20, 65536), { blocks: 8192, bits: 8192, bytes: 1024, store: 1 });
+  expect('블록 수 8의 배수 아님 → 바이트 올림', E.bitmap(10 * 4096, 4096), { blocks: 10, bits: 10, bytes: 2, store: 1 });
+  expect('2의 거듭제곱 아님 6GiB · 4KiB', E.bitmap(6 * 2 ** 30, 4096), { blocks: 1572864, bits: 1572864, bytes: 196608, store: 48 });
+  expect('fsyParseInt 2^21개', E.parseInt('2^21개'), 2 ** 21);
+  expect('fsyParseSize 256KiB · 256KB · 2^18', [E.parseSize('256KiB'), E.parseSize('256KB'), E.parseSize('2^18')], [262144, 262144, 262144]);
+  expect('fsyParseSize 8GiB · 1TiB', [E.parseSize('8GiB'), E.parseSize('1TiB')], [2 ** 33, 2 ** 40]);
   const X = E.examples();
+  expect('FSY_EXAMPLES 비트맵', X.bitmap.map(b => [b.cap, b.bs]), [[2 ** 33, 4096], [2 ** 29, 65536]]);
   expect('FSY_EXAMPLES 강의 값', [X.inode, X.linked.chain, X.indexed.index, X.indexed.list], [{ direct: 12, n: 128, bs: 512, ptrSize: 4 }, [2, 13, 18, 12, 7], 11, [2, 13, 18, 12, 7, -1]]);
   expect('registerPractice', E.registered(), { id: 'filesys', subject: '운영체제', exams: ['기말고사'] });
   console.log(bad ? `자체 검사 실패: ${bad}건 다름 (${N}회)`
-    : `자체 검사 통과: 권한 변환 512가지 · chmod 명령 ${N * 4}회 · i-node 전수 열거 ${Math.max(20, N / 5)}회 · 큰 n 위치 · 개수 ${N}회 · 블록 수 올림 ${N}회 엔진 = 참조, 강의 예제 · 입력 해석 고정 검사 ${fixed}건 통과`);
+    : `자체 검사 통과: 권한 변환 512가지 · chmod 명령 ${N * 4}회 · i-node 전수 열거 ${Math.max(20, N / 5)}회 · 큰 n 위치 · 개수 ${N}회 · 블록 수 올림 ${N}회 · 비트맵 ${N * 2}회 엔진 = 참조, 문제 생성기 탭마다 ${GEN}회(비트맵 ${GEN * 3}회), 강의 예제 · 입력 해석 고정 검사 ${fixed}건 통과`);
   return bad ? 1 : 0;
 }
 
 try {
   const [cmd, ...rest] = process.argv.slice(2);
-  const code = cmd === 'chmod' ? cmdChmod(rest) : cmd === 'blocks' ? cmdBlocks(rest) : cmd === 'alloc' ? cmdAlloc(rest) : cmd === '--self-test' ? cmdSelfTest(rest) : null;
-  if (code === null) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 22).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(2); }
+  const code = cmd === 'chmod' ? cmdChmod(rest) : cmd === 'blocks' ? cmdBlocks(rest) : cmd === 'alloc' ? cmdAlloc(rest) : cmd === 'bitmap' ? cmdBitmap(rest) : cmd === '--self-test' ? cmdSelfTest(rest) : null;
+  if (code === null) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 24).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(2); }
   process.exit(code);
 } catch (e) { console.error('오류: ' + e.message); process.exit(2); }

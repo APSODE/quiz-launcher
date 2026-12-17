@@ -10,6 +10,9 @@
 //   - i-node 다단계 인덱스 (p.31~32 그림): 1~12번 직접, 13번 단일 간접, 14번 이중 간접, 15번 삼중 간접, 포인터 블록 하나에 128칸(1~128번).
 //     그림에 블록 크기는 없어 "블록 512바이트 · 포인터 4바이트 → 128칸"으로 둔다(설정에서 1 · 2 · 4KiB 블록으로 바꿀 수 있다).
 //     필요한 블록 수에서 i-node 자체는 i-node 테이블에 있으므로 세지 않는다. 포인터 블록은 앞에서부터 꽉 채워 쓴다.
+//   - 비트맵 크기 (강의 밖 예상 유형 — 13장 · 기출에 공식 없음, 연습자료 bitmap-size-and-block.png): 빈 공간 관리용 비트맵은 블록 하나에 1비트
+//     (1 = 사용 중, 0 = 빈 블록). 전체 블록 수 = 용량 ÷ 블록 크기, 비트맵 = 블록 수 비트 = ⌈블록 수 ÷ 8⌉ 바이트,
+//     저장 블록 수 = ⌈비트맵 바이트 ÷ 블록 크기⌉. 단위는 KB = KiB = 1,024바이트(2의 거듭제곱)로 보고 지문은 GiB · KiB 로 쓴다.
 //
 // ════════════════════════════════════════════════════════
 //  계산 (순수 함수 — 권한은 9비트 정수(소유자 r 이 256, 기타 x 가 1). tools/os-fs-calc.js 가 vm 에서 불러 참조 구현과 비교한다)
@@ -28,6 +31,7 @@
 //   fsyBlocksFor(size, bs)     → ⌈size / bs⌉
 //   fsyLinked(start, next)     → 블록 순서 배열 (next = { 블록: 다음 블록, 끝은 -1 }, 고리 · 끊김이면 null)
 //   fsyIndexed(list)           → 인덱스 블록 내용에서 -1 앞까지의 데이터 블록 배열
+//   fsyBitmap(cap, bs)         → { blocks, bits, bytes, store }   blocks = ⌊cap ÷ bs⌋, bits = blocks, bytes = ⌈blocks ÷ 8⌉, store = ⌈bytes ÷ bs⌉ (정수 바이트)
 //   fsyParseInt / fsyParseSize / fsyParseList / fsyParseOct / fsyParseSym   입력 해석 (실패 = null)
 //   FSY_EXAMPLES               강의 예제
 // ════════════════════════════════════════════════════════
@@ -119,6 +123,10 @@ function fsyLinked(start, next) {
   return out;
 }
 function fsyIndexed(list) { const i = list.indexOf(-1); return (i < 0 ? list : list.slice(0, i)).slice(); }
+function fsyBitmap(capBytes, blockBytes) {
+  const blocks = Math.floor(capBytes / blockBytes), bytes = Math.ceil(blocks / 8);
+  return { blocks, bits: blocks, bytes, store: Math.ceil(bytes / blockBytes) };
+}
 
 // ── 입력 해석 ──
 // 정수: 1,234 · 1234개 · 2^14 · 128^2 · 128*128 · 128×128 (곱은 2개 이상도 됨)
@@ -161,6 +169,8 @@ const FSY_EXAMPLES = {
   count: { size: 100 * 1024 },
   linked: { name: 'Pics', start: 2, end: 7, chain: [2, 13, 18, 12, 7] },   // p.22
   indexed: { name: 'Pics', index: 11, list: [2, 13, 18, 12, 7, -1] },       // p.24
+  // 비트맵: 연습자료 1.6 예시(8GiB · 4KiB → 2^21개 · 256KiB · 64블록)와 올림 예(512MiB · 64KiB → 1KiB · 1블록)
+  bitmap: [{ cap: 8 * 2 ** 30, bs: 4096, src: '연습자료 예시' }, { cap: 512 * 2 ** 20, bs: 65536, src: '올림 예' }],
 };
 
 // ════════════════════════════════════════════════════════
@@ -170,7 +180,7 @@ function fsyPick(a) { return a[prRand(0, a.length - 1)]; }
 function fsyComma(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function fsyShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = prRand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function fsyHuman(b) {
-  for (const [m, u] of [[2 ** 30, 'GiB'], [2 ** 20, 'MiB'], [2 ** 10, 'KiB']]) if (b >= m && b % m === 0) return fsyComma(b / m) + u;
+  for (const [m, u] of [[2 ** 40, 'TiB'], [2 ** 30, 'GiB'], [2 ** 20, 'MiB'], [2 ** 10, 'KiB']]) if (b >= m && b % m === 0) return fsyComma(b / m) + u;
   return fsyComma(b) + '바이트';
 }
 function fsyRandDigit() { return fsyPick([7, 7, 6, 6, 5, 5, 4, 4, 0, 0, 1, 2, 3]); }
@@ -267,6 +277,34 @@ function fsyMakeAlloc(ex) {
   const k = ex ? 3 : prRand(2, n - 1), j = ex ? 2 : prRand(1, n - 2);
   return { how, blocks, next, idx, fname, k, j, list: how === 'indexed' ? blocks.concat([-1]) : null, name };
 }
+// 비트맵: 용량 = h × (MiB · GiB · TiB), 블록 512B ~ 64KiB. type = basic(딱 떨어짐) · ceil(저장 블록 수 올림) · rev(거꾸로 용량 구하기)
+const FSY_BM_H2 = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512], FSY_BM_HX = [3, 5, 6, 10, 12, 20, 24, 48, 96, 192, 320, 384];
+function fsyBmOk(type, cap, bs) {
+  const R = fsyBitmap(cap, bs);
+  if (cap % bs || R.blocks % 8 || R.blocks < 8 || R.store > 8192) return false;
+  return type === 'ceil' ? R.bytes % bs !== 0 : R.bytes % bs === 0;
+}
+function fsyMakeBitmap(ex) {
+  let cap, bs, type, given = 'cap', name = '';
+  if (ex) {
+    const e = FSY_EXAMPLES.bitmap[FSY.exi.bitmap++ % FSY_EXAMPLES.bitmap.length];
+    cap = e.cap; bs = e.bs; type = fsyBitmap(cap, bs).bytes % bs ? 'ceil' : 'basic'; name = e.src;
+  } else {
+    type = fsyPick(['basic', 'basic', 'ceil', 'rev']);
+    const hs = prRand(0, 3) ? FSY_BM_H2 : FSY_BM_HX;      // 가끔 3 · 5 · 6 · 12 같은 배수 용량
+    for (let t = 0; !cap; t++) {
+      bs = 2 ** prRand(9, 16);
+      const cand = [];
+      for (const U of [20, 30, 40]) for (const h of (t > 20 ? FSY_BM_H2 : hs)) {
+        if (U === 40 && h > 16) continue;
+        if (fsyBmOk(type === 'ceil' ? 'ceil' : 'basic', h * 2 ** U, bs)) cand.push(h * 2 ** U);
+      }
+      if (cand.length) cap = fsyPick(cand);
+    }
+    if (type === 'rev') given = prRand(0, 1) ? 'bytes' : 'store';
+  }
+  return { cap, bs, type, given, run: fsyBitmap(cap, bs), name };
+}
 
 // ════════════════════════════════════════════════════════
 //  채점 칸 [key, label, 정답 표시, check, placeholder, cls]
@@ -326,6 +364,15 @@ const FSY_FIELDS = {
       ['k', `${S.k}번째 블록을 읽을 때 읽는 블록 수`, '2', fsyIntChk(2)],
     ];
   },
+  bitmap: S => {
+    const R = S.run;
+    const blk = ['blocks', '전체 블록 수 (개)', fsyComma(R.blocks), fsyIntChk(R.blocks), '예: 2,097,152 · 2^21'];
+    const bm = ['bytes', '비트맵 크기 (바이트)', fsyHuman(R.bytes), fsySizeChk(R.bytes), '예: 256KiB · 2^18 · 262144'];
+    const st = ['store', '비트맵 저장 블록 수 (개)', fsyComma(R.store), fsyIntChk(R.store), '예: 64'];
+    if (S.type !== 'rev') return [blk, bm, st];
+    const cap = ['cap', '디스크 전체 용량', fsyHuman(S.cap), fsySizeChk(S.cap), '예: 8GiB · 2^33'];
+    return S.given === 'bytes' ? [blk, cap] : [bm, blk, cap];
+  },
 };
 
 // ════════════════════════════════════════════════════════
@@ -350,11 +397,18 @@ function fsyBitTable(bits, prev) {
 function fsySol(final, steps, tip) {
   return `<div class="fsy-final">답: ${final}</div><ol class="fsy-steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>${tip ? `<div class="pr-sub">💡 ${tip}</div>` : ''}`;
 }
+// x = m × 2^e (m 홀수) → '2<sup>e</sup>' 또는 'm × 2<sup>e</sup>'
+function fsyPow(x) {
+  let m = x, e = 0;
+  while (m > 1 && m % 2 === 0) { m /= 2; e++; }
+  return m === 1 ? `2<sup>${e}</sup>` : e ? `${fsyComma(m)} × 2<sup>${e}</sup>` : fsyComma(m);
+}
+function fsyBytesTxt(b) { const h = fsyHuman(b), c = fsyComma(b) + '바이트'; return h === c ? c : `${c} = ${h}`; }
 function fsyBinGroups(b) { return [(b >> 6) & 7, (b >> 3) & 7, b & 7].map(d => d.toString(2).padStart(3, '0')).join(' '); }
 
 const FSY_VIEWS = [['o2s', '🔢 8진수 → rwx'], ['s2o', '🔤 rwx → 8진수'], ['cmd', '⌨️ chmod 명령 적용'], ['range', '📐 i-node 최대 블록 수'],
-  ['locate', '🧭 n번째 블록 찾기'], ['count', '🧱 필요한 블록 수'], ['alloc', '🔗 연결 · 인덱스 할당'], ['mix', '🎲 섞어서']];
-const FSY_KINDS = ['o2s', 's2o', 'cmd', 'range', 'locate', 'count', 'alloc'];
+  ['locate', '🧭 n번째 블록 찾기'], ['count', '🧱 필요한 블록 수'], ['alloc', '🔗 연결 · 인덱스 할당'], ['bitmap', '🗺️ 비트맵 크기'], ['mix', '🎲 섞어서']];
+const FSY_KINDS = ['o2s', 's2o', 'cmd', 'range', 'locate', 'count', 'alloc', 'bitmap'];
 const FSY_MODES = {
   o2s: {
     title: '🔢 숫자 방식(8진수) → 권한 문자열', make: fsyMakeO2s,
@@ -488,6 +542,36 @@ const FSY_MODES = {
       ], '인덱스 할당은 무작위 접근이 빠르지만 파일마다 인덱스 블록 하나가 더 필요합니다(p.25).');
     },
   },
+  bitmap: {
+    title: '🗺️ 비트맵 크기와 저장 블록 수', make: fsyMakeBitmap,
+    given: S => {
+      const R = S.run, H = fsyHuman, bm = '블록마다 사용 여부를 1비트(1 = 사용 중, 0 = 빈 블록)로 표시하는 빈 공간 관리 비트맵';
+      if (S.type !== 'rev') return `디스크 전체 용량 <b>${H(S.cap)}</b>, 블록 크기 <b>${H(S.bs)}</b>인 파일시스템에서 ${bm}을 씁니다.<br>
+        전체 블록 수, 비트맵 크기(바이트), 비트맵을 저장하는 데 필요한 블록 수는?`;
+      if (S.given === 'bytes') return `블록 크기 <b>${H(S.bs)}</b>인 파일시스템의 ${bm} 크기가 <b>${H(R.bytes)}</b>입니다.<br>전체 블록 수와 디스크 전체 용량은?`;
+      return `블록 크기 <b>${H(S.bs)}</b>인 파일시스템의 ${bm}이 블록 <b>${fsyComma(R.store)}개</b>를 빈틈없이 꽉 채웁니다.<br>비트맵 크기(바이트), 전체 블록 수, 디스크 전체 용량은?`;
+    },
+    rule: '강의 밖 예상 유형. 전체 블록 수 = 용량 ÷ 블록 크기 · 비트맵 = 블록 수 비트 = 블록 수 ÷ 8 바이트 · 저장 블록 수 = ⌈비트맵 크기 ÷ 블록 크기⌉ (KB = KiB = 1,024바이트)',
+    exp: S => {
+      const R = S.run, H = fsyHuman, P = fsyPow, b = Math.log2(S.bs);
+      const tip = '비트 → 바이트는 8(2<sup>3</sup>)로 나눕니다 — ÷ 8을 빼먹으면 답이 8배가 됩니다. 블록 크기를 2배로 하면 블록 수 · 비트맵 크기는 절반, (딱 떨어질 때) 저장 블록 수는 1/4이 됩니다. '
+        + '이 비트맵은 파일에 블록을 붙이는 방법(연결 · 인덱스 할당)이 아니라 빈 블록을 찾는 <b>빈 공간 관리</b> 방법입니다.';
+      if (S.type === 'rev') {
+        const steps = [];
+        if (S.given === 'store') steps.push(`비트맵 크기 = 저장 블록 수 × 블록 크기 = ${fsyComma(R.store)} × ${H(S.bs)} = <b>${fsyBytesTxt(R.bytes)}</b>`);
+        steps.push(`블록 하나에 1비트이므로 전체 블록 수 = 비트맵 비트 수 = ${H(R.bytes)} × 8 = ${P(R.bytes)} × 2<sup>3</sup> = <b>${P(R.blocks)} = ${fsyComma(R.blocks)}개</b>`);
+        steps.push(`디스크 전체 용량 = 블록 수 × 블록 크기 = ${P(R.blocks)} × 2<sup>${b}</sup> = <b>${P(S.cap)}바이트 = ${H(S.cap)}</b>`);
+        return fsySol(`${S.given === 'store' ? `비트맵 ${H(R.bytes)}, ` : ''}블록 ${fsyComma(R.blocks)}개, 용량 ${H(S.cap)}`, steps, '거꾸로 풀 때는 바이트 → 비트로 8을 <b>곱합니다</b>. ' + tip);
+      }
+      const exact = R.bytes % S.bs === 0, q = Number((R.bytes / S.bs).toPrecision(6));
+      return fsySol(`블록 ${fsyComma(R.blocks)}개, 비트맵 ${H(R.bytes)}, 저장 블록 ${fsyComma(R.store)}개`, [
+        `전체 블록 수 = ${H(S.cap)} ÷ ${H(S.bs)} = ${P(S.cap)} ÷ 2<sup>${b}</sup> = <b>${P(R.blocks)} = ${fsyComma(R.blocks)}개</b>`,
+        `비트맵 = 블록 하나에 1비트 → ${P(R.blocks)}비트 ÷ 2<sup>3</sup>(8) = <b>${P(R.bytes)}바이트${fsyBytesTxt(R.bytes).includes('=') ? ' = ' + H(R.bytes) : ''}</b>`,
+        exact ? `저장 블록 수 = ${H(R.bytes)} ÷ ${H(S.bs)} = <b>${fsyComma(R.store)}개</b>`
+          : `저장 블록 수 = ⌈${H(R.bytes)} ÷ ${H(S.bs)}⌉ = ⌈${q}⌉ — 블록 일부만 써도 한 블록을 차지하므로 올림 → <b>${fsyComma(R.store)}개</b>`,
+      ], tip);
+    },
+  },
 };
 
 // ── 화면 ──
@@ -529,7 +613,7 @@ function fsyLoadOpt() {
 }
 function fsySaveOpt() { try { localStorage.setItem('fsyOpt', JSON.stringify(FSY.opt)); } catch (e) { /* 무시 */ } }
 function fsyMount(root) {
-  FSY = { opt: fsyLoadOpt(), st: null, exi: { o2s: 0, s2o: 0, cmd: 0, locate: 0, alloc: 0 } };
+  FSY = { opt: fsyLoadOpt(), st: null, exi: { o2s: 0, s2o: 0, cmd: 0, locate: 0, alloc: 0, bitmap: 0 } };
   root.innerHTML = `<style>${FSY_CSS}</style>
     <div class="pr-card">
       <h3 class="pr-h">⚙️ 모드</h3>
@@ -539,7 +623,7 @@ function fsyMount(root) {
           <option value="128">512바이트 · 포인터 블록 128칸 (강의 그림)</option><option value="var">1 · 2 · 4KiB 무작위 (포인터 4바이트)</option></select></label>
       </div>
       <div class="pr-sub" style="margin-top:8px">권한 문자열은 맨 앞 파일 종류 자리(-)를 써도 · 빼도 됩니다. 개수 칸은 <code>16384</code> · <code>16,384</code> · <code>128^2</code> · <code>128*128</code> 모두 됩니다.
-        크기 칸은 바이트 수 또는 <code>4KiB</code> · <code>2^20</code>처럼 씁니다(K · M · G는 1,024 기준). 블록 순서는 공백 · 쉼표 · →로 구분합니다. 입력칸에서 Enter = 채점.</div>
+        크기 칸은 바이트 수 또는 <code>4KiB</code> · <code>8GiB</code> · <code>2^20</code>처럼 씁니다(K · M · G · T는 1,024 기준, KB = KiB). 블록 순서는 공백 · 쉼표 · →로 구분합니다. 입력칸에서 Enter = 채점.</div>
     </div>
     <div id="fsy-main"></div>`;
   document.getElementById('fsy-n').value = FSY.opt.n;
@@ -587,7 +671,7 @@ function fsyRender() {
 
 registerPractice({
   id: 'filesys', subject: '운영체제', exams: ['기말고사'], icon: '🗂️', title: '파일시스템 계산 연습',
-  desc: 'chmod 권한(8진수 ↔ rwx 문자열, u+x · go-w · a=r · 754 같은 명령 적용 결과)과 블록 개수(i-node 직접 · 간접 블록으로 가리킬 수 있는 최대 블록 수, n번째 블록의 포인터 위치, 파일 크기별 필요한 블록 수, 연결 · 인덱스 할당)를 무작위 문제로 풀고 비트 표 · 대입 과정으로 확인하세요 (강의 13장)',
+  desc: 'chmod 권한(8진수 ↔ rwx 문자열, u+x · go-w · a=r · 754 같은 명령 적용 결과)과 블록 개수(i-node 직접 · 간접 블록으로 가리킬 수 있는 최대 블록 수, n번째 블록의 포인터 위치, 파일 크기별 필요한 블록 수, 연결 · 인덱스 할당), 빈 공간 비트맵 크기 · 저장 블록 수(강의 밖 예상 유형)를 무작위 문제로 풀고 비트 표 · 대입 과정으로 확인하세요 (강의 13장)',
   mount: fsyMount,
   onEnter(e) { if (FSY && FSY.st && (FSY.st.marks || FSY.st.revealed)) { e.preventDefault(); fsyNext(); } },
 });
