@@ -84,7 +84,9 @@ export class AppContext {
     return out;
   }
   nicknames(): Map<string, string> {
-    return new Map(all<{ username: string; nickname: string }>(this.db, 'SELECT username, nickname FROM users').map((r) => [r.username, r.nickname]));
+    const m = new Map(all<{ username: string; nickname: string }>(this.db, "SELECT former_username AS username, nickname FROM users WHERE status = 'deleted' AND former_username IS NOT NULL").map((r) => [r.username, r.nickname]));
+    for (const r of all<{ username: string; nickname: string }>(this.db, "SELECT username, nickname FROM users WHERE status != 'deleted'")) m.set(r.username, r.nickname);
+    return m;
   }
 
   /** 잠금 안에서 부를 것. 콘텐츠 다시 읽기 + 별칭 후보 저장 */

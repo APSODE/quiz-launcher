@@ -695,6 +695,12 @@ function Users() {
     try { await api.admin.promoteAdmin(id); toast(`${nickname} 님을 관리자로 임명했습니다.`, 'info'); r.reload(); } catch (e) { toast((e as Error).message, 'err'); }
   };
   const isSuper = !!me.value?.superAdmin;
+  const remove = async (id: number, username: string, nickname: string) => {
+    const typed = prompt(`${nickname}(${username}) 계정을 지웁니다. 되돌릴 수 없습니다.\n\n풀이 기록 · 복습 카드 등 개인 기록은 모두 지워지고, 댓글 · 신고 · 업로드 기록은 '삭제된 사용자'로 남습니다.\n확인하려면 아이디(${username})를 입력하세요.`)?.trim();
+    if (typed == null || typed === '') return;
+    if (typed !== username) { toast('아이디가 맞지 않아 지우지 않았습니다.', 'err'); return; }
+    try { await api.admin.deleteUser(id, typed); toast(`${nickname} 계정을 지웠습니다.`, 'info'); r.reload(); void loadManifest(true); } catch (e) { toast((e as Error).message, 'err'); }
+  };
   const rename = async (id: number, nickname: string) => {
     const n = prompt(`${nickname} 님의 새 닉네임 (2~16자)`, nickname)?.trim();
     if (!n || n === nickname) return;
@@ -718,6 +724,7 @@ function Users() {
                 {isSuper && !u.superAdmin && (u.status === 'active'
                   ? <button class="btn sm ghost" onClick={() => setStatus(u.id, 'suspended')}>정지</button>
                   : <button class="btn sm ghost" onClick={() => setStatus(u.id, 'active')}>해제</button>)}
+                {isSuper && !u.superAdmin && u.status === 'suspended' && <button class="btn sm red" onClick={() => remove(u.id, u.username, u.nickname)}>삭제</button>}
                 {isSuper && <button class="btn sm ghost" onClick={() => rename(u.id, u.nickname)}>닉네임 변경</button>}
                 {isSuper && u.role !== 'admin' && u.status === 'active' && <button class="btn sm ghost" onClick={() => promote(u.id, u.nickname)}>관리자로 임명</button>}
                 <button class="btn sm ghost" onClick={() => reset(u.id, u.username)}>재설정 링크</button>

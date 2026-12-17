@@ -159,6 +159,7 @@ export const api = {
     setUserStatus: (id: number, status: 'active' | 'suspended') => req<unknown>('PATCH', `/admin/users/${id}`, { status }),
     resetLink: (id: number) => req<{ url: string }>('POST', `/admin/users/${id}/reset-link`),
     promoteAdmin: (id: number) => req<unknown>('POST', `/admin/users/${id}/admin`),
+    deleteUser: (id: number, username: string) => req<unknown>('DELETE', `/admin/users/${id}`, { username }),
     /** 최고 관리자만 */
     setNickname: (id: number, nickname: string) => req<unknown>('PATCH', `/admin/users/${id}/nickname`, { nickname }),
     reload: () => req<unknown>('POST', '/admin/content/reload'),

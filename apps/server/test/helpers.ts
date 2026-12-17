@@ -59,7 +59,7 @@ export function client(app: ReturnType<typeof createApp>) {
     post: (p: string, b?: unknown, h?: Record<string, string>) => req('POST', p, b ?? {}, h),
     put: (p: string, b?: unknown) => req('PUT', p, b ?? {}),
     patch: (p: string, b?: unknown) => req('PATCH', p, b ?? {}),
-    del: (p: string) => req('DELETE', p),
+    del: (p: string, b?: unknown) => req('DELETE', p, b),
     raw: req,
   };
 }

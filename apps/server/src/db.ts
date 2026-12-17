@@ -154,6 +154,12 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     created_at INTEGER NOT NULL, PRIMARY KEY (user_id, item_id));
   CREATE INDEX IF NOT EXISTS hidden_items_item ON hidden_items (item_id);
   `,
+  // 12: 계정 삭제(social.ts). status = 'deleted' 이면 username 은 '#deleted-<id>' 로 비우고 원래 아이디는 former_username 에 둔다
+  // (레포의 세트 머리말에 적힌 업로더 아이디를 '삭제된 사용자'로 보여 주려고)
+  (db) => {
+    const cols = new Set((db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name));
+    if (!cols.has('former_username')) db.exec('ALTER TABLE users ADD COLUMN former_username TEXT');
+  },
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

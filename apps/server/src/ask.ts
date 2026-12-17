@@ -465,7 +465,7 @@ export function askRoutes(): Hono<Env> {
   });
   r.put('/admin/ask/users/:id', async (c) => {
     const u = requireSuperAdmin(c), app = c.get('app'), id = int(c.req.param('id'), 'id'), b = await body(c);
-    if (!get(app.db, 'SELECT 1 AS x FROM users WHERE id = ?', id)) fail(404, '사용자를 찾을 수 없습니다.');
+    if (!get(app.db, "SELECT 1 AS x FROM users WHERE id = ? AND status != 'deleted'", id)) fail(404, '사용자를 찾을 수 없습니다.');
     if (b.canOwn === true) run(app.db, 'INSERT INTO ask_access (user_id, granted_by, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', id, u.id, now());
     else if (b.canOwn === false) run(app.db, 'DELETE FROM ask_access WHERE user_id = ?', id);
     else fail(400, 'canOwn 이 필요합니다.');

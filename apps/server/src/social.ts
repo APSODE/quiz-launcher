@@ -6,7 +6,7 @@ import {
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
 import { all, get, run, tx } from './db.ts';
-import { checkNickname, createInvite, createResetLink, isSuperAdmin, requireAdmin, requireSuperAdmin, requireUser, type Env } from './auth.ts';
+import { DELETED_NICK, checkNickname, createInvite, createResetLink, isSuperAdmin, requireAdmin, requireSuperAdmin, requireUser, type Env } from './auth.ts';
 import { body, fail, int, now, str } from './util.ts';
 
 interface ReportRow { id: number; user_id: number; item_id: string; type: ReportType; body: string; snapshot: string; status: ReportView['status']; admin_note: string | null; created_at: number; resolved_at: number | null }
@@ -195,7 +195,7 @@ export function socialRoutes(): Hono<Env> {
   r.get('/admin/users', (c) => {
     requireAdmin(c);
     const app = c.get('app');
-    return c.json(all<Omit<AdminUserView, 'superAdmin' | 'createdAt'> & { created_at: number }>(app.db, 'SELECT id, username, nickname, role, status, created_at FROM users ORDER BY id')
+    return c.json(all<Omit<AdminUserView, 'superAdmin' | 'createdAt'> & { created_at: number }>(app.db, "SELECT id, username, nickname, role, status, created_at FROM users WHERE status != 'deleted' ORDER BY id")
       .map(({ created_at, ...x }): AdminUserView => ({ ...x, superAdmin: isSuperAdmin(app, x), createdAt: created_at })));
   });
   /** 계정 정지 · 해제 — 최고 관리자만 */
@@ -206,7 +206,7 @@ export function socialRoutes(): Hono<Env> {
     const b = await body(c);
     if (b.status !== 'active' && b.status !== 'suspended') fail(400, 'status 는 active · suspended');
     if (id === admin.id) fail(400, '자기 계정은 정지할 수 없습니다.');
-    if (!run(app.db, 'UPDATE users SET status = ? WHERE id = ?', b.status, id).changes) fail(404, '계정을 찾을 수 없습니다.');
+    if (!run(app.db, "UPDATE users SET status = ? WHERE id = ? AND status != 'deleted'", b.status, id).changes) fail(404, '계정을 찾을 수 없습니다.');
     if (b.status === 'suspended') run(app.db, 'DELETE FROM auth_sessions WHERE user_id = ?', id);
     return c.json({ ok: true });
   });
@@ -217,7 +217,7 @@ export function socialRoutes(): Hono<Env> {
     const id = int(c.req.param('id'), 'id');
     const b = await body(c);
     const nickname = str(b.nickname, '닉네임', { min: 2, max: 16 });
-    const u = get<{ username: string; nickname: string }>(app.db, 'SELECT username, nickname FROM users WHERE id = ?', id);
+    const u = get<{ username: string; nickname: string }>(app.db, "SELECT username, nickname FROM users WHERE id = ? AND status != 'deleted'", id);
     if (!u) fail(404, '계정을 찾을 수 없습니다.');
     checkNickname(app, nickname, id);
     run(app.db, 'UPDATE users SET nickname = ? WHERE id = ?', nickname, id);
@@ -241,8 +241,36 @@ export function socialRoutes(): Hono<Env> {
     const admin = requireAdmin(c);
     const app = c.get('app');
     const id = int(c.req.param('id'), 'id');
-    if (!get(app.db, 'SELECT 1 FROM users WHERE id = ?', id)) fail(404, '계정을 찾을 수 없습니다.');
+    if (!get(app.db, "SELECT 1 FROM users WHERE id = ? AND status != 'deleted'", id)) fail(404, '계정을 찾을 수 없습니다.');
     return c.json({ url: createResetLink(app, id, admin.id) });
+  });
+  /**
+   * 계정 삭제 — 최고 관리자만, 정지된 계정만, 되돌릴 수 없다. body.username 에 그 계정 아이디를 다시 적어야 한다.
+   * 개인 기록(풀이 · 복습 · 고정 · 숨김 · 진행 · 토큰 · 세션 · 직접 AI 질문 · 서술형 채점)은 지우고,
+   * 남이 보는 기록(댓글 · 신고 · 업로드 · 검수 투표 · 함께 쓰는 AI 답)은 '삭제된 사용자 #id' 이름으로 남긴다.
+   * 계정 줄은 status = 'deleted' 로 남아 목록 · 리더보드에서 빠지고, 같은 아이디로 다시 가입할 수 있다.
+   */
+  r.delete('/admin/users/:id', async (c) => {
+    const admin = requireSuperAdmin(c);
+    const app = c.get('app');
+    const id = int(c.req.param('id'), 'id');
+    const b = await body(c);
+    const u = get<{ id: number; username: string; role: string; status: string }>(app.db, "SELECT id, username, role, status FROM users WHERE id = ? AND status != 'deleted'", id);
+    if (!u) fail(404, '계정을 찾을 수 없습니다.');
+    if (id === admin.id || isSuperAdmin(app, u)) fail(400, '최고 관리자 계정은 지울 수 없습니다.');
+    if (u.status !== 'suspended') fail(400, '정지된 계정만 지울 수 있습니다. 먼저 정지하세요.');
+    if (b.username !== u.username) fail(400, '확인용 아이디가 맞지 않습니다.');
+    tx(app.db, () => {
+      run(app.db, 'DELETE FROM session_answers WHERE user_id = ?', id);
+      for (const t of ['auth_sessions', 'password_resets', 'quiz_sessions', 'srs_cards', 'review_batches', 'pinned_items', 'user_subject_prefs',
+        'analysis_resets', 'item_first_attempts', 'api_tokens', 'set_progress', 'hidden_items', 'ask_access', 'essay_jobs'])
+        run(app.db, `DELETE FROM ${t} WHERE user_id = ?`, id);
+      run(app.db, 'DELETE FROM ask_jobs WHERE user_id = ? AND cache_key IS NULL', id);
+      run(app.db, "UPDATE users SET status = 'deleted', role = 'member', former_username = username, username = ?, nickname = ?, password_hash = 'deleted' WHERE id = ?",
+        `#deleted-${id}`, `${DELETED_NICK} #${id}`, id);
+    });
+    console.log(`[admin] ${admin.username}(${admin.id}) → ${u.username}(${id}) 계정 삭제`);
+    return c.json({ ok: true });
   });
 
   // ── 관리자: 콘텐츠 ──

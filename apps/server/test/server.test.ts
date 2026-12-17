@@ -110,7 +110,7 @@ describe('세션 · 리더보드 · SRS', () => {
     expect(me2.attempts).toBe(s.items.length * 2);
     expect(me2.accuracy).toBeCloseTo((s.items.length * 2 - wrong) / (s.items.length * 2));
     // 카드 생성
-    const n = (t.ctx.db.prepare('SELECT COUNT(*) AS n FROM srs_cards WHERE user_id = (SELECT id FROM users WHERE username = ?)').get('carol') as any).n;
+    const n = (t.ctx.db.prepare('SELECT COUNT(*) AS n FROM pinned_items WHERE user_id = (SELECT id FROM users WHERE username = ?)').get('carol') as any).n;
     expect(n).toBe(s.items.length);
     // 순위 안내: 푼 문항은 새 문항이 아니고, 모르는 문항만 새 문항. 내 순위 · 앞뒤 사람은 리더보드 순서 그대로
     const ids = s.items.map((it: any) => it.itemId);
@@ -476,6 +476,51 @@ describe('관리자 임명', () => {
     expect((await client(t.app).post('/auth/login', { username: 'pam', password: 'pam12345' })).status).toBe(200);
     // 자기 자신(최고 관리자)은 정지 불가
     expect((await admin.patch(`/admin/users/${id('admin')}`, { status: 'suspended' })).status).toBe(400);
+  });
+});
+
+describe('계정 삭제 (최고 관리자)', () => {
+  it('정지된 계정만 · 아이디 확인 · 개인 기록 삭제 · 목록에서 빠짐 · 같은 아이디 재가입', async () => {
+    const admin = await login(t.app);
+    createUser(t.ctx, { username: 'tina', nickname: '티나', password: 'tina1234' });
+    createUser(t.ctx, { username: 'uma', nickname: '우마', password: 'uma12345' });
+    const tina = await login(t.app, 'tina', 'tina1234');
+    const users = (await admin.get('/admin/users')).json;
+    const id = (n: string) => users.find((u: any) => u.username === n).id;
+    const tid = id('tina');
+    // 일반 관리자는 403
+    expect((await admin.post(`/admin/users/${id('uma')}/admin`)).status).toBe(200);
+    const uma = await login(t.app, 'uma', 'uma12345');
+    expect((await uma.del(`/admin/users/${tid}`, { username: 'tina' })).status).toBe(403);
+    // 정지 전에는 400, 자기 자신 400, 없는 계정 404
+    expect((await admin.del(`/admin/users/${tid}`, { username: 'tina' })).status).toBe(400);
+    expect((await admin.del(`/admin/users/${id('admin')}`, { username: 'admin' })).status).toBe(400);
+    expect((await admin.del('/admin/users/999999', { username: 'x' })).status).toBe(404);
+    t.ctx.db.prepare('INSERT INTO pinned_items (user_id, item_id, subject, created_at) VALUES (?, ?, ?, ?)').run(tid, 'x-1', '과목', 0);
+    t.ctx.db.prepare('INSERT INTO comments (user_id, item_id, body, created_at) VALUES (?, ?, ?, ?)').run(tid, 'x-1', '남는 댓글', 0);
+    expect((await admin.patch(`/admin/users/${tid}`, { status: 'suspended' })).status).toBe(200);
+    // 확인용 아이디가 틀리면 400
+    expect((await admin.del(`/admin/users/${tid}`, { username: 'tinaa' })).status).toBe(400);
+    expect((await admin.del(`/admin/users/${tid}`, { username: 'tina' })).status).toBe(200);
+    expect((await tina.get('/auth/me')).status).toBe(401);
+    const after = (await admin.get('/admin/users')).json;
+    expect(after.some((u: any) => u.id === tid)).toBe(false);
+    expect(t.ctx.db.prepare('SELECT COUNT(*) AS n FROM pinned_items WHERE user_id = ?').get(tid)).toEqual({ n: 0 });
+    expect(t.ctx.db.prepare('SELECT COUNT(*) AS n FROM comments WHERE user_id = ?').get(tid)).toEqual({ n: 1 });
+    const row = t.ctx.db.prepare('SELECT username, nickname, status, former_username FROM users WHERE id = ?').get(tid) as any;
+    expect(row).toEqual({ username: `#deleted-${tid}`, nickname: `삭제된 사용자 #${tid}`, status: 'deleted', former_username: 'tina' });
+    expect(t.ctx.nicknames().get('tina')).toBe(`삭제된 사용자 #${tid}`);
+    // 지운 계정은 다시 정지 · 해제 · 닉네임 변경 · 재설정 링크 · 삭제 불가
+    expect((await admin.patch(`/admin/users/${tid}`, { status: 'active' })).status).toBe(404);
+    expect((await admin.patch(`/admin/users/${tid}/nickname`, { nickname: '되살림' })).status).toBe(404);
+    expect((await admin.post(`/admin/users/${tid}/reset-link`)).status).toBe(404);
+    expect((await admin.del(`/admin/users/${tid}`, { username: 'tina' })).status).toBe(404);
+    // 옛 비밀번호로 로그인 불가, 같은 아이디로 새로 가입 가능
+    expect((await client(t.app).post('/auth/login', { username: 'tina', password: 'tina1234' })).status).toBe(401);
+    createUser(t.ctx, { username: 'tina', nickname: '새티나', password: 'tina5678' });
+    expect(t.ctx.nicknames().get('tina')).toBe('새티나');
+    // '삭제된 사용자'로 시작하는 닉네임은 못 씀
+    expect((await admin.patch(`/admin/users/${id('uma')}/nickname`, { nickname: '삭제된 사용자 #1' })).status).toBe(400);
   });
 });
 

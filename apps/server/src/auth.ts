@@ -8,7 +8,7 @@ import { body, fail, hashPassword, now, randomToken, sha256, str, verifyPassword
 import { AttemptLimiter, clientIp } from './security.ts';
 import { bearerAuth } from './tokens.ts';
 
-export interface UserRow { id: number; username: string; nickname: string; role: 'admin' | 'member'; status: 'active' | 'suspended'; password_hash: string; created_at: number }
+export interface UserRow { id: number; username: string; nickname: string; role: 'admin' | 'member'; status: 'active' | 'suspended' | 'deleted'; password_hash: string; created_at: number }
 export type Env = { Variables: { user: UserRow | null; app: AppContext; authVia: 'session' | 'token' | null } };
 
 const COOKIE = 'qsid';
@@ -109,7 +109,10 @@ export function createLimiters(): Limiters {
 const TOO_MANY = '시도가 너무 많습니다. 10분 뒤에 다시 시도하세요.';
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+/** 지운 계정의 닉네임 — `삭제된 사용자 #<id>`. 이 글자로 시작하는 닉네임은 쓸 수 없다 */
+export const DELETED_NICK = '삭제된 사용자';
 export function checkNickname(app: AppContext, nickname: string, exceptId?: number): void {
+  if (nickname.startsWith(DELETED_NICK)) fail(400, '쓸 수 없는 닉네임입니다.');
   const n = get<{ id: number }>(app.db, 'SELECT id FROM users WHERE nickname = ?', nickname);
   if (n && n.id !== exceptId) fail(409, '이미 쓰는 닉네임입니다.');
 }
@@ -140,7 +143,7 @@ export function authRoutes(lim: Limiters = createLimiters()): Hono<Env> {
       lim.ipUser.hit(ipUser); lim.user.hit(username); lim.ip.hit(ip);
       fail(401, '아이디 또는 비밀번호가 틀렸습니다.');
     }
-    if (u.status !== 'active') fail(403, '정지된 계정입니다.');
+    if (u.status !== 'active') fail(403, u.status === 'deleted' ? '삭제된 계정입니다.' : '정지된 계정입니다.');
     lim.ipUser.clear(ipUser); lim.user.clear(username);
     startSession(c, app, u.id);
     return c.json(toMe(app, u));
