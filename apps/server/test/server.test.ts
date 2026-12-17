@@ -468,6 +468,14 @@ describe('관리자 임명', () => {
     expect((await pam.patch(`/admin/users/${id('quinn')}`, { status: 'suspended' })).status).toBe(403);
     expect((await pam.patch(`/admin/users/${id('quinn')}`, { status: 'active' })).status).toBe(403);
     expect((await admin.get('/admin/users')).json.find((u: any) => u.username === 'quinn').status).toBe('active');
+    // 최고 관리자는 관리자도 정지할 수 있다 — 세션이 바로 끊기고, 해제하면 다시 로그인 가능
+    expect((await admin.patch(`/admin/users/${id('pam')}`, { status: 'suspended' })).status).toBe(200);
+    expect((await pam.get('/auth/me')).status).toBe(401);
+    expect((await client(t.app).post('/auth/login', { username: 'pam', password: 'pam12345' })).status).not.toBe(200);
+    expect((await admin.patch(`/admin/users/${id('pam')}`, { status: 'active' })).status).toBe(200);
+    expect((await client(t.app).post('/auth/login', { username: 'pam', password: 'pam12345' })).status).toBe(200);
+    // 자기 자신(최고 관리자)은 정지 불가
+    expect((await admin.patch(`/admin/users/${id('admin')}`, { status: 'suspended' })).status).toBe(400);
   });
 });
 
