@@ -23,9 +23,13 @@
 //   거꾸로 풀기는 주어지는 시간이 소수 셋째 자리 안에서 딱 떨어지는 조합만 낸다(daExact) — 반올림한 시간으로 풀면 답이 어긋나기 때문
 // ════════════════════════════════════════════════════════
 const DA_MODES = [['basic', '기본 계산'], ['compare', '임의 vs 연속 비교'], ['reverse', '거꾸로 풀기'], ['form', '주어진 값이 다른 형식'], ['mix', '섞어서']];
-const DA_RPMS = [3600, 4800, 5400, 6000, 7200, 7500, 10000, 12000, 15000];
-const DA_NICE_RPMS = [3000, 4800, 6000, 7500, 10000, 12000, 15000];   // 1회전 시간이 깔끔한 값 (거꾸로 · 다른 형식에 씀)
-const DA_SPTS = [20, 25, 40, 50, 60, 64, 100, 120];
+// 숫자는 회전지연 · 1블록 전송시간이 소수 둘째 자리 안에서 딱 떨어지는 (rpm, 트랙당 블록) 짝만 고른다 (12-17 사용자 요청: 무한소수 · 더러운 계산 금지)
+const DA_RPMS = [3000, 4000, 4800, 5000, 6000, 7500, 8000, 10000, 12000, 15000];
+const DA_SPTS = [10, 12, 15, 16, 20, 24, 25, 30, 32, 40, 48, 50, 60, 75, 80, 100, 120, 125, 150, 160, 200];
+function daDec2(x) { return Math.abs(x * 100 - Math.round(x * 100)) < 1e-6; }   // 소수 둘째 자리 안에서 딱 떨어지나
+const DA_NICE_RPMS = DA_RPMS.filter(r => daDec2(r / 60));   // 초당 회전 수도 깔끔한 값 (다른 형식 '초당 회전'에 씀)
+const DA_PAIRS = [];
+DA_RPMS.forEach(rpm => DA_SPTS.forEach(spt => { if (daDec2(30000 / rpm) && daDec2(60000 / rpm / spt)) DA_PAIRS.push([rpm, spt]); }));
 const DA_SEEKS = [3, 4, 5, 6, 8, 9, 10, 12];
 const DA_EX = { rpm: 6000, spt: 50, seek: 10, k: 5, block: 500, gap: 0, tps: 50 };
 
@@ -63,8 +67,9 @@ function daPick(a) { return a[prRand(0, a.length - 1)]; }
 
 // ── 문제 만들기 ──
 // S = { mode, sub, kind, p:{rpm,spt,seek,k,block,gap,tps}, c, fields:[[key, 라벨, 정답 표시, 채점 종류, 정확한 값]], hide:{...}, pos, vals, marks, revealed, name }
-function daRandP() {
-  return { rpm: daPick(DA_RPMS), spt: daPick(DA_SPTS), seek: daPick(DA_SEEKS), k: prRand(3, 8),
+function daRandP(rpmOk) {
+  const [rpm, spt] = daPick(rpmOk ? DA_PAIRS.filter(([r]) => rpmOk(r)) : DA_PAIRS);
+  return { rpm, spt, seek: daPick(DA_SEEKS), k: prRand(3, 8),
     block: daPick([512, 500, 1024]), gap: 0, tps: daPick([50, 100, 200]) };
 }
 function daF(key, label, exact, kind) { return [key, label, kind === 'int' ? String(Math.round(exact)) : daFmt(exact), kind || 'ms', exact]; }
@@ -78,6 +83,7 @@ function daMake(ex) {
     S.fields = [daF('rot', '1회전 시간 (msec)', S.c.rot), daF('lat', '평균 회전지연시간 (msec)', S.c.lat), daF('xfer', '1블록 전송시간 (msec)', S.c.xfer),
       daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand, 'sum'), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq, 'sum')];
   } else if (mode === 'compare') {
+    for (let tries = 0; !ex && tries < 400 && !daDec2(daCalc(p).ratio); tries++) Object.assign(p, daRandP());   // '몇 배'도 딱 떨어지게
     S.c = daCalc(p);
     S.fields = [daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand, 'sum'), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq, 'sum'),
       daF('diff', '임의 − 연속 (msec)', S.c.diff, 'sum'), daF('ratio', '임의는 연속의 몇 배 (소수 둘째 자리)', S.c.ratio, 'ratio')];
@@ -86,7 +92,7 @@ function daMake(ex) {
     S.kind = ex ? 'rand' : daPick(['rand', 'seq']);
     // 주어지는 시간이 소수 셋째 자리 안에서 딱 떨어지는 조합만 낸다 (반올림한 값으로 거꾸로 풀면 답이 어긋나므로)
     for (let tries = 0; !ex && tries < 300; tries++) {
-      if (S.sub === 'rpm' || tries > 0) Object.assign(p, daRandP(), S.sub === 'rpm' ? { rpm: daPick(DA_NICE_RPMS) } : {});
+      if (tries > 0) Object.assign(p, daRandP());
       if (daExact(daCalc(p)[S.kind])) break;
     }
     S.c = daCalc(p);
@@ -104,7 +110,7 @@ function daMake(ex) {
     }
   } else {   // form: 회전속도 대신 1회전 시간 · 평균 회전지연 · 초당 회전 수를 준다
     S.sub = ex ? 'rot' : daPick(['rot', 'lat', 'rps']);
-    if (!ex) p.rpm = daPick(DA_NICE_RPMS);
+    if (!ex && S.sub === 'rps') Object.assign(p, daRandP(r => DA_NICE_RPMS.includes(r)));
     S.c = daCalc(p);
     S.hide.rpm = true;
     const tail = [daF('xfer', '1블록 전송시간 (msec)', S.c.xfer), daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand, 'sum'), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq, 'sum')];
