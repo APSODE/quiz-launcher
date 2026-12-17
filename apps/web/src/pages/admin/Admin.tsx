@@ -715,7 +715,7 @@ function Users() {
             <tr key={u.id}><td>{u.username}</td><td>{u.nickname}</td><td>{u.superAdmin ? <Pill tone="blue">최고 관리자</Pill> : u.role === 'admin' ? <Pill tone="blue">관리자</Pill> : '회원'}</td>
               <td>{u.status === 'active' ? <Pill tone="ok">활성</Pill> : <Pill tone="err">정지</Pill>}</td><td>{fmtDate(u.createdAt)}</td>
               <td class="btn-row">
-                {u.role !== 'admin' && (u.status === 'active'
+                {isSuper && u.role !== 'admin' && (u.status === 'active'
                   ? <button class="btn sm ghost" onClick={() => setStatus(u.id, 'suspended')}>정지</button>
                   : <button class="btn sm ghost" onClick={() => setStatus(u.id, 'active')}>해제</button>)}
                 {isSuper && <button class="btn sm ghost" onClick={() => rename(u.id, u.nickname)}>닉네임 변경</button>}

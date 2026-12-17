@@ -464,6 +464,10 @@ describe('관리자 임명', () => {
     expect((await pam.get('/auth/me')).json.superAdmin).toBe(false);
     expect((await pam.post(`/admin/users/${id('quinn')}/admin`)).status).toBe(403);
     expect((await pam.get('/admin/users')).status).toBe(200);
+    // 계정 정지 · 해제도 최고 관리자만
+    expect((await pam.patch(`/admin/users/${id('quinn')}`, { status: 'suspended' })).status).toBe(403);
+    expect((await pam.patch(`/admin/users/${id('quinn')}`, { status: 'active' })).status).toBe(403);
+    expect((await admin.get('/admin/users')).json.find((u: any) => u.username === 'quinn').status).toBe('active');
   });
 });
 

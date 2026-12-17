@@ -198,8 +198,9 @@ export function socialRoutes(): Hono<Env> {
     return c.json(all<Omit<AdminUserView, 'superAdmin' | 'createdAt'> & { created_at: number }>(app.db, 'SELECT id, username, nickname, role, status, created_at FROM users ORDER BY id')
       .map(({ created_at, ...x }): AdminUserView => ({ ...x, superAdmin: isSuperAdmin(app, x), createdAt: created_at })));
   });
+  /** 계정 정지 · 해제 — 최고 관리자만 */
   r.patch('/admin/users/:id', async (c) => {
-    const admin = requireAdmin(c);
+    const admin = requireSuperAdmin(c);
     const app = c.get('app');
     const id = int(c.req.param('id'), 'id');
     const b = await body(c);
