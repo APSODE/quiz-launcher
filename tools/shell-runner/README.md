@@ -51,12 +51,12 @@
 
 ## 실행
 
-    docker run -d --name shell-runner --restart unless-stopped \
+    docker run -d --name shell-runner --restart unless-stopped --network quiz_net \
       -v /var/run/docker.sock:/var/run/docker.sock \
       -v ~/.config/shell-runner/token:/token:ro -e TOKEN_FILE=/token \
       quiz-shell-runner:1
 
-환경 변수(기본값): `SHELL_SERVER`(쉼표로 여러 개, 앞에서부터 시도: ws://100.82.127.35:8788/api/shell/runner → wss://quiz.apsode.co.kr/api/shell/runner) · `SHELL_MAX`(20) · `SHELL_POOL`(3, 미리 띄울 컨테이너)
+환경 변수(기본값): `SHELL_SERVER`(쉼표로 여러 개, 앞에서부터 시도: ws://quiz:8787/api/shell/runner → wss://quiz.apsode.co.kr/api/shell/runner) · `SHELL_MAX`(20) · `SHELL_POOL`(3, 미리 띄울 컨테이너)
 · `SHELL_GRACE_S`(300) · `SHELL_IDLE_S`(600) · `SHELL_LIFE_S`(1800) · `SHELL_MEM_MB`(256) · `SHELL_CPUS`(0.5) · `SHELL_PIDS`(128)
 · `SHELL_INSTANCE`(main — 시작할 때 이 이름의 남은 컨테이너만 정리, 시험용 실행기는 다른 이름으로) · `SHELL_IMAGE`(quiz-oss-ubuntu:1) · `SHELL_RUNTIME`(runsc-suid).
 
@@ -71,11 +71,8 @@ gVisor 로 바꾼 뒤에도 한 번 더 돌린다(`/proc/<pid>/cwd` · `df` 처�
 
 쉘 스크립트 문항(`SHP_Q`)은 `check-scripts.mjs`(사용법은 파일 머리말)로 확인한다(2026-12-12 gVisor 로 374회 전부 일치).
 
-## Tailscale 직결 (키 입력 반응)
+## quiz 직결 (키 입력 반응)
 
-Cloudflare 접속 지점이 도쿄라, 실행기가 Cloudflare 로 붙으면 키 하나가 도쿄를 두 번 왕복한다(약 0.2~0.3초).
-오라클에서 Tailscale 안에만 앱 포트를 열어 실행기가 직결한다(약 0.1초):
-
-    ssh oracle 'sudo tailscale serve --bg --tcp 8788 tcp://127.0.0.1:8080'   # 끄기: sudo tailscale serve --tcp 8788 off
-
-실행기는 직결 주소가 안 되면 자동으로 Cloudflare 주소로 붙는다. 직결이 다시 열려도 저절로 갈아타지 않으므로 `docker restart shell-runner`.
+quiz 서버가 이 PC 에 있으므로(2026-12-17~) 실행기를 같은 도커 네트워크(`quiz_net`)에 넣어 `ws://quiz:8787` 로 바로 붙인다. 인터넷 · DNS 를 거치지 않는다.
+직결이 안 되면 자동으로 Cloudflare 주소로 붙고, 5분마다 확인해 쓰는 사람이 없을 때 직결로 돌아온다.
+서버를 다른 컴퓨터로 옮기면 `SHELL_SERVER` 의 첫 주소도 바꿀 것 — 옛 주소의 포트가 열린 채로 남으면 연결이 몇 분마다 끊긴다.

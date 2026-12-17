@@ -17,8 +17,8 @@ import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
 
 const env = process.env;
-// 앞에서부터 차례로 시도한다: Tailscale 직결(오라클 `tailscale serve --tcp 8788 tcp://127.0.0.1:8080`, WireGuard 로 암호화) → 안 되면 Cloudflare
-const SERVERS = (env.SHELL_SERVER || 'ws://100.82.127.35:8788/api/shell/runner,wss://quiz.apsode.co.kr/api/shell/runner').split(',').map((s) => s.trim()).filter(Boolean);
+// 앞에서부터 차례로 시도한다: 같은 PC 의 quiz 컨테이너 직결(도커 네트워크 quiz_net) → 안 되면 Cloudflare
+const SERVERS = (env.SHELL_SERVER || 'ws://quiz:8787/api/shell/runner,wss://quiz.apsode.co.kr/api/shell/runner').split(',').map((s) => s.trim()).filter(Boolean);
 const TOKEN = (env.SHELL_RUNNER_TOKEN || (env.TOKEN_FILE ? readFileSync(env.TOKEN_FILE, 'utf8') : '')).trim();
 const SOCK = env.DOCKER_SOCK || '/var/run/docker.sock';
 const IMAGE = env.SHELL_IMAGE || 'quiz-oss-ubuntu:1';
@@ -310,8 +310,8 @@ async function main() {
   await fillPool();
   connect();
 }
-// 대체 주소(Cloudflare)로 붙어 있으면 5분마다 첫 주소(Tailscale 직결)가 열렸는지 TCP 로만 확인하고,
-// 쓰는 사람이 없을 때 끊어 첫 주소로 다시 붙는다(부팅 때 Tailscale 보다 먼저 떠서 Cloudflare 로 붙은 경우).
+// 대체 주소(Cloudflare)로 붙어 있으면 5분마다 첫 주소(quiz 직결)가 열렸는지 TCP 로만 확인하고,
+// 쓰는 사람이 없을 때 끊어 첫 주소로 다시 붙는다(부팅 때 quiz 보다 먼저 떠서 Cloudflare 로 붙은 경우).
 // 웹소켓으로 확인하면 서버가 새 실행기로 보고 지금 연결을 바꿔 버리므로 TCP 연결만 본다.
 setInterval(() => {
   if (!link || si === 0 || SERVERS.length < 2 || sessions.size) return;
