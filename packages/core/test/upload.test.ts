@@ -61,6 +61,15 @@ describe('업로드 · source · difficulty · scopeRev', () => {
     r = checkUploadFile('a.json', file(ok), ctx);
     expect(msgs(r).filter((x) => x.includes('난이도 비율'))).toEqual([]);
   });
+  it('개념익히기: 범위 비율 대신 5:4:1 로 검사하고, unit 이 없으면 경고', () => {
+    const concept = Array.from({ length: 10 }, (_, i) => q(i, { difficulty: i < 5 ? '기초' : i < 9 ? '표준' : '심화' }));
+    let r = checkUploadFile('a.json', file(concept, { kind: '개념익히기' }), ctx);
+    expect(r.messages.filter((m) => m.level === 'error')).toEqual([]);
+    expect(msgs(r).filter((x) => /난이도 비율|장별로/.test(x))).toEqual([]);
+    const hard = Array.from({ length: 10 }, (_, i) => q(i, { difficulty: i < 3 ? '기초' : i < 8 ? '표준' : '심화' }));
+    r = checkUploadFile('a.json', file(hard, { kind: '개념익히기', unit: undefined }), ctx);
+    expect(msgs(r).filter((x) => /난이도 비율|장별로/.test(x))).toHaveLength(2);
+  });
   it('JSX 출력: META.scopeRev · 문항 source · difficulty 를 쓰고 파서가 다시 읽는다', () => {
     const data = file([q(1)]) as unknown as UploadJson;
     const code = uploadToJsx(data, { uploaderUsername: 'u', uploaderNickname: 'n', date: '2026-11-20', assignIds: false });

@@ -143,4 +143,18 @@ describe('계산형 문항', () => {
     expect(d.json.hookOutput).toMatch(/검사 통과/);   // tools/check.js 가 계산형을 받아들인다
     expect(existsSync(join(t.sandbox.content, `${SUBJECT}/일반문제/${SUBJECT}_계산형_업로드_테스트.jsx`))).toBe(true);
   });
+
+  it('개념익히기 업로드: 승인하면 개념익히기 폴더에 커밋되고 목록에 그 종류로 나온다', async () => {
+    const c = await memberClient(t, 'nu_h', '계산에이치');
+    const meta = { subject: '운영체제', exam: '기말고사', kind: '개념익히기', title: '개념 종류 테스트', unit: '7장' };
+    const fd = new FormData();
+    fd.append('files', new File([JSON.stringify({ meta, questions: [{ category: 'c', question: '개념 종류 시험용 문항이다.', answer: true, explanation: 'e' }] })], 'c.json', { type: 'application/json' }));
+    const up = await c.raw('POST', '/uploads', fd);
+    expect(up.status).toBe(200);
+    const admin = await login(t.app);
+    const d = await admin.post(`/admin/uploads/${up.json.upload.id}/decide`, { files: [{ id: up.json.upload.files[0].id, approve: true }] });
+    expect(d.json.ok).toBe(true);
+    const s = t.ctx.content.data.sets.get('운영체제/개념익히기/운영체제_개념_종류_테스트.jsx');
+    expect(s?.summary).toMatchObject({ kind: '개념익히기', unit: '7장', subject: '운영체제' });
+  });
 });

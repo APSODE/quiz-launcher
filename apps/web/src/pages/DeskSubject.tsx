@@ -5,7 +5,7 @@ import type { Manifest, SetSummary } from '@quiz/core';
 import { hiddenSet } from '../state.ts';
 import { navigate, qs, route } from '../lib/router.ts';
 import { visibleSubjects, type NavPos } from '../lib/nav.ts';
-import { lsGet, lsSet, unitSort } from '../lib/util.ts';
+import { lsGet, lsSet, unitOf, unitSort } from '../lib/util.ts';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
 import { essayOffText, essayOnly, essayStats, essayStatus, hasEssay } from '../lib/essay.ts';
@@ -15,10 +15,9 @@ import { progressList, progressOf } from '../lib/progress.ts';
 import { GoingRec, ResumeCard, ReviewBox } from '../components/Resume.tsx';
 import { EndlessCard } from '../components/Endless.tsx';
 import { hiddenBySet, hiddenCount, loadHidden } from '../lib/hidden.ts';
-import { Crumbs, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
+import { Crumbs, KIND_LABEL, KIND_ORDER, PracticeRetry, ScopePanel, setKindLabel, useSubjectData } from './Explore.tsx';
 import { symText } from '../components/SymText.tsx';
 
-const KIND_LABEL: Record<string, string> = { 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
 const TYPE_ORDER = ['OX', '객관식', '단답', '혼합', '서술형', '계산형'] as const;
 
 /** 카드 제목: 장 · 유형 · 문항 수는 카드가 따로 보여 주므로 제목에서 뺀다 */
@@ -81,7 +80,7 @@ function SetCard({ s, scopeRev, showTopic = true }: { s: SetSummary; scopeRev?: 
   );
 }
 
-const unitsOf = (list: SetSummary[]) => [...new Set(list.map((s) => s.unit || '기타'))].sort(unitSort);
+const unitsOf = (list: SetSummary[]) => [...new Set(list.map(unitOf))].sort(unitSort);
 const byTopic = (a: SetSummary, b: SetSummary) => (a.topic || '\uffff').localeCompare(b.topic || '\uffff', 'ko', { numeric: true }) || byTitle(a, b);
 const ALL = '\0전체';
 
@@ -97,12 +96,12 @@ function UnitHead({ u, sets }: { u: string; sets: SetSummary[] }) {
 /** 왼쪽 장 목차(고른 장만 보기, 처음엔 마지막으로 연 장 → 최근에 푼 장 → 첫 장) + 유형 탭 + 카드 격자 */
 function SetBrowser({ list, scopeRev, memKey }: { list: SetSummary[]; scopeRev?: number; memKey: string }) {
   const units = unitsOf(list);
-  const ofUnit = (u: string) => list.filter((s) => (s.unit || '기타') === u);
+  const ofUnit = (u: string) => list.filter((s) => unitOf(s) === u);
   const key = 'quizV2.unit:' + memKey;
   const recentUnit = () => {
     const m = setStats.value; if (!m) return null;
     let best: { u: string; at: number } | null = null;
-    for (const s of list) { const st = m.get(s.path); if (st && (!best || st.lastAt > best.at)) best = { u: s.unit || '기타', at: st.lastAt }; }
+    for (const s of list) { const st = m.get(s.path); if (st && (!best || st.lastAt > best.at)) best = { u: unitOf(s), at: st.lastAt }; }
     return best?.u ?? null;
   };
   const [pick, setPick] = useState<string | null>(() => lsGet<string | null>(key, null));
@@ -141,7 +140,7 @@ function SetBrowser({ list, scopeRev, memKey }: { list: SetSummary[]; scopeRev?:
         </div>
         {unit === ALL
           ? unitsOf(shown).map((u) => {
-            const xs = shown.filter((s) => (s.unit || '기타') === u);
+            const xs = shown.filter((s) => unitOf(s) === u);
             return <section key={u} class="unitblock"><UnitHead u={u} sets={ofUnit(u)} /><Grid sets={xs} scopeRev={scopeRev} /></section>;
           })
           : <section class="unitblock"><UnitHead u={unit} sets={inUnit} />

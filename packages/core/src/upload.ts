@@ -4,7 +4,7 @@ import { validateParsedSet } from './validate.ts';
 import { newFixedId, questionHash } from './itemId.ts';
 import { similarity } from './similar.ts';
 import { scopeIssues } from './scope.ts';
-import { DEFAULT_DIFFICULTY_MIX, difficultyMixGap } from './difficulty.ts';
+import { CONCEPT_DIFFICULTY_MIX, DEFAULT_DIFFICULTY_MIX, difficultyMixGap } from './difficulty.ts';
 import type { Catalog, CheckMessage, WritingRules, Difficulty, Exam, FileCheckResult, Kind, ParsedSet, Question, ReplaceDiff, ReplaceTarget, UploadJson } from './types.ts';
 import { DIFFICULTIES, EXAMS, KINDS } from './types.ts';
 
@@ -93,7 +93,7 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
   };
   str('subject', true); str('title', true); str('unit', false); str('topic', false);
   if (!EXAMS.includes(m.exam as never)) err('meta', 'exam 은 "중간고사" 또는 "기말고사"');
-  if (!KINDS.includes(m.kind as never)) err('meta', 'kind 는 일반문제 · 모의고사 · 기출 · 단어집 중 하나');
+  if (!KINDS.includes(m.kind as never)) err('meta', 'kind 는 개념익히기 · 일반문제 · 모의고사 · 기출 · 단어집 중 하나');
   if (m.scopeRev != null && (!Number.isInteger(m.scopeRev) || (m.scopeRev as number) < 1)) err('meta', 'scopeRev 는 1 이상의 정수(범위 rev)여야 합니다.');
   if (m.rulesRev != null && (!Number.isInteger(m.rulesRev) || (m.rulesRev as number) < 1)) err('meta', 'rulesRev 는 1 이상의 정수(출제 규칙 rev)여야 합니다.');
   if (m.replaces != null && (typeof m.replaces !== 'string' || !/^[^/\\]+\/[^/\\]+\/[^/\\]+\.jsx$/.test(m.replaces) || m.replaces.includes('..') || m.replaces.startsWith('.')))
@@ -117,6 +117,7 @@ export function checkUploadSchema(raw: unknown, catalog: Catalog): { data: Uploa
   const qa = Array.isArray(qs) ? qs : [], ta = Array.isArray(ts) ? ts : [];
   if (!qa.length && !ta.length) err('파일', 'questions 와 terms 가 모두 비어 있습니다.');
   if (m.kind === '단어집' && !ta.length) err('terms', '단어집은 terms 가 필요합니다.');
+  if (m.kind === '개념익히기' && m.unit == null) messages.push({ level: 'warn', where: 'meta', message: '개념익히기 세트는 장별로 묶여 보입니다. unit(예: "7장")을 적어 주세요.' });
   qa.forEach((q, i) => {
     if (!q || typeof q !== 'object') { err(`${i + 1}번`, '객체여야 합니다.'); return; }
     for (const k of Object.keys(q)) if (!Q_KEYS.has(k)) err(`${i + 1}번`, `받지 않는 필드: ${k}`);
@@ -273,7 +274,7 @@ function scopeAndDifficultyWarnings(data: UploadJson, parsed: ParsedSet, catalog
   for (const q of qs) if (q.difficulty && DIFFICULTIES.includes(q.difficulty)) counts[q.difficulty] = (counts[q.difficulty] ?? 0) + 1;
   const n = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
   if (n >= MIX_WARN_MIN) {
-    const mix = scope?.difficultyMix ?? DEFAULT_DIFFICULTY_MIX;
+    const mix = data.meta.kind === '개념익히기' ? CONCEPT_DIFFICULTY_MIX : scope?.difficultyMix ?? DEFAULT_DIFFICULTY_MIX;
     const g = difficultyMixGap(counts, mix);
     if (g && g.gap > MIX_WARN_GAP) {
       const show = (c: Partial<Record<Difficulty, number>>) => DIFFICULTIES.map((d) => `${d} ${c[d] ?? 0}`).join(' : ');

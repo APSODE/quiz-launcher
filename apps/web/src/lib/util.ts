@@ -31,7 +31,16 @@ export function escHtml(str: unknown): string {
   if (str === undefined || str === null) return '';
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+/** 장 정보가 없는 모의고사 묶음 이름 (여러 장을 섞은 실전 · 종합 모의고사) */
+export const FULL_MOCK = '실전 (전 범위)';
+/** 화면에서 세트를 묶는 이름. 모의고사는 unit 이 없거나 "모의고사" 면 전 범위 묶음으로 */
+export function unitOf(s: { kind: string; unit?: string }): string {
+  if (s.kind === '모의고사' && (!s.unit || s.unit === '모의고사')) return FULL_MOCK;
+  return s.unit || '기타';
+}
 export function unitSort(a: string, b: string): number {
+  if (a === FULL_MOCK && b !== FULL_MOCK) return -1;
+  if (b === FULL_MOCK && a !== FULL_MOCK) return 1;
   if (a === '기타' && b !== '기타') return 1;
   if (b === '기타' && a !== '기타') return -1;
   return a.localeCompare(b, 'ko', { numeric: true });

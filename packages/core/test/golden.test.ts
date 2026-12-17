@@ -10,7 +10,7 @@ const ctx = vm.createContext({});
 vm.runInContext(readFileSync(join(ROOT, 'tools/jsx-parser.js'), 'utf8') + '\nthis.parseJSX = parseJSX;', ctx);
 const legacy = (ctx as { parseJSX: (f: string, c: string, o?: object) => Record<string, unknown> }).parseJSX;
 
-const KINDS = ['일반문제', '모의고사', '기출', '단어집'];
+const KINDS = ['개념익히기', '일반문제', '모의고사', '기출', '단어집'];
 function walk(dir: string, out: string[] = []) {
   for (const n of readdirSync(dir)) {
     if (n.startsWith('.') || n === 'node_modules' || n === 'packages' || n === 'apps' || n === 'v1') continue;

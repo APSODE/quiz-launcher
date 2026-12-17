@@ -13,6 +13,9 @@ export const DIFFICULTY_LEVEL_LABELS: Record<DifficultyLevel, string> = { 1: '�
 /** 업로드 비율 검사 기본값 (범위에 difficultyMix 가 없을 때) */
 export const DEFAULT_DIFFICULTY_MIX: Record<Difficulty, number> = { 기초: 3, 표준: 5, 심화: 2 };
 
+/** 개념익히기 세트의 비율 — 처음 배우는 용도라 시험 범위의 difficultyMix 대신 이 값을 쓴다 */
+export const CONCEPT_DIFFICULTY_MIX: Record<Difficulty, number> = { 기초: 5, 표준: 4, 심화: 1 };
+
 /** 첫 풀이 n 명 중 correct 명 정답 → 1~5. 사람 수가 모자라면 null */
 export function measuredLevel(type: QuestionType, n: number, correct: number): DifficultyLevel | null {
   if (!(n >= DIFFICULTY_MIN_SOLVERS)) return null;

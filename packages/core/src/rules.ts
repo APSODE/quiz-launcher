@@ -1,7 +1,7 @@
 // 출제 규칙: 전역 "내지 말 것"(콘텐츠 루트 출제규칙.json) + 시험 범위 + 난이도 기준 + 양식 → AI 출제 에이전트용 md 한 장.
 // 웹 "🤖 출제 규칙 받기"(GET /api/rules)와 CLI 도구가 같은 buildWritingRules 를 쓴다.
 import { DIFFICULTIES, ESSAY_SUBJECTS, NUMERIC_ONLY_SUBJECTS, type Catalog, type Exam, type WritingRules } from './types.ts';
-import { DEFAULT_DIFFICULTY_MIX } from './difficulty.ts';
+import { CONCEPT_DIFFICULTY_MIX, DEFAULT_DIFFICULTY_MIX } from './difficulty.ts';
 
 const RULES_KEYS = new Set(['rev', 'updatedAt', 'avoid', 'pitfalls', 'note']);
 
@@ -69,7 +69,7 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 |---|---|---|
 | \`subject\` | ✅ | 과목명 (기존 과목과 한 글자도 다르지 않게) |
 | \`exam\` | ✅ | \`"중간고사"\` 또는 \`"기말고사"\` |
-| \`kind\` | ✅ | \`"일반문제"\` · \`"모의고사"\` · \`"기출"\` · \`"단어집"\` (단어집이면 terms 필수) |
+| \`kind\` | ✅ | \`"개념익히기"\` · \`"일반문제"\` · \`"모의고사"\` · \`"기출"\` · \`"단어집"\` (단어집이면 terms 필수) |
 | \`title\` | ✅ | 세트 제목 (예: \`"7장 메모리 관리 혼합 30문제"\`) |
 | \`unit\` | | 장 · 단원 (시험 범위의 단원 표기와 똑같이, 예 \`"7장"\`) |
 | \`topic\` | | 부제 |
@@ -103,6 +103,11 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 
 ### 세트 종류(\`meta.kind\`)별 출제 방향
 
+- **개념익히기** (장별로 개념을 처음 배우는 세트): 문제를 **차례대로 풀기만 해도 그 장을 익히게** 하는 학습용이다. 일반문제는 아는지 확인하고, 개념익히기는 가르친다.
+  - 그 장의 시험 범위 개념을 빠짐없이 다룬다. 쉬운 것 → 어려운 것 순으로 놓고, 앞 문항에서 익힌 개념을 뒤 문항이 이어받게 한다(화면에도 적은 순서대로 나온다).
+  - 새 용어 · 문법은 처음 나오는 문항의 질문이나 해설에서 뜻을 풀어 준다. 배경 지식이 없어도 힌트와 해설로 따라올 수 있어야 한다.
+  - \`explanation\` 은 2~4문장으로 정답인 이유와 헷갈리기 쉬운 점까지 설명한다. 짧은 코드 · 예시를 보여 주고 묻는 문항도 된다.
+  - 난이도 비율은 시험 범위 설정과 상관없이 기초 5 : 표준 4 : 심화 1 이다. \`meta.unit\` 에 장을 꼭 적는다.
 - **일반문제** (장별 OX · 단답 · 객관식 세트): **개념 확인용**이다. 그 장의 정의 · 용어 · 특징 · 비교를 제대로 알고 있는지 묻는다.
   - 문항 하나가 개념 하나를 확인한다. 원천의 사실 한 줄이나 두 개념의 차이로 답이 정해져야 한다.
   - 계산 문제, 여러 개념을 엮은 응용 문제, 코드 · 표 · 상황을 길게 제시하고 결과를 묻는 문제는 내지 않는다(이런 문제는 모의고사로).
@@ -120,7 +125,7 @@ export const QUESTION_GUIDE_MD = `### 업로드 JSON 형식
 
 ### 좋은 문제 기준
 
-- 모든 문항에 \`category\`, 1~2문장 \`explanation\`(정답인 이유), \`source\`(근거 위치, 예 \`"7장 p.12"\`), \`difficulty\`(\`"기초"\` · \`"표준"\` · \`"심화"\`).
+- 모든 문항에 \`category\`, 1~2문장 \`explanation\`(정답인 이유. 개념익히기는 2~4문장), \`source\`(근거 위치, 예 \`"7장 p.12"\`), \`difficulty\`(\`"기초"\` · \`"표준"\` · \`"심화"\`).
 - 단답 · 객관식 · 계산형 문항에는 \`hint\` 한 줄을 넣는다. 관련 개념 · 성질 · 대비 · 풀이 첫 단계처럼 생각할 방향만 알려 주고, 정답 표기 · 초성 · 첫 글자는 넣지 않는다. OX 에는 \`hint\` 를 넣지 않는다.
 - 수업 자료에 있는 사실만 쓴다. 모르는 건 지어내지 않는다. 수업과 다른 일반 지식으로 답이 갈리는 문제는 피한다.
 - 질문이 정답을 알려 주지 않게, 한 파일 안에서 한 문항이 다른 문항의 답을 알려 주지 않게(같은 개념을 객관식 · 단답으로 동시에 내지 않기).
@@ -242,7 +247,7 @@ export function buildWritingRules({ catalog, rules, subject, exam, date }: Build
     L.push('');
   }
   const mix = scope?.difficultyMix ?? DEFAULT_DIFFICULTY_MIX;
-  L.push(`난이도 비율(기초 : 표준 : 심화): ${DIFFICULTIES.map((d) => mix[d] ?? 0).join(' : ')}${scope?.difficultyMix ? '' : ' (기본값)'} — 10문항 이상이면 15%p 넘게 어긋날 때 경고.`, '');
+  L.push(`난이도 비율(기초 : 표준 : 심화): ${DIFFICULTIES.map((d) => mix[d] ?? 0).join(' : ')}${scope?.difficultyMix ? '' : ' (기본값)'}, 개념익히기 세트는 ${DIFFICULTIES.map((d) => CONCEPT_DIFFICULTY_MIX[d]).join(' : ')} — 10문항 이상이면 15%p 넘게 어긋날 때 경고.`, '');
 
   L.push('## 난이도 기준', '');
   L.push(DIFFICULTY_RUBRIC_MD.replace(/^# .*\n\n/, '').replace(/^## /gm, '### ').trimEnd(), '');

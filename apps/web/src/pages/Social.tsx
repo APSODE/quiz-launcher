@@ -136,7 +136,7 @@ export function UploadPage() {
       <div class="sec">형식 안내</div>
       <div class="panel">
         <ul class="note" style={{ lineHeight: 1.8, paddingLeft: 18 }}>
-          <li><code>meta.subject</code>(과목) · <code>meta.exam</code>(중간고사 | 기말고사) · <code>meta.kind</code>(일반문제 | 모의고사 | 기출 | 단어집) · <code>meta.title</code> 필수. <code>unit</code> · <code>topic</code> 선택.</li>
+          <li><code>meta.subject</code>(과목) · <code>meta.exam</code>(중간고사 | 기말고사) · <code>meta.kind</code>(개념익히기 | 일반문제 | 모의고사 | 기출 | 단어집) · <code>meta.title</code> 필수. <code>unit</code> · <code>topic</code> 선택.</li>
           <li>처음 보는 과목이면 <code>meta.grade</code>(학년) · <code>meta.semester</code>(1 | 2) 필수. 과목명은 기존 과목과 한 글자도 다르지 않게 쓰세요.</li>
           <li>문항: OX는 <code>answer: true/false</code>, 객관식은 <code>choices</code> + <code>answer</code>(0부터 세는 번호), 단답은 <code>answers</code>(인정 표기 전부). <code>explanation</code> 권장.</li>
           <li><code>id</code> · <code>uploader</code> · <code>practice</code> 필드는 쓰지 않습니다(서버가 붙임). 모르는 필드는 오류입니다.</li>

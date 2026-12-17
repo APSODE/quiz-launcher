@@ -12,8 +12,8 @@ export const NUMERIC_CONFIDENCE_LEVELS = [90, 95, 99];
 export const NUMERIC_ALPHAS = [0.10, 0.05, 0.01];
 export type Exam = '중간고사' | '기말고사';
 export const EXAMS: Exam[] = ['중간고사', '기말고사'];
-export type Kind = '일반문제' | '모의고사' | '기출' | '단어집';
-export const KINDS: Kind[] = ['일반문제', '모의고사', '기출', '단어집'];
+export type Kind = '개념익히기' | '일반문제' | '모의고사' | '기출' | '단어집';
+export const KINDS: Kind[] = ['개념익히기', '일반문제', '모의고사', '기출', '단어집'];
 /** 문항 출제 난이도(출제자 예상, 3단계). 표시는 풀이 통계로 5단계(difficulty.ts) */
 export type Difficulty = '기초' | '표준' | '심화';
 export const DIFFICULTIES: Difficulty[] = ['기초', '표준', '심화'];

@@ -5,7 +5,7 @@ import { DEFAULT_DIFFICULTY_MIX, DIFFICULTIES, EXAMS } from '@quiz/core';
 import { manifest, manifestError, hiddenSet, loadManifest } from '../state.ts';
 import { navigate, qs } from '../lib/router.ts';
 import { autoSkip, crumbs, explorePath, nextLevel, visibleSubjects, type NavPos, findSubject, parseExplore, gradeLabel, semLabel, subjectHome } from '../lib/nav.ts';
-import { lsGet, lsSet, unitSort } from '../lib/util.ts';
+import { lsGet, lsSet, unitOf, unitSort } from '../lib/util.ts';
 import { Page, Spinner, ErrorBox, useAsync } from '../components/common.tsx';
 import { api } from '../api.ts';
 import { RulesDownload } from '../components/RulesDownload.tsx';
@@ -326,7 +326,8 @@ export function PracticeRetry({ onRetry }: { onRetry: () => void }) {
   return <p class="note warn" style={{ padding: '10px 0' }}>연습 메뉴 일부를 불러오지 못했어요. <button type="button" class="linkbtn" onClick={onRetry}>다시 시도</button></p>;
 }
 
-export const KIND_ORDER = ['일반문제', '모의고사', '기출'] as const;
+export const KIND_ORDER = ['개념익히기', '일반문제', '모의고사', '기출'] as const;
+export const KIND_LABEL: Record<typeof KIND_ORDER[number], string> = { 개념익히기: '개념 익히기', 일반문제: '일반 문제', 모의고사: '모의고사', 기출: '기출' };
 
 /** 이번 시험 범위 (과목목록 scope) — 접어 두는 패널 */
 export function ScopePanel({ scope, suspectTotal }: { scope: ExamScope; suspectTotal: number }) {
@@ -425,16 +426,16 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
       {KIND_ORDER.map((kind) => {
         const list = quizSets.filter((s) => s.kind === kind);
         if (!list.length) return null;
-        const units = [...new Set(list.map((s) => s.unit || '기타'))].sort(unitSort);
+        const units = [...new Set(list.map(unitOf))].sort(unitSort);
         const showUnits = !(units.length === 1 && units[0] === '기타');
         return (
           <section key={kind}>
-            <div class="sec" style={{ marginTop: 8 }}>{kind === '일반문제' ? '일반 문제' : kind}<span class="m">{list.length}세트</span></div>
+            <div class="sec" style={{ marginTop: 8 }}>{KIND_LABEL[kind]}<span class="m">{list.length}세트</span></div>
             {units.map((u) => (
               <div key={u}>
                 {showUnits && <span class="unit-label">{u}</span>}
                 <div class="rows">
-                  {list.filter((s) => (s.unit || '기타') === u).sort((a, b) => a.title.localeCompare(b.title, 'ko', { numeric: true })).map((s) => <SetRow key={s.path} s={s} scopeRev={scope?.rev} live={live} />)}
+                  {list.filter((s) => unitOf(s) === u).sort((a, b) => a.title.localeCompare(b.title, 'ko', { numeric: true })).map((s) => <SetRow key={s.path} s={s} scopeRev={scope?.rev} live={live} />)}
                 </div>
               </div>
             ))}
