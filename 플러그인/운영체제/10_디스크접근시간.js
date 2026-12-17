@@ -9,7 +9,7 @@
 //   연속 섹터 k개     = 평균 탐색 + 평균 회전지연 + 1블록 전송 × k          (탐색 · 회전지연은 처음 한 번만)
 //   강의 예제: 6000 rpm · 50 블록/트랙 · 평균 탐색 10 msec · 5개 → 임의 76 msec · 연속 16 msec
 //   블록 크기 · 갭 · 표면당 트랙 수 · 플래터 수는 강의 예제처럼 보여 주기만 하고 계산에는 쓰지 않는다.
-//   채점: 소수 셋째 자리까지 반올림한 값이면 맞음. 중간값을 반올림해서 생긴 작은 차이(0.2% 이내)도 맞음으로 본다.
+//   채점: 소수 셋째 자리까지 반올림한 값이면 맞음. 합계(임의 · 연속 · 차이)는 중간값을 셋째 자리로 반올림해 생긴 차이(섹터 8개에서 최대 0.008)까지만 봐준다(±0.01).
 //
 // ════════════════════════════════════════════════════════
 //  계산 (순수 함수, tools/os-disk-calc.js 가 참조 구현과 비교)
@@ -17,7 +17,7 @@
 //   daSolveK(kind, t, { rpm, spt, seek })    접근시간 t(kind = 'rand' | 'seq')에서 섹터 수
 //   daSolveSeek(kind, t, { rpm, spt, k })    접근시간 t에서 평균 탐색시간
 //   daSolveRpm(kind, t, { spt, seek, k })    접근시간 t에서 회전속도(rpm)
-//   daOk(v, exact, kind)                      입력 채점 (kind = 'ms' | 'int' | 'ratio')
+//   daOk(v, exact, kind)                      입력 채점 (kind = 'ms' | 'sum' | 'int' | 'ratio')
 //   거꾸로 풀기는 주어지는 시간이 소수 셋째 자리 안에서 딱 떨어지는 조합만 낸다(daExact) — 반올림한 시간으로 풀면 답이 어긋나기 때문
 // ════════════════════════════════════════════════════════
 const DA_MODES = [['basic', '기본 계산'], ['compare', '임의 vs 연속 비교'], ['reverse', '거꾸로 풀기'], ['form', '주어진 값이 다른 형식'], ['mix', '섞어서']];
@@ -51,7 +51,7 @@ function daOk(v, exact, kind) {
   const x = +s;
   if (kind === 'int') return x === Math.round(exact);
   if (kind === 'ratio') return Math.abs(x - exact) <= 0.011;
-  return Math.abs(x - exact) <= Math.max(0.0051, Math.abs(exact) * 0.002);
+  return Math.abs(x - exact) <= (kind === 'sum' ? 0.01 + 1e-9 : 0.0051);   // 정답 크기에 비례시키지 않는다: 84.28 에 84.14 가 맞음이 됐다
 }
 function daExact(x) { return Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6; }   // 소수 셋째 자리 안에서 딱 떨어지나
 function daFmt(x) { return String(daR3(x)); }
@@ -72,11 +72,11 @@ function daMake(ex) {
   if (mode === 'basic') {
     S.c = daCalc(p);
     S.fields = [daF('rot', '1회전 시간 (msec)', S.c.rot), daF('lat', '평균 회전지연시간 (msec)', S.c.lat), daF('xfer', '1블록 전송시간 (msec)', S.c.xfer),
-      daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq)];
+      daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand, 'sum'), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq, 'sum')];
   } else if (mode === 'compare') {
     S.c = daCalc(p);
-    S.fields = [daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq),
-      daF('diff', '임의 − 연속 (msec)', S.c.diff), daF('ratio', '임의는 연속의 몇 배 (소수 둘째 자리)', S.c.ratio, 'ratio')];
+    S.fields = [daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand, 'sum'), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq, 'sum'),
+      daF('diff', '임의 − 연속 (msec)', S.c.diff, 'sum'), daF('ratio', '임의는 연속의 몇 배 (소수 둘째 자리)', S.c.ratio, 'ratio')];
   } else if (mode === 'reverse') {
     S.sub = ex ? 'k' : daPick(['k', 'k', 'seek', 'rpm']);
     S.kind = ex ? 'rand' : daPick(['rand', 'seq']);
@@ -103,7 +103,7 @@ function daMake(ex) {
     if (!ex) p.rpm = daPick(DA_NICE_RPMS);
     S.c = daCalc(p);
     S.hide.rpm = true;
-    const tail = [daF('xfer', '1블록 전송시간 (msec)', S.c.xfer), daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq)];
+    const tail = [daF('xfer', '1블록 전송시간 (msec)', S.c.xfer), daF('rand', `임의 섹터 ${p.k}개 접근시간 (msec)`, S.c.rand, 'sum'), daF('seq', `연속 섹터 ${p.k}개 접근시간 (msec)`, S.c.seq, 'sum')];
     if (S.sub === 'rot') S.fields = [daF('lat', '평균 회전지연시간 (msec)', S.c.lat)].concat(tail);
     else if (S.sub === 'lat') S.fields = [daF('rot', '1회전 시간 (msec)', S.c.rot)].concat(tail);
     else S.fields = [daF('rot', '1회전 시간 (msec)', S.c.rot), daF('lat', '평균 회전지연시간 (msec)', S.c.lat)].concat(tail);

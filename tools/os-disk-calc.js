@@ -182,8 +182,17 @@ function cmdSelfTest(args) {
   // 5) 채점 함수
   const okCases = [['76', 76, 'ms', true], ['76 msec', 76, 'ms', true], ['76ms', 76, 'ms', true], ['4.167', 25 / 6, 'ms', true], ['4.17', 25 / 6, 'ms', true],
     ['4.2', 25 / 6, 'ms', false], ['77', 76, 'ms', false], ['', 76, 'ms', false], ['abc', 76, 'ms', false], ['5', 5, 'int', true], ['5개', 5, 'int', true], ['5.5', 5, 'int', false],
+    ['84.28', 84.28, 'sum', true], ['84.14', 84.28, 'sum', false], ['84.272', 84.28, 'sum', true], ['84.3', 84.28, 'sum', false], ['100.1', 100, 'ms', false],
     ['7500', 7500, 'int', true], ['7,500 rpm', 7500, 'int', true], ['4.75', 76 / 16, 'ratio', true], ['4.8', 76 / 16, 'ratio', false], ['4.75배', 76 / 16, 'ratio', true]];
   for (const [v, x, kind, exp] of okCases) if (E.ok(v, x, kind) !== exp) fail(`채점 daOk(${JSON.stringify(v)}, ${x}, ${kind}) = ${!exp} (기대 ${exp})`);
+  // 중간값(회전지연 · 전송)을 셋째 자리로 반올림해 푼 합계는 맞음, 전송 한 번을 빠뜨린 합계는 틀림 — 출제 값 범위 전부
+  for (const rpm of C.rpms.concat(C.nice)) for (const spt of C.spts) for (const seek of C.seeks) for (let k = 3; k <= 8; k++) {
+    const a = ref({ rpm, spt, seek, k }), lat = r3(a.lat), xfer = r3(a.xfer), rand = (seek + lat + xfer) * k, seq = seek + lat + xfer * k;
+    for (const [nm, x, v] of [['임의', a.rand, rand], ['연속', a.seq, seq], ['차이', a.diff, rand - seq]])
+      if (!E.ok(String(r3(v)), x, 'sum')) fail(`중간값 반올림한 ${nm} ${r3(v)} 을 틀림으로 채점 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
+    for (const [nm, x] of [['임의', a.rand], ['연속', a.seq]])
+      if (E.ok(String(r3(x - a.xfer)), x, 'sum')) fail(`전송 한 번 빠뜨린 ${nm} 을 맞음으로 채점 (정답 ${x}) ${JSON.stringify({ rpm, spt, seek, k })}`);
+  }
   // 6) 화면
   const sm = renderSmoke();
   sm.problems.forEach(fail);
