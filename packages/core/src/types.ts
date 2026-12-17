@@ -479,10 +479,23 @@ export interface PracticeUploadJson {
 
 // ── AI에게 물어보기 (설계 5.5) ──
 /** 버튼 질문. own = 직접 입력한 질문(권한이 있는 사람만, 답을 공유하지 않음) */
-export type AskKind = 'why_wrong' | 'why_right' | 'easier' | 'example' | 'others' | 'own';
+export type AskKind = 'why_wrong' | 'why_right' | 'easier' | 'example' | 'others' | 'own' | PracticeAskKind;
+/** 연습 메뉴 질문 (2026-12-17). 채점 전: where · term, 채점 뒤: wrong · easier · formula · more. 답은 저장 · 공유하지 않는다 */
+export type PracticeAskKind = 'p_where' | 'p_term' | 'p_wrong' | 'p_easier' | 'p_formula' | 'p_more';
+export const PRACTICE_ASK_BEFORE: PracticeAskKind[] = ['p_where', 'p_term'];
+export const PRACTICE_ASK_AFTER: PracticeAskKind[] = ['p_wrong', 'p_easier', 'p_formula', 'p_more'];
 export const ASK_LABELS: Record<Exclude<AskKind, 'own'>, string> = {
   why_wrong: '왜 틀렸어?', why_right: '왜 이게 정답이야?', easier: '더 쉽게 설명해 줘', example: '예시로 설명해 줘', others: '다른 보기는 왜 틀려?',
+  p_where: '어디서부터 풀지 모르겠어', p_term: '이 용어가 뭐야?',
+  p_wrong: '왜 틀렸어?', p_easier: '풀이를 더 쉽게', p_formula: '이 식은 왜 이렇게 돼?', p_more: '숫자만 바꿔서 한 문제 더',
 };
+/** 연습 화면 글을 보낼 때 최대 길이 (브라우저가 이 안으로 줄여 보낸다) */
+export const PRACTICE_ASK_MAX_CONTEXT = 4000;
+/** 연습 메뉴 질문 보내기 */
+export interface PracticeAskInput {
+  practice: string; subject: string; title: string; graded: boolean; context: string;
+  kind: PracticeAskKind | 'own'; question?: string; prev?: number[];
+}
 export const ASK_MAX_QUESTION = 300;
 /** on = 물어볼 수 있음 · busy = 집 PC가 다른 작업 중(기다리면 됨) · rest = 잇따라 실패해 쉬는 중 · stopped = 관리자가 다시 켜야 함 · offline = 집 PC 꺼짐 · off = 관리자가 끔 */
 export type AskState = 'on' | 'busy' | 'rest' | 'stopped' | 'offline' | 'off';

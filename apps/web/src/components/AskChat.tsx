@@ -31,14 +31,14 @@ export function AskSheet({ onClose, children }: { onClose: () => void; children:
 }
 
 const clock = (t: number) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-function offText(s: AskStatus): { b: string; t: string } {
+export function offText(s: AskStatus): { b: string; t: string } {
   if (s.state === 'rest') return { b: '지금은 AI가 쉬는 중이에요.', t: `답을 잇따라 받지 못해 잠시 멈췄어요.${s.until ? ` ${clock(s.until)}쯤 다시 시도해요.` : ''}` };
   if (s.state === 'offline') return { b: '지금은 AI가 꺼져 있어요.', t: '켜지면 바로 물어볼 수 있어요.' };
   if (s.state === 'off') return { b: '관리자가 AI 질문을 잠시 멈췄어요.', t: '다시 켜면 물어볼 수 있어요.' };
   return { b: '지금은 AI를 쓸 수 없어요.', t: '관리자가 확인하면 다시 열려요.' };
 }
 
-function Wait({ turn, status }: { turn: Turn; status: AskStatus | undefined }) {
+export function Wait({ turn, status, lateText }: { turn: Pick<Turn, 'job' | 'at'>; status: AskStatus | null | undefined; lateText?: string }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t); }, []);
   const j = turn.job, late = Date.now() - turn.at > 40_000;
@@ -48,7 +48,7 @@ function Wait({ turn, status }: { turn: Turn; status: AskStatus | undefined }) {
     : j.waiting || (j.status === 'pending' && status?.state === 'busy') ? '먼저 하던 일이 끝나기를 기다리고 있어요'
     : j.status === 'pending' ? '차례를 기다리고 있어요' : '답을 쓰고 있어요';
   return <div class="chat-wait" role="status"><i aria-hidden="true" /><span>{text}</span>
-    {late && <p>평소보다 오래 걸리네요. 다음 문제로 넘어가도 돼요. 답이 오면 알려 드리고 이 문항에 남겨 둘게요.</p>}</div>;
+    {late && <p>{lateText ?? '평소보다 오래 걸리네요. 다음 문제로 넘어가도 돼요. 답이 오면 알려 드리고 이 문항에 남겨 둘게요.'}</p>}</div>;
 }
 
 export function AskChat({ itemId, raw, onClose }: { itemId: string; raw: RawAnswer; onClose: () => void }) {

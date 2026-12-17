@@ -8,7 +8,7 @@ import type {
   PluginCheckResult, PluginUploadView, PluginUploadDetail, SetStat,
   EssayStatus, EssayJobView, EssaySetStat, EssayAdminView, GpuView, LiveSummary,
   ProgressState, ProgressSummary, SetProgress,
-  AskAdminView, AskItemView, AskJobView, AskKind, RawAnswer, EndlessPool, EndlessSummary,
+  AskAdminView, AskItemView, AskJobView, AskKind, AskStatus, PracticeAskInput, RawAnswer, EndlessPool, EndlessSummary,
   HiddenItemView, HideInput, HideResult, HotHiddenItem,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
@@ -97,6 +97,8 @@ export const api = {
   ask: (b: { itemId: string; raw: RawAnswer; kind: AskKind; question?: string; prev?: number[] }) => req<AskJobView>('POST', '/ask', b),
   askJob: (id: number) => req<AskJobView>('GET', `/ask/jobs/${id}`),
   askReport: (id: number) => req<AskJobView>('POST', `/ask/jobs/${id}/report`, {}),
+  askStatus: () => req<AskStatus>('GET', '/ask/status'),
+  askPractice: (b: PracticeAskInput) => req<AskJobView>('POST', '/ask/practice', b),
   essayJob: (id: number) => req<EssayJobView>('GET', `/essay/jobs/${id}`),
   essayAppeal: (id: number, body: string) => req<EssayJobView>('POST', `/essay/jobs/${id}/appeal`, { body }),
   essayStats: () => req<EssaySetStat[]>('GET', '/me/essay-stats'),

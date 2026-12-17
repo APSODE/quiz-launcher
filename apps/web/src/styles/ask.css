@@ -46,3 +46,56 @@ body.sheet-open { overflow: hidden; }
 .ask-rep .ask-a { background: var(--bg); border-radius: 12px; padding: 10px 14px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0 20px; }
 .ask-users > label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line2); font-size: 14px; cursor: pointer; }
+/* 연습 메뉴 → AI에게 물어보기 (2026-12-17, 시안 A): 떠 있는 버튼 + 오른쪽 창(컴퓨터) · 아래 시트(휴대폰) */
+.legacy-practice.has-ask { padding-bottom: 72px; }
+.fabs { position: fixed; right: 24px; bottom: 24px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+body.ask-open .fabs { right: 444px; }
+.ask-fab { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 26px; background: var(--band); color: var(--band-ink); font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.22); cursor: pointer; }
+.ask-fab:focus-visible { outline: 2px solid var(--ok); outline-offset: 3px; }
+/* 창이 열려 있어도 왼쪽 연습 화면은 그대로 쓸 수 있게(다음 문제로 넘어가면 새 대화) 뒤 배경은 클릭을 막지 않는다 */
+.ask-drawer-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.18); pointer-events: none; }
+.ask-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 420px; max-width: 100%; background: var(--card); box-shadow: -8px 0 30px rgba(0,0,0,.18); padding: 18px 20px 14px; display: flex; flex-direction: column; pointer-events: auto; }
+.ask-drawer .chat { flex: 1; min-height: 0; }
+.chat-ctx { font-size: 13px; color: var(--sub); margin: 2px 0 6px; flex: none; }
+.chat-ctx summary { cursor: pointer; min-height: 30px; line-height: 30px; }
+.chat-ctx pre { font-family: var(--sans); font-size: 12.5px; line-height: 1.65; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border-radius: 12px; padding: 10px 12px; max-height: 200px; overflow: auto; }
+.chat-new { font-size: 13px; background: var(--wait-bg); border-radius: 12px; padding: 10px 12px; line-height: 1.6; }
+.chat-new button { font: inherit; font-weight: 700; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; color: inherit; }
+.chat-hint { font-size: 13px; color: var(--sub); line-height: 1.6; margin-bottom: 6px; }
+/* 운영체제 연습 계산기 (2026-12-17, 시안 A) */
+.calc-fab { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; border: 1px solid var(--off-line); border-radius: 23px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.14); cursor: pointer; }
+.calc-fab.on { background: var(--wait-bg); }
+.calc-fab:focus-visible { outline: 2px solid var(--ok); outline-offset: 3px; }
+.calc { display: flex; flex-direction: column; gap: 10px; }
+.calc-hd { display: flex; justify-content: space-between; align-items: center; cursor: grab; touch-action: none; user-select: none; }
+.calc-hd b { font-size: 16px; } .calc-hd .m { font-size: 12px; color: var(--sub); font-weight: 500; margin-left: 6px; }
+.calc-screen { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-family: var(--mono); }
+.calc-hist { font-size: 12.5px; color: var(--sub); max-height: 92px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.calc-hist button { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; border-radius: 6px; padding: 1px 4px; }
+.calc-hist button:hover, .calc-hist button:focus-visible { background: var(--wait-bg); color: var(--ink); }
+.calc-in { width: 100%; border: 0; background: none; outline: none; font: 600 18px var(--mono); color: var(--ink); text-align: right; padding: 6px 0 0; }
+.calc-out { text-align: right; font-size: 24px; font-weight: 600; min-height: 34px; overflow-wrap: anywhere; }
+.calc-out.err { font-size: 13px; color: var(--sub); font-family: var(--sans); font-weight: 500; }
+.calc-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.calc-keys button { min-height: 40px; border: 0; border-radius: 10px; background: var(--bg); font: 600 15px var(--mono); color: var(--ink); cursor: pointer; }
+.calc-keys button.op { background: var(--wait-bg); }
+.calc-keys button.fn { font: 700 12.5px var(--sans); }
+.calc-keys button.eq { background: var(--band); color: var(--band-ink); }
+.calc-keys button:active { transform: translateY(1px); }
+.calc-put { display: flex; gap: 6px; }
+.calc-put .btn { flex: 1; min-height: 40px; font-size: 14px; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.calc-keyhelp { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--sub); }
+.calc-note { font-size: 12px; color: var(--sub); line-height: 1.55; }
+.calc kbd, .calc-fab kbd { font: 600 11px var(--mono); background: var(--bg); border: 1px solid var(--off-line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--ink); }
+.calc-fab kbd { margin-left: 2px; }
+.calc-put .btn kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .7; }
+.calc-win[hidden], .calc-sheet-wrap[hidden] { display: none; }
+/* AI 창(z 60)과 함께 쓸 수 있게 그 위에 띄운다 */
+.calc-win { position: fixed; right: 24px; bottom: 140px; z-index: 65; width: 320px; max-height: calc(100vh - 24px); overflow-y: auto; background: var(--card); border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.25); padding: 14px 16px; }
+body.ask-open .calc-win:not(.moved) { right: 444px; }
+.rank-sheet.calc-sheet { height: auto; }
+@media (max-width: 480px) {
+  .fabs { right: 14px; bottom: 14px; }
+  .ask-fab { min-height: 48px; padding: 0 16px 0 12px; }
+  .calc-fab { min-height: 42px; }
+}

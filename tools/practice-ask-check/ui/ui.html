@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>연습 메뉴 AI 질문 · 계산기 화면 검사</title>
+<link rel="stylesheet" href="/apps/web/src/styles/base.css"><link rel="stylesheet" href="/apps/web/src/styles/legacy-practice.css"><link rel="stylesheet" href="/apps/web/src/styles/app.css"><link rel="stylesheet" href="/apps/web/src/styles/ask.css">
+</head><body>
+<section class="phead"><div class="phead-in"><h1 id="t"></h1></div></section>
+<div class="legacy-practice has-ask"><div class="pr-body" id="root"></div></div>
+<div id="app"></div>
+<script>
+// runtime.ts 와 같은 전역 (검사용 최소)
+window.__mods = [];
+Object.assign(window, {
+  registerPractice: (m) => __mods.push(m),
+  escHtml: (s) => s == null ? '' : String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+  prRand: (a, b) => Math.floor(Math.random() * (b - a + 1)) + a,
+  prInt: (id) => { const el = document.getElementById(id); const v = el ? el.value.trim() : ''; return /^-?\d+$/.test(v) ? parseInt(v, 10) : null; },
+  prNum: (id) => { const el = document.getElementById(id); const v = el ? el.value.trim() : ''; return v === '' || isNaN(Number(v)) ? null : Number(v); },
+  prMark: (id, ok) => { const el = document.getElementById(id); if (el) { el.classList.remove('ok', 'ng'); el.classList.add(ok ? 'ok' : 'ng'); } },
+  prClearMarks: (r) => r.querySelectorAll('.ok,.ng').forEach((e) => e.classList.remove('ok', 'ng')),
+  prVec: (v) => '(' + v.join(', ') + ')', prFact: (n) => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; },
+  SCHED_COLORS: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'], practiceItems: () => [], practiceCats: () => [], practiceEmpty: () => '',
+});
+</script>
+<script src="/__plugin.js"></script>
+<script src="/__ui.js"></script>
+</body></html>

@@ -8,6 +8,8 @@ import { ensureLegacyLoaded, PRACTICE_MODULES, practiceInExam, setCurrent, plugi
 import { Page, PageHead, Spinner, ErrorBox } from '../components/common.tsx';
 import '../styles/legacy-practice.css';
 import { symText, watchSymbols } from '../components/SymText.tsx';
+import { PracticeAsk } from '../components/PracticeAsk.tsx';
+import { CalcFab, CalcWindow } from '../components/PracticeCalc.tsx';
 
 export function PracticePage({ subject, exam, id }: { subject: string; exam: Exam; id: string }) {
   const [mod, setMod] = useState<PracticeModule | null | undefined>(undefined);
@@ -48,7 +50,10 @@ export function PracticePage({ subject, exam, id }: { subject: string; exam: Exa
   return (
     <>
       <PageHead back={{ href: back, label: `${subject} ${exam}` }} title={mod.title} lead={symText(mod.desc)} />
-      <div class="legacy-practice"><div class="pr-body" ref={root} /></div>
+      <div class="legacy-practice has-ask"><div class="pr-body" ref={root} /></div>
+      {/* 계산기는 운영체제 연습 메뉴에만 (2026-12-17). key: 다른 메뉴로 가면 기록을 지운다 */}
+      {subject === '운영체제' && <CalcWindow key={mod.id} root={root} />}
+      <PracticeAsk root={root} meta={{ practice: mod.id, subject, title: mod.title }} fabTop={subject === '운영체제' ? <CalcFab /> : null} />
     </>
   );
 }
