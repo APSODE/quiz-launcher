@@ -43,13 +43,13 @@ function pgSim(refs, n, alg) {
   const steps = [];
   let faults = 0, hits = 0;
   refs.forEach((r, t) => {
-    let slot = slots.indexOf(r), victim = null;
+    let slot = slots.indexOf(r), victim = null, moved = false, swept = 0;
     const hit = slot >= 0;
     if (hit) {
       hits++;
       lastT[r] = t;
       cnt[r] = (cnt[r] || 0) + 1;
-      if (alg === 'sc') { queue = queue.filter(p => p !== r); queue.push(r); }
+      if (alg === 'sc') { moved = queue[queue.length - 1] !== r; queue = queue.filter(p => p !== r); queue.push(r); }
       if (alg === 'clock') bits[slot] = 1;
     } else {
       faults++;
@@ -57,7 +57,7 @@ function pgSim(refs, n, alg) {
       if (alg === 'clock') {
         if (empty >= 0) slot = empty;
         else {
-          while (bits[ptr] === 1) { bits[ptr] = 0; ptr = (ptr + 1) % n; }
+          while (bits[ptr] === 1) { bits[ptr] = 0; ptr = (ptr + 1) % n; swept++; }
           slot = ptr;
         }
         victim = slots[slot];
@@ -85,7 +85,7 @@ function pgSim(refs, n, alg) {
       }
       loadT[r] = t; lastT[r] = t; cnt[r] = 1;
     }
-    steps.push({ ref: r, hit, slots: slots.slice(), slot, victim, info: pgInfo(alg, slots, queue, cnt, bits, ptr) });
+    steps.push({ ref: r, hit, slots: slots.slice(), slot, victim, moved, swept, info: pgInfo(alg, slots, queue, cnt, bits, ptr) });
   });
   return { steps, faults, hits };
 }
@@ -122,14 +122,46 @@ function pgMake(ex) {
     const e = PG_EXAMPLES[PG.exIdx++ % PG_EXAMPLES.length];
     return pgForm({ refs: e.refs.slice(), n: e.n, alg: o.alg, k: e.refs.length >= 20 ? 10 : Math.min(8, e.refs.length), name: e.name });
   }
-  const len = o.len, n = o.frames, pool = prRand(n + 2, n + 4);
-  let refs = [];
+  const len = o.len, n = o.frames, study = o.alg === 'sc' || o.alg === 'clock';
+  let refs;
+  for (let tries = 0; tries < 2000; tries++) {
+    refs = pgRandRefs(len, n, study);
+    if (!study || pgGood(refs, n, o.alg)) break;
+  }
+  return pgForm({ refs, n, alg: o.alg, k: study ? pgStudyK(refs, n, o.alg) : prRand(Math.ceil(len / 2), len - 2) });
+}
+function pgRandRefs(len, n, study) {
+  // study: 2차 기회 · 시계용 — 페이지 번호 1부터, 바로 앞과 같은 페이지 연속 요청 없음, 페이지 종류는 프레임 수 + 1~2
+  const pool = study ? prRand(n + 1, n + 2) : prRand(n + 2, n + 4), base = study ? 1 : 0, refs = [];
   for (let t = 0; t < len; t++) {
-    // 최근 페이지를 다시 부르는 비율을 섞어 Hit 이 적당히 나오게 한다
-    const r = t > 0 && Math.random() < 0.35 ? refs[t - prRand(1, Math.min(t, 4))] : prRand(0, pool - 1);
+    let r;
+    do {
+      // 최근 페이지를 다시 부르는 비율을 섞어 Hit 이 적당히 나오게 한다
+      r = t > 0 && Math.random() < (study ? 0.4 : 0.35) ? refs[t - prRand(1, Math.min(t, 4))] : base + prRand(0, pool - 1);
+    } while (study && t > 0 && r === refs[t - 1]);
     refs.push(r);
   }
-  return pgForm({ refs, n, alg: o.alg, k: prRand(Math.ceil(len / 2), len - 2) });
+  return refs;
+}
+// 2차 기회 · 시계 공부하기 좋은 참조열인가: 알고리즘 특징이 실제로 결과를 바꾸고, 폴트 · 히트가 적당하다
+function pgGood(refs, n, alg) {
+  const R = pgSim(refs, n, alg), F = pgSim(refs, n, 'fifo'), len = refs.length;
+  if (R.faults < Math.ceil(len * 0.45) || R.faults > Math.floor(len * 0.75)) return false;
+  const reps = R.steps.filter(s => !s.hit && s.victim !== null);
+  if (reps.length < 3) return false;
+  // FIFO 와 내보내는 페이지가 한 번 이상 달라야 '두 번째 기회'를 받는 장면이 생긴다
+  if (!R.steps.some((s, t) => s.victim !== null && s.victim !== F.steps[t].victim)) return false;
+  if (alg === 'sc') return R.steps.filter(s => s.moved).length >= 2;
+  // 시계: 비트를 0으로 바꾸며 지나가는 교체가 2번 이상, 그중 한 번은 한 바퀴를 다 돌지 않고 멈춤
+  const sw = reps.filter(s => s.swept > 0);
+  return sw.length >= 2 && sw.some(s => s.swept < n);
+}
+// k번째 요청 후 프레임 묻기: 특징 장면(큐 이동 · 비트 정리 교체)이 지난 뒤로 잡는다
+function pgStudyK(refs, n, alg) {
+  const R = pgSim(refs, n, alg), len = refs.length;
+  const ev = R.steps.map((s, t) => ((alg === 'sc' ? s.moved : s.swept > 0) ? t + 1 : 0)).filter(Boolean);
+  const lo = Math.max(Math.ceil(len / 2), ev.length ? ev[Math.min(1, ev.length - 1)] : 0);
+  return prRand(Math.min(lo, len - 2), len - 2);
 }
 function pgForm(q) {
   q.run = pgSim(q.refs, q.n, q.alg);
@@ -196,7 +228,7 @@ function pgDrawAlgs() {
   document.getElementById('pg-algs').innerHTML = PG_ALGS.map(([id, nm]) =>
     `<button class="${PG.opt.alg === id ? 'active' : ''}" onclick="pgSetAlg('${id}')">${nm}</button>`).join('');
 }
-function pgSetAlg(a) { PG.opt.alg = a; pgSaveOpt(); pgDrawAlgs(); if (PG.st) { PG.st.alg = a; pgForm(PG.st); pgRender(); } else pgNext(); }
+function pgSetAlg(a) { PG.opt.alg = a; pgSaveOpt(); pgDrawAlgs(); if (PG.st && (a === 'sc' || a === 'clock') && !PG.st.name && !pgGood(PG.st.refs, PG.st.n, a)) pgNext(); else if (PG.st) { PG.st.alg = a; pgForm(PG.st); pgRender(); } else pgNext(); }
 function pgMain() { return document.getElementById('pg-main'); }
 function pgNext() { PG.st = pgMake(false); pgRender(); }
 function pgExample() { PG.st = pgMake(true); pgRender(); }
