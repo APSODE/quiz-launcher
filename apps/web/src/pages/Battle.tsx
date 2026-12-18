@@ -256,7 +256,9 @@ export function BattleRoomPage({ no }: { no: string }) {
   }, [no]);
   const b = battle.value;
   const ticking = !!(b.q || b.reveal || b.countdownUntil || b.status === 'down' || b.room?.players.some((p) => p.conn === 'drop'));
-  useTick(ticking);
+  // tick 을 자식에게 꼭 넘긴다: @preact/signals 가 shouldComponentUpdate 를 덮어써서, 훅 상태가 있는 자식은
+  // props(b)가 그대로면 다시 그리지 않는다 → 3·2·1 카운트다운 · 문항 타이머 · "2초 뒤" 잠금이 멈춰 있던 버그
+  const tick = useTick(ticking);
   if (b.out) return (
     <div class="page"><div class="panel battle-msg">
       <h2>{b.out.code === 'no-room' ? '방을 찾을 수 없어요' : '방에 들어갈 수 없어요'}</h2><p>{b.out.text}</p>
@@ -265,8 +267,8 @@ export function BattleRoomPage({ no }: { no: string }) {
   );
   if (!b.room) return <Spinner text={b.status === 'down' ? '연결이 끊겨 다시 연결하는 중…' : '방에 들어가는 중…'} />;
   if (b.end) return <ResultScreen b={b} />;
-  if (b.q || b.reveal) return <><GameScreen b={b} />{b.status === 'down' && <DropCover since={b.downSince ?? Date.now()} />}</>;
-  return <RoomScreen b={b} />;
+  if (b.q || b.reveal) return <><GameScreen b={b} tick={tick} />{b.status === 'down' && <DropCover since={b.downSince ?? Date.now()} tick={tick} />}</>;
+  return <RoomScreen b={b} tick={tick} />;
 }
 
 function ChatPanel({ room, cls }: { room: BattleRoomView; cls?: string }) {
@@ -295,7 +297,7 @@ function ConfChips({ room, onEdit }: { room: BattleRoomView; onEdit?: () => void
   );
 }
 
-function RoomScreen({ b }: { b: BattleUi }) {
+function RoomScreen({ b }: { b: BattleUi; tick: number }) {
   const room = b.room!;
   const [editing, setEditing] = useState(false);
   const meP = room.players.find((p) => p.me);
@@ -413,7 +415,7 @@ function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; n
   );
 }
 
-function GameScreen({ b }: { b: BattleUi }) {
+function GameScreen({ b }: { b: BattleUi; tick: number }) {
   const room = b.room!, rv = b.reveal, q = b.q;
   const mode = room.config.mode;
   const now = Date.now();
@@ -622,7 +624,7 @@ function GameScreen({ b }: { b: BattleUi }) {
   </>;
 }
 
-function DropCover({ since }: { since: number }) {
+function DropCover({ since }: { since: number; tick: number }) {
   const left = Math.max(0, since + BATTLE_DROP_MS - Date.now());
   const C = 163.4;
   return (
