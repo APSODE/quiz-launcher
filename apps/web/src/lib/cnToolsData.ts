@@ -91,8 +91,8 @@ export const FORMULA_CARDS: FormulaCard[] = [
     ex: '', src: ['rt5', 'p.8, 12'] },
 
   // ── IP 단편화 ──
-  { t: 'frag', h: '단편 하나의 데이터 크기', f: ['데이터 최대 = MTU − 헤더 20', '마지막 단편이 아니면 8의 배수로 내림', 'Length(Total Length) = 데이터 + 20'],
-    ex: 'MTU 1500 → 1480 (8의 배수 맞음) → Length 1500', src: ['ch4', 'p.4-4, 4-10'] },
+  { t: 'frag', h: '단편 하나의 데이터 크기', f: ['데이터 최대 = MTU − 헤더 20', '마지막 단편이 아니면 8의 배수로 내림 (보충 · 슬라이드 밖)', 'Length(Total Length) = 데이터 + 20'],
+    ex: 'MTU 1500 → 1480 (8의 배수 맞음) → Length 1500', src: ['ch4', 'p.4-4, 4-10 · 8의 배수 내림은 보충(슬라이드 밖)'] },
   { t: 'frag', h: 'Offset · MF · ID', f: ['Offset = 그 단편 데이터의 시작 바이트 ÷ 8  (8바이트 단위)', 'MF = 1 (뒤에 더 있음), 마지막 단편만 MF = 0', 'ID = 원래 데이터그램과 같음'],
     ex: '4000B (데이터 3980), MTU 1500 → 1480 · 1480 · 1020, Offset 0 · 185 · 370, MF 1 · 1 · 0', src: ['ch4', 'p.4-9~4-10'],
     note: '단편을 또 나눌 때는 원래 MF = 1 이던 단편의 조각은 모두 MF = 1 입니다(p.4-11). 재조합은 최종 목적지에서만.' },
@@ -159,7 +159,7 @@ export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; co
   rip: { name: 'RIP 갱신', rows: 4, cols: ['목적지', '받은 비용', '+1', '기존 (비용, Next Hop)', '결과'],
     tip: '받은 비용에 1을 더해 기존과 비교합니다. 같은 Next Hop 이면 커져도 교체, 다른 Next Hop 이면 작을 때만 교체 (추가6 p.14~16).' },
   frag: { name: '단편화', rows: 3, cols: ['단편', 'Length', 'ID', 'MF', 'Offset'],
-    tip: '데이터 = MTU − 20 (8의 배수), Length = 데이터 + 20, Offset = 시작 바이트 ÷ 8, 마지막만 MF = 0 (Chapter 4 p.4-9~4-11).' },
+    tip: '데이터 = MTU − 20 (마지막이 아니면 8의 배수로 내림 — 보충, 슬라이드 밖), Length = 데이터 + 20, Offset = 시작 바이트 ÷ 8, 마지막만 MF = 0 (Chapter 4 p.4-9~4-11).' },
   blank: { name: '빈 표', rows: 3, cols: ['', '', ''], tip: '칸 이름도 고쳐 쓸 수 있습니다.' },
 };
 export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'blank'];

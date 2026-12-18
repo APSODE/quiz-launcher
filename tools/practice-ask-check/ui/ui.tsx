@@ -30,7 +30,14 @@ document.getElementById('t')!.textContent = mod.title;
 const root = { current: document.getElementById('root') };
 (window as any).currentPractice = mod;
 mod.mount(root.current);
-if (mod.onEnter || mod.onKey) document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && mod.onEnter && !['INPUT', 'TEXTAREA', 'BUTTON'].includes((e.target as HTMLElement).tagName)) mod.onEnter(e); });
+// 실제 Practice.tsx 처럼 Enter · 단축키(O/X · 숫자)를 플러그인에 넘긴다 (lib/keys.ts 의 기본 키)
+const ACT: Record<string, string> = { KeyO: 'o', ArrowLeft: 'o', KeyX: 'x', ArrowRight: 'x', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4' };
+if (mod.onEnter || mod.onKey) document.addEventListener('keydown', (e) => {
+  const tag = (e.target as HTMLElement).tagName;
+  if (e.key === 'Enter') { if (mod.onEnter && !e.defaultPrevented && !e.isComposing && !['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'A'].includes(tag)) mod.onEnter(e); return; }
+  if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  const act = ACT[e.code]; if (act && mod.onKey) mod.onKey(act, e);
+});
 const os = subject === '운영체제', cn = subject === '컴퓨터네트워크';
 function App() {
   return <>

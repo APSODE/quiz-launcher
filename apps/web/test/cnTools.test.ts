@@ -32,6 +32,7 @@ describe('용어 찾기 · 주제', () => {
     expect(cnTopicOf('subnet')).toBe('subnet');
     expect(cnTopicOf('routing')).toBe('routing');
     expect(cnTopicOf('rttcwnd')).toBe('rtt');
+    expect(cnTopicOf('frag')).toBe('frag');
     expect(cnTopicOf('gbnsr')).toBe('other');
   });
 });
