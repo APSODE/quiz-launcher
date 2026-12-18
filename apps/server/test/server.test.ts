@@ -58,7 +58,7 @@ describe('매니페스트', () => {
     }
     const examsOf = new Map(m.subjects.map((s: any) => [s.subject, s.exams]));
     expect(m.sets.every((s: any) => (examsOf.get(s.subject) as string[]).includes(s.exam))).toBe(true); // 세트 시험은 과목목록 exams 안
-    expect(m.plugins.length).toBe(30);
+    expect(m.plugins.length).toBe(31);
     expect(m.plugins.every((p: any) => /^[0-9a-z]+$/.test(p.hash))).toBe(true);   // 플러그인 변경 감지용 해시
     expect(m.appVersion).toBeNull();   // 테스트에는 웹 빌드(dist)가 없다
     const raw = await t.app.request('/api/content/raw?path=' + encodeURIComponent(m.plugins[0].path), { headers: { cookie: '' } });

@@ -103,15 +103,15 @@ export const FORMULA_CARDS: FormulaCard[] = [
   { t: 'encoding', h: 'PCM 양자화', f: ['레벨 수 L = 2^n  (n = 양자화 비트 수)', '양자화 간격 δ = D / 2^n  (D = 입력 범위)', '표본 → 가장 가까운 아래 레벨 → n비트 부호'],
     ex: 'n = 3, D = 10 → L 8, δ 1.25 (0.00 · 1.25 · 2.50 … 8.75)', src: ['e10', 'p.44~52'],
     note: 'n 이 클수록 δ 가 작아져 오차가 줄어듭니다(p.53).' },
-  { t: 'encoding', h: '나이퀴스트 표본화', f: ['표본화 주파수 ≥ 2 × 최고 주파수'],
-    ex: '음성 20Hz ~ 4000Hz → 초당 8000번', src: ['e10', 'p.41'] },
-  { t: 'encoding', h: '멀티레벨 · QAM', f: ['심볼당 비트 수 L = log₂ S  (S = 신호 종류 수)', 'Bit rate = Baud rate × L'],
-    ex: '8-QAM (진폭 2 × 위상 4): 3비트, Baud 8 → 24 bps', src: ['e10', 'p.27~28, 35'],
-    note: '신호 종류가 많아질수록 구분이 어려워 오류 확률이 커집니다.' },
-  { t: 'encoding', h: '맨체스터 인코딩', f: ['비트 0 = 가운데에서 High → Low (하향)', '비트 1 = 가운데에서 Low → High (상향)', '= 클록 XOR 데이터'],
-    ex: '매 비트 가운데 전이 → 자기 동기화, DC 성분 없음', src: ['e10', 'p.19~21'] },
   { t: 'encoding', h: 'FM · PM · AM', f: ['FM: m(t) 진폭이 클 때 파형이 촘촘', 'PM: m(t) 기울기가 클 때 촘촘', 'AM 대역폭 = 2B'],
     ex: '', src: ['e10', 'p.57, 63~65'] },
+  { t: 'encoding', h: '맨체스터 인코딩', f: ['비트 0 = 가운데에서 High → Low (하향)', '비트 1 = 가운데에서 Low → High (상향)', '= 클록 XOR 데이터'],
+    ex: '매 비트 가운데 전이 → 자기 동기화, DC 성분 없음', src: ['e10', 'p.19~21'] },
+  { t: 'encoding', h: '멀티레벨 · QAM', f: ['심볼당 비트 수 L = log₂ S  (S = 신호 종류 수)', 'Bit rate = Baud rate × L'],
+    ex: '8-QAM (진폭 2 × 위상 4): 3비트, Baud 8 → 24 bps', src: ['e10', 'p.27~28, 35 · 오류 증가는 보충(슬라이드 밖, 기출 전제)'],
+    note: '신호 종류가 많아질수록 구분이 어려워 오류 확률이 커집니다 (보충 · 슬라이드 밖, 기출 전제).' },
+  { t: 'encoding', h: '나이퀴스트 표본화', f: ['표본화 주파수 ≥ 2 × 최고 주파수'],
+    ex: '음성 20Hz ~ 4000Hz → 초당 8000번', src: ['e10', 'p.41'] },
   { t: 'encoding', h: '주파수 · 대역폭', f: ['f = 1 / T  (1초에 반복되는 횟수)', '대역폭 = 최고 주파수 − 최저 주파수', '주기 수 = 각도 변화 ÷ 360°'],
     ex: '300 ~ 3400Hz → 3100Hz · 5초에 5400° → 15주기 → 3Hz', src: ['m9', 'p.17, 25 · 추가10 p.63'],
     note: '저주파일수록 감쇄가 작고 회절이 잘 됩니다(추가9).' },
@@ -149,7 +149,7 @@ export const FORMULA_CARDS: FormulaCard[] = [
 ];
 
 // ───────── A5 연습장 표 ─────────
-export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'blank';
+export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'pcm' | 'blank';
 /** 틀: 이름 · 열 · 처음 줄 수 · 도움말 (도움말은 강의 근거가 있는 규칙만) */
 export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; cols: string[]; tip: string }> = {
   vlsm: { name: 'VLSM', rows: 4, cols: ['서브넷', '필요 호스트', '네트워크 주소', '마스크', '사용 범위', '브로드캐스트'],
@@ -162,11 +162,13 @@ export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; co
     tip: '데이터 = MTU − 20 (마지막이 아니면 8의 배수로 내림 — 보충, 슬라이드 밖), Length = 데이터 + 20, Offset = 시작 바이트 ÷ 8, 마지막만 MF = 0 (Chapter 4 p.4-9~4-11).' },
   arp: { name: 'ARP · 스위치', rows: 4, cols: ['장치', 'IP', 'MAC', '스위치 포트'],
     tip: '같은 LAN 상대 + 게이트웨이만 ARP 에, 스위치는 출발지 MAC · 들어온 포트, IP 는 끝까지 · MAC 은 구간마다 (Chapter 6 p.6-53~60, 6-75~76, 데이터 흐름 s.14~16).' },
+  pcm: { name: 'PCM 양자화', rows: 4, cols: ['표본', '값 − 최솟값', '÷ δ', '내림', '레벨', '부호'],
+    tip: 'δ = D / 2ⁿ, 표본은 바로 아래 레벨로, 가장 아래 = 0…0 (추가10 p.44~52).' },
   blank: { name: '빈 표', rows: 3, cols: ['', '', ''], tip: '칸 이름도 고쳐 쓸 수 있습니다.' },
 };
-export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'blank'];
+export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'pcm', 'blank'];
 /** 연습 메뉴 주제 → 처음 보여 줄 틀 */
-export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp' };
+export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm' };
 
 // ───────── A6 용어 · 번호 빠른 찾기 ─────────
 /** n = 이름들(첫째가 대표), d = 뜻, u = 단원, t = 단어집 주제. 시안 _tools/extract_terms.py 가 레포 컴퓨터네트워크/단어집/*.jsx 기말고사분에서 뽑음(범위 밖 제외) */

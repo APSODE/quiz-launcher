@@ -21,7 +21,7 @@ const KEYS: Key[] = [
 const UNIT_KEYS: Key[] = [['k', 'k', 'u', '×1000'], ['M', 'M', 'u', '×1000²'], ['G', 'G', 'u', '×1000³'], ['Ki', 'Ki', 'u', '×1024'], ['Mi', 'Mi', 'u', '×1024²']];
 // 연습 메뉴마다 자주 쓰는 키를 살짝 표시
 const HOT: Record<CnTopic, string[]> = { subnet: ['2^', 'log2', '0b', 'mod'], routing: ['10⁸÷', 'M', 'G'], rtt: ['×', '÷'], frag: ['÷8', '올림', '버림'],
-  encoding: ['÷', 'M', 'k'], arp: [], crc: ['0b', 'mod'], nat: [], csma: ['2^', 'M'], other: [] };
+  encoding: ['÷', '2^', 'log2'], arp: [], crc: ['0b', 'mod'], nat: [], csma: ['2^', 'M'], other: [] };
 const UNITS_KEY = 'cnt-calc-units';
 const plain = (r: string) => r.replace(/,/g, '');
 const tryEval = (e: string): number | null => { try { return cnCalcEval(e); } catch { return null; } };

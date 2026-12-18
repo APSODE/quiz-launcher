@@ -22,7 +22,7 @@ describe('컴네 도구 상자 데이터', () => {
     expect(CN_TERMS.length).toBe(213);
     expect(CN_NUM_SECTIONS.reduce((a, s) => a + s.rows.length, 0)).toBe(46);
   });
-  it('연습장 틀 6개', () => { expect(SCRATCH_ORDER.length).toBe(6); expect(SCRATCH_ORDER.every((id) => SCRATCH_TPLS[id].cols.length > 0)).toBe(true); });
+  it('연습장 틀 7개', () => { expect(SCRATCH_ORDER.length).toBe(7); expect(SCRATCH_ORDER.every((id) => SCRATCH_TPLS[id].cols.length > 0)).toBe(true); });
 });
 
 describe('용어 찾기 · 주제', () => {
@@ -34,6 +34,7 @@ describe('용어 찾기 · 주제', () => {
     expect(cnTopicOf('rttcwnd')).toBe('rtt');
     expect(cnTopicOf('frag')).toBe('frag');
     expect(cnTopicOf('arp')).toBe('arp');
+    expect(cnTopicOf('encoding')).toBe('encoding');
     expect(cnTopicOf('gbnsr')).toBe('other');
   });
 });
