@@ -1,9 +1,10 @@
-// 실시간 대결 화면 (시안 battle-2026-12-18): 로비 → 대기실 → 경기 → 결과. 방식은 A(동시 답 점수전)만, B · C 는 준비 중.
+// 실시간 대결 화면 (시안 battle-2026-12-18): 로비 → 대기실 → 경기 → 결과. 방식 A 동시 답 점수전 · B 먼저 맞히기 · C 생존전.
 // 방 · 경기 상태는 lib/battle.ts(웹소켓). 정답 · 해설은 서버가 공개할 때만 온다. 대결 기록은 열공 점수 · 리더보드에 들어가지 않는다.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  BATTLE_BASE, BATTLE_BONUS, BATTLE_CHAT_MAX, BATTLE_MAX, BATTLE_N, BATTLE_REVEAL_MS, BATTLE_SEC, BATTLE_DROP_MS,
-  type BattleConfig, type BattlePool, type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type Exam,
+  BATTLE_BASE, BATTLE_BONUS, BATTLE_CHAT_MAX, BATTLE_MAX_MIN, BATTLE_MODE_INFO, BATTLE_MODES, BATTLE_REVEAL_MS, BATTLE_SEC, BATTLE_DROP_MS, battleEstMin,
+  type BattleConfig, type BattleMode, type BattlePool, type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type Exam,
 } from '@quiz/core';
 import { api, ApiError } from '../api.ts';
 import { manifest, me, toast } from '../state.ts';
@@ -20,6 +21,8 @@ const fmt = (n: number) => n.toLocaleString('ko-KR');
 const sec1 = (ms: number | null | undefined) => (ms == null ? '' : (ms / 1000).toFixed(1) + '초');
 const examShort = (e: Exam) => e.replace('고사', '');
 const TYPE_LABEL = { ox: 'OX', choice: '객관식', short: '단답' } as const;
+const modeName = (m: BattleMode) => BATTLE_MODE_INFO[m].name;
+const ModeTag = ({ m }: { m: BattleMode }) => <span class="mtag"><i>{BATTLE_MODE_INFO[m].letter}</i>{modeName(m)}</span>;
 
 function Av({ nick, cls }: { nick: string; cls?: string }) {
   return <span class={'av' + (cls ? ' ' + cls : '')} aria-hidden="true">{initial(nick)}</span>;
@@ -61,7 +64,7 @@ export function BattleLobby() {
   return <>
     <section class="phead"><div class="phead-in">
       <h1>실시간 대결</h1>
-      <p class="lead">친구들과 같은 문제를 동시에 풀고 점수로 겨뤄요. 정답은 시간이 끝나야 공개되고, 대결 기록은 열공 점수에 들어가지 않아요.</p>
+      <p class="lead">친구들과 같은 문제를 동시에 풀고 겨뤄요. 점수전 · 먼저 맞히기 · 생존전 중에서 골라요. 대결 기록은 열공 점수에 들어가지 않아요.</p>
     </div></section>
     <div class="page"><div class="deskcols"><div>
       <button class="primary-btn split sage mob-make" onClick={() => setMaking(true)}>새 대결 방 만들기<span class="m m2">→</span></button>
@@ -83,7 +86,7 @@ export function BattleLobby() {
             <div key={r.no} class={'room-row' + (play ? ' playing' : '')}>
               <div class="rno">{r.no}<small>방 번호</small></div>
               <div class="rinfo"><b>{r.name}</b><span class="d">{r.subject} · {examShort(r.exam)} · {r.scopeLabel}</span>
-                <span class="meta"><span><span class="m">{r.n}</span>문제</span><span>문항당 <span class="m">{r.sec}</span>초</span><span>동시 답 점수전</span>{play && <span class="pill">경기 중 {r.qi}/{r.total}</span>}</span></div>
+                <span class="meta"><ModeTag m={r.mode} /><span><span class="m">{r.n}</span>문제</span><span>문항당 <span class="m">{r.sec}</span>초</span>{play && <span class="pill">경기 중 {r.qi}/{r.total}{r.alive != null ? ` · 남은 ${r.alive}명` : ''}</span>}</span></div>
               <div class="rppl"><span class="avs">{r.faces.slice(0, 4).map((n) => <Av key={n} nick={n} cls="s" />)}</span><span><span class="m">{r.count}</span>/{r.max}명</span></div>
               {play ? <button class="btn ghost sm" disabled>경기 중</button> : full ? <button class="btn ghost sm" disabled>꽉 찼어요</button> : <a class="btn sm" href={'/battle/' + r.no}>들어가기</a>}
             </div>
@@ -92,7 +95,7 @@ export function BattleLobby() {
       </div>
       <p class="note" style={{ padding: '4px 4px 0' }}>경기 중인 방은 끝나고 대기실로 돌아오면 들어갈 수 있어요. 방은 아무도 없으면 바로 닫혀요.</p>
     </div><aside>
-      <div class="make-card"><span class="k">과목 · 범위 · 문제 수를 고르고 친구를 부르세요</span><span class="v">새 대결 방 만들기</span>
+      <div class="make-card"><span class="k">과목 · 범위 · 방식을 고르고 친구를 부르세요</span><span class="v">새 대결 방 만들기</span>
         <button class="go" onClick={() => setMaking(true)}>방 만들기 <span class="m">→</span></button></div>
       <div class="panel side-card"><div class="side-head">방 번호로 들어가기<span class="m m2">숫자 4자리</span></div>
         <form class="code-join" onSubmit={join}><input class="input m" inputMode="numeric" maxLength={4} placeholder="0000" aria-label="방 번호" value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ''))} /><button class="btn">들어가기</button></form>
@@ -109,16 +112,55 @@ export function BattleLobby() {
 
 function RulePanel() {
   return (
-    <div class="panel side-card"><div class="side-head">점수 내는 법<span class="m m2">A · 동시 답 점수전</span></div><ul class="rule-list">
-      <li><span class="m">1</span><span>모두 같은 문제를 같은 시간에 풀어요. 답은 <strong>한 번</strong>만 낼 수 있어요.</span></li>
-      <li><span class="m">2</span><span>맞히면 <b>{BATTLE_BASE}</b>점 + 남은 시간 보너스 최대 <b>{BATTLE_BONUS}</b>점.</span></li>
-      <li><span class="m">3</span><span>시간이 끝나면 정답과 모두의 답이 공개되고 순위가 바뀌어요.</span></li>
-      <li><span class="m">4</span><span>점수가 같으면 답을 낸 시간의 합이 짧은 사람이 앞서요.</span></li></ul></div>
+    <div class="panel side-card"><div class="side-head">방식 3가지<span class="m m2">방 만들 때 골라요</span></div><ul class="rule-list modes3">
+      <li><span class="m">A</span><span><strong>동시 답 점수전</strong> — 모두 답을 내고 시간이 끝나면 공개. 맞히면 <b>{BATTLE_BASE}</b>점 + 남은 시간 보너스 최대 <b>{BATTLE_BONUS}</b>점.</span></li>
+      <li><span class="m">B</span><span><strong>먼저 맞히기</strong> — 가장 먼저 맞힌 한 사람만 <b>100</b>점, 그 순간 공개. 기회는 문항당 한 번, 틀리면 그 문항은 잠겨요(감점 없음). 문제가 뜨고 2초 뒤부터 답할 수 있어요.</span></li>
+      <li><span class="m">C</span><span><strong>생존전</strong> — 틀리거나 못 내면 탈락하고 구경해요. 남은 사람이 모두 틀린 문항은 아무도 탈락하지 않아요. 마지막 한 명이 이겨요.</span></li></ul></div>
   );
 }
 
+// 숫자 칸 (−/+ 버튼): 칠 때마다 검사(범위 밖이면 빨간 테두리), 칸을 벗어나거나 Enter 면 범위 안으로 맞추고 이유를 알려 준다
+function NumField({ label, unit, value, min, max, disabled, note, onChange }: {
+  label: string; unit: string; value: number; min: number; max: number; disabled?: boolean; note?: string;
+  onChange: (v: number, note?: string) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setText(String(value)); setBad(false); }, [value]);
+  const unitWord = unit === '문제' ? '문제라' : '명이라';
+  const commit = (cur: string) => {
+    const raw = cur.replace(/\D/g, '');
+    let v = raw === '' ? value : Number(raw), why: string | undefined;
+    if (v > max) { why = `최대 ${fmt(max)}${unitWord} ${fmt(max)}로 맞췄어요`; v = max; }
+    else if (v < min) { why = `최소 ${min}${unitWord} ${min}로 맞췄어요`; v = min; }
+    setText(String(v)); setBad(false);
+    onChange(v, why);
+  };
+  return <>
+    <div class={'numf' + (bad ? ' bad' : '')}>
+      <button type="button" class="stp" aria-label={label + ' 하나 줄이기'} disabled={disabled || value <= min} onClick={() => onChange(Math.max(min, value - 1))}>−</button>
+      <input class="input m" type="text" inputMode="numeric" autoComplete="off" aria-label={label} disabled={disabled} value={disabled ? '' : text}
+        onInput={(e) => {
+          const el = e.target as HTMLInputElement;
+          const raw = el.value.replace(/\D/g, '');
+          if (raw !== el.value) el.value = raw;
+          setText(raw);
+          const v = Number(raw), ok = raw !== '' && v >= min && v <= max;
+          setBad(!ok);
+          if (ok) onChange(v);
+        }}
+        onBlur={(e) => commit((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit((e.target as HTMLInputElement).value); } }} />
+      <button type="button" class="stp" aria-label={label + ' 하나 늘리기'} disabled={disabled || value >= max} onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+      <span class="lim">최대 <b class="m">{fmt(max)}</b>{unit}</span>
+    </div>
+    {disabled ? <p class="fhint">범위를 먼저 골라 주세요</p>
+      : bad ? <p class="fhint err">{min} ~ {fmt(max)} 사이 숫자로 넣어 주세요</p>
+      : note ? <p class="fhint fix">{note}</p> : null}
+  </>;
+}
+
 // 방 만들기 · 설정 바꾸기 창
-type Draft = { subject: string; exam: Exam; kind: BattleScope['kind']; units: string[]; paths: string[]; n: number; sec: number; max: number; visible: boolean };
+type Draft = { subject: string; exam: Exam; kind: BattleScope['kind']; units: string[]; paths: string[]; n: number; sec: number; max: number; mode: BattleMode; visible: boolean };
 function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: BattleConfig; edit?: boolean; onClose: () => void; onSubmit: (c: BattleConfig) => void | Promise<void> }) {
   const m = manifest.value;
   const subjects = (m?.subjects ?? []).filter((s) => s.exams.length);
@@ -126,8 +168,9 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
   const [d, setD] = useState<Draft>(() => ({
     subject: init?.subject ?? first?.subject ?? '', exam: init?.exam ?? first?.exams[first.exams.length - 1] ?? '기말고사',
     kind: init?.scope.kind ?? 'all', units: init?.scope.kind === 'unit' ? init.scope.units : [], paths: init?.scope.kind === 'set' ? init.scope.paths : [],
-    n: init?.n ?? 10, sec: init?.sec ?? 15, max: init?.max ?? 8, visible: init?.visible ?? true,
+    n: init?.n ?? 10, sec: init?.sec ?? 15, max: init?.max ?? 8, mode: init?.mode ?? 'score', visible: init?.visible ?? true,
   }));
+  const [notes, setNotes] = useState<{ n?: string; max?: string }>({});
   const [pool, setPool] = useState<BattlePool | null>(null);
   const [busy, setBusy] = useState(false);
   const node = subjects.find((s) => s.subject === d.subject);
@@ -135,28 +178,39 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
     if (!d.subject) return;
     setPool(null);
     let alive = true;
-    api.battlePool(d.subject, d.exam).then((p) => { if (alive) setPool(p); }).catch(() => { if (alive) setPool({ total: 0, units: [], sets: [] }); });
+    api.battlePool(d.subject, d.exam).then((p) => { if (alive) setPool(p); }).catch(() => { if (alive) setPool({ total: 0, units: [], sets: [], users: BATTLE_MAX_MIN }); });
     return () => { alive = false; };
   }, [d.subject, d.exam]);
-  const up = (p: Partial<Draft>) => setD({ ...d, ...p });
+  const up = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setNotes({}); };
   const chips = <T extends string | number>(list: readonly T[], cur: T, label: (v: T) => string, pick: (v: T) => void) => (
     <div class="pick-chips">{list.map((v) => <button type="button" key={String(v)} class={cur === v ? 'on' : ''} onClick={() => pick(v)}>{label(v)}</button>)}</div>
   );
   const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const avail = !pool ? null : d.kind === 'all' ? pool.total : d.kind === 'unit' ? pool.units.filter((u) => d.units.includes(u.unit)).reduce((a, u) => a + u.n, 0) : pool.sets.filter((s) => d.paths.includes(s.path)).reduce((a, s) => a + s.n, 0);
+  const users = Math.max(BATTLE_MAX_MIN, pool?.users ?? d.max);
+  // 범위를 바꿔 최대가 줄면 넘는 값은 최댓값으로 (가입자 수도 같음)
+  useEffect(() => {
+    if (avail && d.n > avail) { setD((x) => ({ ...x, n: avail })); setNotes((x) => ({ ...x, n: `범위에 ${fmt(avail)}문항뿐이라 ${fmt(avail)}문제로 맞췄어요` })); }
+  }, [avail]);
+  useEffect(() => {
+    if (pool && d.max > users) { setD((x) => ({ ...x, max: users })); setNotes((x) => ({ ...x, max: `최대 ${users}명이라 ${users}명으로 맞췄어요` })); }
+  }, [pool, users]);
   const scope: BattleScope = d.kind === 'all' ? { kind: 'all' } : d.kind === 'unit' ? { kind: 'unit', units: d.units } : { kind: 'set', paths: d.paths };
   const ok = !!d.subject && !!avail && !busy;
   const submit = async () => {
     if (!ok) return;
     setBusy(true);
-    try { await onSubmit({ subject: d.subject, exam: d.exam, scope, n: d.n, sec: d.sec, max: d.max, mode: 'score', visible: d.visible }); }
+    try { await onSubmit({ subject: d.subject, exam: d.exam, scope, n: Math.min(d.n, avail!), sec: d.sec, max: Math.min(d.max, users), mode: d.mode, visible: d.visible }); }
     finally { setBusy(false); }
   };
+  const est = battleEstMin(d.n, d.sec);
+  const hrs = est > 60 ? <span class="warn-t"> (1시간이 넘어요)</span> : null;
+  const sum = avail != null ? <span class="m m2 sum">{d.kind === 'all' ? '쓸 수 있는 문항' : '고른 범위에서 쓸 수 있는 문항'} <b>{fmt(avail)}</b>개</span> : null;
   return (
     <Dialog label={edit ? '설정 바꾸기' : '방 만들기'} onClose={onClose} cls="mkdlg">
       <button class="close" onClick={onClose} aria-label="닫기">×</button>
       <h2>{edit ? '대결 설정 바꾸기' : '대결 방 만들기'}</h2>
-      <p>{edit ? '바꾸면 모두 준비가 풀려요.' : '만들면 방 번호가 생겨요. 방장이 시작하면 모두 같은 문제를 풀어요.'}</p>
+      <p>{edit ? '바꾸면 모두 준비가 풀려요.' : `만들면 방 번호가 생기고, 방 이름은 "${me.value?.nickname ?? '나'}의 대결 방"이 돼요. 방장이 시작하면 모두 같은 문제를 풀어요.`}</p>
       <div class="egrp"><div class="lab2">과목</div>{chips(subjects.map((s) => s.subject), d.subject, (v) => v, (v) => {
         const nd = subjects.find((s) => s.subject === v);
         up({ subject: v, exam: nd && !nd.exams.includes(d.exam) ? nd.exams[nd.exams.length - 1] : d.exam, units: [], paths: [] });
@@ -165,22 +219,30 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
       <div class="egrp"><div class="lab2">범위<span class="muted">OX · 객관식 · 단답만 나와요 (서술형 · 연습 · 숨김 · 신고 문항 빼고)</span></div>
         {chips(['all', 'unit', 'set'] as const, d.kind, (v) => ({ all: '과목 전체 무작위', unit: '특정 장', set: '특정 세트' })[v], (v) => up({ kind: v }))}
         {!pool ? <div class="scope-pick">불러오는 중…</div>
-          : d.kind === 'all' ? <div class="scope-pick">{examShort(d.exam)} 범위 안 문제 세트에서 무작위로 골라요.<span class="m m2" style={{ display: 'block', margin: '4px 0 0' }}>쓸 수 있는 문항 {pool.total}개</span></div>
-          : d.kind === 'unit' ? <div class="scope-pick">{pool.units.map((u) => <label key={u.unit}><input type="checkbox" checked={d.units.includes(u.unit)} onChange={() => up({ units: toggle(d.units, u.unit) })} />{u.unit}<span class="m">{u.n}문항</span></label>)}{!pool.units.length && '쓸 수 있는 문항이 없어요.'}</div>
-          : <div class="scope-pick">{pool.sets.map((s) => <label key={s.path}><input type="checkbox" checked={d.paths.includes(s.path)} onChange={() => up({ paths: toggle(d.paths, s.path) })} />{s.title}<span class="m">{s.n}문항</span></label>)}{!pool.sets.length && '쓸 수 있는 문항이 없어요.'}</div>}
+          : d.kind === 'all' ? <div class="scope-pick">{examShort(d.exam)} 범위 안 문제 세트에서 무작위로 골라요.{sum}</div>
+          : d.kind === 'unit' ? <div class="scope-pick">{pool.units.map((u) => <label key={u.unit}><input type="checkbox" checked={d.units.includes(u.unit)} onChange={() => up({ units: toggle(d.units, u.unit) })} />{u.unit}<span class="m">{u.n}문항</span></label>)}{!pool.units.length && '쓸 수 있는 문항이 없어요.'}{sum}</div>
+          : <div class="scope-pick">{pool.sets.map((s) => <label key={s.path}><input type="checkbox" checked={d.paths.includes(s.path)} onChange={() => up({ paths: toggle(d.paths, s.path) })} />{s.title}<span class="m">{s.n}문항</span></label>)}{!pool.sets.length && '쓸 수 있는 문항이 없어요.'}{sum}</div>}
       </div>
-      <div class="egrp"><div class="lab2">문제 수{avail != null && avail < d.n && avail > 0 ? <span class="muted">범위에 {avail}문항뿐이라 {avail}문제만 나와요</span> : null}</div>{chips(BATTLE_N, d.n as typeof BATTLE_N[number], (v) => v + '문제', (v) => up({ n: v }))}</div>
-      <div class="egrp"><div class="lab2">문항당 제한 시간</div>{chips(BATTLE_SEC, d.sec as typeof BATTLE_SEC[number], (v) => v + '초', (v) => up({ sec: v }))}</div>
-      <div class="egrp"><div class="lab2">최대 인원<span class="muted">방장 포함</span></div>{chips(BATTLE_MAX, d.max as typeof BATTLE_MAX[number], (v) => v + '명', (v) => up({ max: v }))}</div>
       <div class="egrp"><div class="lab2">방식</div><div class="mode-list">
-        <button type="button" class="mode-opt on"><span class="dot" /><span><span class="t">A · 동시 답 점수전</span><span class="d">모두 답을 내고 시간이 끝나면 공개. 맞히면 100점 + 남은 시간 보너스.</span></span><span class="pill ok">고름</span></button>
-        <button type="button" class="mode-opt" disabled><span class="dot" /><span><span class="t">B · 먼저 맞히기</span><span class="d">가장 먼저 맞힌 한 사람만 점수.</span></span><span class="pill off">준비 중</span></button>
-        <button type="button" class="mode-opt" disabled><span class="dot" /><span><span class="t">C · 생존전</span><span class="d">틀리면 탈락, 마지막까지 남는 사람이 승리.</span></span><span class="pill off">준비 중</span></button>
+        {BATTLE_MODES.map((k) => (
+          <button type="button" key={k} class={'mode-opt' + (d.mode === k ? ' on' : '')} onClick={() => up({ mode: k })}><span class="dot" /><span><span class="t">{BATTLE_MODE_INFO[k].letter} · {modeName(k)}</span><span class="d">{BATTLE_MODE_INFO[k].d}</span></span>{d.mode === k ? <span class="pill ok">고름</span> : <span />}</button>
+        ))}
       </div></div>
+      <div class="egrp"><div class="lab2">문제 수<span class="muted">1 ~ 고른 범위의 문항 수</span></div>
+        <NumField label="문제 수" unit="문제" value={d.n} min={1} max={Math.max(1, avail ?? d.n)} disabled={avail === 0} note={notes.n}
+          onChange={(v, why) => { setD((x) => ({ ...x, n: v })); setNotes(why ? { n: why } : {}); }} /></div>
+      <div class="egrp"><div class="lab2">문항당 제한 시간</div>{chips(BATTLE_SEC, d.sec as typeof BATTLE_SEC[number], (v) => v + '초', (v) => up({ sec: v }))}</div>
+      <div class="egrp"><div class="lab2">최대 인원<span class="muted">방장 포함 · 가입자 {users}명까지 (정지 · 삭제 계정 빼고)</span></div>
+        <NumField label="최대 인원" unit="명" value={d.max} min={BATTLE_MAX_MIN} max={users} note={notes.max}
+          onChange={(v, why) => { setD((x) => ({ ...x, max: v })); setNotes(why ? { max: why } : {}); }} /></div>
       <label class="sw"><span><span class="t">열린 방 목록에 보이기</span><span class="d">끄면 방 번호를 아는 사람만 들어와요</span></span>
         <span class="switch"><input type="checkbox" checked={d.visible} onChange={(e) => up({ visible: (e.target as HTMLInputElement).checked })} /></span></label>
-      <div class="cnt">예상 경기 시간 약 <b>{Math.ceil(d.n * (d.sec + BATTLE_REVEAL_MS / 1000 + 1) / 60)}</b>분 · 문항 <b>{d.n}</b>개 × (풀이 {d.sec}초 + 공개 {BATTLE_REVEAL_MS / 1000}초)</div>
-      <button class="primary-btn split" disabled={!ok} onClick={() => void submit()}>{edit ? '설정 바꾸기' : '방 만들기'}<span class="m m2">{d.subject} · {examShort(d.exam)} · {d.n}문제 →</span></button>
+      <div class="cnt">{d.mode === 'score'
+        ? <>예상 경기 시간 약 <b>{fmt(est)}</b>분{hrs} · 문항 <b>{fmt(d.n)}</b>개 × (풀이 {d.sec}초 + 공개 {BATTLE_REVEAL_MS / 1000}초)</>
+        : d.mode === 'first' ? <>경기 시간 최대 약 <b>{fmt(est)}</b>분{hrs} · 누가 먼저 맞히면 그 문항은 바로 공개돼서 보통 더 짧아요</>
+        : <>경기 시간 최대 약 <b>{fmt(est)}</b>분{hrs} · 한 명만 남으면 그 자리에서 끝나요</>}</div>
+      <button class="primary-btn split" disabled={!ok} onClick={() => void submit()}>{avail === 0 ? '범위를 골라 주세요' : edit ? '설정 바꾸기' : '방 만들기'}<span class="m m2 mk-lab">{avail ? `${d.subject} · ${examShort(d.exam)} · ${fmt(d.n)}문제 · ${modeName(d.mode)} →` : ''}</span></button>
+      <p class="note" style={{ marginTop: 8 }}>시작할 때 참가자가 숨긴 문항까지 빼고 다시 세요. 그래서 모자라면 있는 만큼만 내고 대기실에 알려 드려요.</p>
     </Dialog>
   );
 }
@@ -216,7 +278,7 @@ function ChatPanel({ room, cls }: { room: BattleRoomView; cls?: string }) {
   return (
     <div class={'panel side-card chat' + (cls ? ' ' + cls : '')}><div class="side-head">채팅<span class="m m2">방 안에서만 · 나가면 사라져요</span></div>
       <div class="chat-list" ref={ref}>
-        {room.chat.map((m, i) => m.from == null ? <div key={i} class="msg sys">{m.text}</div>
+        {room.chat.map((m, i) => m.from == null ? <div key={i} class={'msg sys' + (m.warn ? ' warn' : '')}>{m.text}</div>
           : m.from === myId ? <div key={i} class="msg mine"><span class="bub">{m.text}</span></div>
           : <div key={i} class="msg"><Av nick={m.nick} /><div><div class="who2">{m.nick}</div><span class="bub">{m.text}</span></div></div>)}
       </div>
@@ -228,7 +290,7 @@ function ChatPanel({ room, cls }: { room: BattleRoomView; cls?: string }) {
 function ConfChips({ room, onEdit }: { room: BattleRoomView; onEdit?: () => void }) {
   const c = room.config;
   return (
-    <div class="conf-chips"><span>{c.subject} · {examShort(c.exam)}</span><span>{room.scopeLabel}</span><span><span class="m">{c.n}</span>문제</span><span>문항당 <span class="m">{c.sec}</span>초</span><span>동시 답 점수전</span><span>최대 <span class="m">{c.max}</span>명</span>{!c.visible && <span>목록에 안 보임</span>}
+    <div class="conf-chips"><span>{c.subject} · {examShort(c.exam)}</span><span>{room.scopeLabel}</span><span><span class="m">{c.n}</span>문제{room.short && <> → <span class="m">{room.short.have}</span></>}</span><span>문항당 <span class="m">{c.sec}</span>초</span><span>방식 {BATTLE_MODE_INFO[c.mode].letter} · {modeName(c.mode)}</span><span>최대 <span class="m">{c.max}</span>명</span>{!c.visible && <span>목록에 안 보임</span>}
       {onEdit && <button class="edit" onClick={onEdit}>설정 바꾸기</button>}</div>
   );
 }
@@ -245,8 +307,13 @@ function RoomScreen({ b }: { b: BattleUi }) {
   const all = others.length >= 1 && readyN === others.length && active.every((p) => p.conn === 'on');
   const copy = () => { void navigator.clipboard?.writeText(room.no).then(() => toast(`방 번호 ${room.no} 을 복사했어요`, 'ok'), () => toast(`방 번호는 ${room.no} 이에요`)); };
   const left = b.countdownUntil ? Math.max(1, Math.ceil((b.countdownUntil - Date.now()) / 1000)) : 0;
+  // 빈 자리는 8칸까지만 그리고, 최대 인원이 더 크면 "빈 자리 n개 더" 한 칸
   const seats = [];
-  for (let i = active.length; i < room.config.max; i++) seats.push(<div key={'e' + i} class="seat empty">빈 자리</div>);
+  const mx = room.config.max;
+  for (let i = active.length; i < Math.min(mx, 8); i++) seats.push(<div key={'e' + i} class="seat empty">빈 자리</div>);
+  if (mx > 8 && active.length < mx) seats.push(<div key="more" class="seat empty">빈 자리 {mx - Math.max(active.length, 8)}개 더</div>);
+  const sh = room.short;
+  const total = room.game?.total || room.config.n;
   return <>
     <section class="phead"><div class="phead-in">
       <a class="back" href="/battle">← 로비</a>
@@ -256,6 +323,7 @@ function RoomScreen({ b }: { b: BattleUi }) {
     </div></section>
     {b.status === 'down' && <div class="drop-bar">연결이 끊겼어요 · 다시 연결하는 중 <button class="btn sm" onClick={reconnectNow}>지금 다시 연결</button></div>}
     <div class="page"><div class="deskcols"><div>
+      {sh && <div class="banner warn few-note"><b>문항이 모자라요.</b> {sh.want}문제로 정했지만 {sh.hidden ? <>참가자가 숨긴 문항 {sh.hidden}개를 빼면 </> : null}이 범위에서 낼 수 있는 문항이 <b>{sh.have}</b>개예요. 시작하면 <b>{sh.have}문제</b>만 나와요.{isHost ? ' 범위를 넓히려면 "설정 바꾸기".' : ''}</div>}
       <div class="sec"><span>참가자</span><span class="m m2">{active.length}/{room.config.max}명 · 준비 {readyN}/{others.length}</span></div>
       <div class="seats">
         {active.map((s) => (
@@ -270,7 +338,7 @@ function RoomScreen({ b }: { b: BattleUi }) {
       </div>
       <div class="start-bar">
         {isHost ? <>
-          <button class={'primary-btn split' + (all ? ' sage' : '')} disabled={!all} onClick={() => bSend.start()}>{all ? '시작하기' : others.length ? '모두 준비하면 시작할 수 있어요' : '친구가 들어오길 기다리는 중'}<span class="m m2">준비 {readyN}/{others.length}명</span></button>
+          <button class={'primary-btn split' + (all ? ' sage' : '')} disabled={!all} onClick={() => bSend.start()}>{all ? '시작하기' + (sh ? ` · ${sh.have}문제` : '') : others.length ? '모두 준비하면 시작할 수 있어요' : '친구가 들어오길 기다리는 중'}<span class="m m2">준비 {readyN}/{others.length}명</span></button>
           <p class="note">2명 이상이면 시작할 수 있어요. 시작하면 3초 뒤 첫 문제가 나오고, 그 뒤로는 새로 들어올 수 없어요.</p>
         </> : <>
           <button class={'primary-btn split' + (meP?.ready ? ' ready-on' : '')} onClick={() => bSend.ready(!meP?.ready)}>{meP?.ready ? '준비 완료 — 누르면 취소' : '준비'}<span class="m m2">{meP?.ready ? '방장이 시작하길 기다리는 중' : `준비 ${readyN}/${others.length}명`}</span></button>
@@ -280,7 +348,7 @@ function RoomScreen({ b }: { b: BattleUi }) {
     </div><aside><ChatPanel room={room} /></aside></div></div>
     {editing && <MakeDialog edit initial={room.config} onClose={() => setEditing(false)} onSubmit={(c) => { if (bSend.config(c)) setEditing(false); }} />}
     {b.countdownUntil && <div class="cover"><div style={{ textAlign: 'center' }}><div class="cd" key={left}>{left}</div>
-      <div class="cd-sub">{room.config.subject} · {examShort(room.config.exam)} · {room.config.n}문제 · 문항당 {room.config.sec}초</div></div></div>}
+      <div class="cd-sub">{room.config.subject} · {examShort(room.config.exam)} · {modeName(room.config.mode)} · {total}문제{total < room.config.n ? ` (숨긴 문항 ${room.config.n - total}개 빼고)` : ''} · 문항당 {room.config.sec}초</div></div></div>}
   </>;
 }
 
@@ -299,6 +367,7 @@ const orderOf = (sc: BattleScore[], ids: number[]) => {
 
 function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; now: number }) {
   const room = b.room!, rv = b.reveal, q = b.q;
+  const mode = room.config.mode;
   const scoreOf = new Map(b.scores.map((s) => [s.userId, s]));
   const newOrder = orderOf(b.scores, ids);
   const oldOrder = rv ? orderOf(b.prevScores, ids) : newOrder;
@@ -312,18 +381,31 @@ function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; n
         if (!p) return null;
         const s = scoreOf.get(id);
         const pick = rv?.picks.find((x) => x.userId === id);
-        let st, dl = null;
-        if (p.conn === 'gone') st = <span class="st gone">기권</span>;
+        const outNow = !!rv && rv.out.includes(id);
+        const isOut = mode === 'survive' && p.out != null;
+        const tm = pick?.ms != null ? ' · ' + sec1(pick.ms) : '';
+        let st, dl = null, big;
+        if (isOut && !outNow) st = <span class="st out">탈락 · {(p.out ?? 0) + 1}번째 문제</span>;
+        else if (p.conn === 'gone') st = <span class="st gone">기권</span>;
         else if (p.conn === 'drop') st = <span class="st drop">연결 끊김{p.dropUntil && p.dropUntil > now ? ` · ${Math.ceil((p.dropUntil - now) / 1000)}초 기다리는 중` : ''}</span>;
-        else if (rv && pick) { st = <span class="st">{ansText(q?.type ?? 'short', pick.value)}{pick.ms != null ? ' · ' + sec1(pick.ms) : ''}</span>; dl = pick.correct ? <span class="dl ok">+{pick.points}</span> : <span class="dl no">0</span>; }
+        else if (rv && pick) {
+          if (mode === 'first') st = rv.winner === id ? <span class="st first">먼저 맞힘{tm}</span> : pick.value != null ? <span class="st">{ansText(q?.type ?? 'short', pick.value)} · 틀림</span> : <span class="st">안 냄</span>;
+          else if (mode === 'survive') st = <span class={'st' + (outNow ? ' outnow' : '')}>{ansText(q?.type ?? 'short', pick.value)}{tm}{outNow ? ' · 이번에 탈락' : ''}</span>;
+          else st = <span class="st">{ansText(q?.type ?? 'short', pick.value)}{tm}</span>;
+        }
+        else if (mode === 'first' && b.submitted.includes(id)) st = <span class="st lock">틀림 · 잠김</span>;
         else st = b.submitted.includes(id) ? <span class="st sub">냈어요</span> : <span class="st">푸는 중…</span>;
+        if (mode === 'first') { big = <>{s?.correct ?? 0}<small>개</small></>; if (rv && rv.winner === id) dl = <span class="dl ok">+1</span>; }
+        else if (mode === 'survive') { big = <>{s?.correct ?? 0}<small>맞힘</small></>; dl = isOut ? <span class="dl bad">탈락</span> : <span class="dl ok">생존</span>; }
+        else { big = fmt(s?.score ?? 0); if (rv && pick) dl = pick.correct ? <span class="dl ok">+{pick.points}</span> : <span class="dl no">0</span>; }
         let mv = null;
         if (rv && moved) { const d = oldOrder.indexOf(id) - newOrder.indexOf(id); if (d > 0) mv = <span class="mv up">▲{d}</span>; else if (d < 0) mv = <span class="mv down">▼{-d}</span>; }
         const rk = s?.rank ?? newOrder.indexOf(id) + 1;
+        const lit = rv && moved && (mode === 'first' ? rv.winner === id : pick?.correct);
         return (
-          <div key={id} class={'lr-row' + (p.me ? ' me' : '') + (p.conn === 'drop' ? ' dropped' : '') + (p.conn === 'gone' ? ' gone' : '') + (rv && moved && pick?.correct ? ' flash' : '')} style={{ top: order.indexOf(id) * h + 'px' }}>
+          <div key={id} class={'lr-row' + (p.me ? ' me' : '') + (p.conn === 'drop' ? ' dropped' : '') + (p.conn === 'gone' && !isOut ? ' gone' : '') + (isOut ? ' out' : '') + (lit ? ' flash' : '')} style={{ top: order.indexOf(id) * h + 'px' }}>
             <span class={'rk' + (rk === 1 ? ' top' : '')}>{rk}</span><Av nick={p.nick} cls={p.me ? 'me' : ''} />
-            <span class="nm2"><b>{p.nick}{p.me ? ' (나)' : ''}{mv}</b>{st}</span><span class="sc2"><b>{fmt(s?.score ?? 0)}</b>{dl}</span>
+            <span class="nm2"><b>{p.nick}{p.me ? ' (나)' : ''}{mv}</b>{st}</span><span class="sc2"><b>{big}</b>{dl}</span>
           </div>
         );
       })}
@@ -333,10 +415,12 @@ function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; n
 
 function GameScreen({ b }: { b: BattleUi }) {
   const room = b.room!, rv = b.reveal, q = b.q;
+  const mode = room.config.mode;
   const now = Date.now();
   const [quit, setQuit] = useState(false);
   const [sheet, setSheet] = useState(false);
   const meP = room.players.find((p) => p.me)!;
+  const nick = (id: number | null | undefined) => room.players.find((p) => p.id === id)?.nick ?? '';
   const ids = room.players.map((p) => p.id);
   const myScore = b.scores.find((s) => s.userId === meP.id);
   const total = q?.total ?? room.game?.total ?? room.config.n;
@@ -344,13 +428,22 @@ function GameScreen({ b }: { b: BattleUi }) {
   const type = q?.type ?? 'short';
   const mine = b.myPick?.qi === qi ? b.myPick.value : null;
   const myRv = rv?.picks.find((p) => p.userId === meP.id);
-  const locked = mine != null || !!rv;
+  // C: 탈락자는 구경. 방금 공개에서 떨어진 문항은 '탈락했어요'로 보여 주고 다음 문항부터 구경
+  const outNow = !!rv && rv.out.includes(meP.id);
+  const spect = mode === 'survive' && meP.out != null && !outNow;
+  const alivePs = room.players.filter((p) => p.out == null && p.conn !== 'gone');
+  const aliveN = alivePs.length, allN = room.players.length;
+  // B: 냈는데 공개 전 = 틀려서 잠김
+  const bLock = mode === 'first' && !rv && mine != null && b.acked === qi;
+  const early = mode === 'first' && !!q && !rv && now < q.open;
+  const locked = mine != null || !!rv || spect || early;
   const limit = q?.limitMs ?? 1;
   const leftMs = q ? Math.max(0, q.until - now) : 0;
   const pct = rv ? 0 : leftMs / limit;
   const hurry = !rv && leftMs <= 5000;
-  const activeN = room.players.filter((p) => p.conn !== 'gone').length;
-  const subN = b.submitted.length;
+  const need = room.players.filter((p) => p.conn !== 'gone' && (mode !== 'survive' || p.out == null));
+  const activeN = need.length;
+  const subN = b.submitted.filter((id) => need.some((p) => p.id === id)).length;
   const [short, setShort] = useState('');
   useEffect(() => { setShort(''); }, [qi]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -372,18 +465,42 @@ function GameScreen({ b }: { b: BattleUi }) {
   const mobileIds = useMemo(() => { const o = orderOf(b.scores, ids); const top = o.slice(0, 3); if (!top.includes(meP.id)) top.push(meP.id); return top; }, [b.scores, ids.join(','), meP.id]);
   const C = 2 * Math.PI * 26;
   const myRank = myScore?.rank ?? 1;
-  let verdict = null;
-  if (rv && myRv) verdict = myRv.correct ? <div class="verdict-line ok">맞혔어요 <span class="m">+{BATTLE_BASE} · 보너스 +{myRv.points - BATTLE_BASE}</span></div>
-    : myRv.value == null ? <div class="verdict-line ng">시간이 끝났어요 · 0점</div> : <div class="verdict-line ng">틀렸어요 · 0점</div>;
+
+  // 머리 숫자 · 휴대폰 알약 · 판정 줄 (방식별)
+  let head, pill, verdict = null;
+  if (mode === 'first') {
+    head = <div class="myscore"><span>먼저 맞힘 · {myRank}위</span><b>{myScore?.correct ?? 0}<small>개</small></b><span class="gain">{rv && rv.winner === meP.id ? '+1' : ''}</span></div>;
+    pill = <><span class="rk">{myRank}위</span><span class="n">{myScore?.correct ?? 0}</span>개</>;
+    if (!rv) { if (bLock) verdict = <div class="verdict-line ng">틀렸어요 · 이 문제는 잠겼어요</div>; }
+    else if (rv.winner === meP.id) verdict = <div class="verdict-line ok">내가 먼저 맞혔어요 <span class="m">+100</span></div>;
+    else if (myRv?.value != null) verdict = <div class="verdict-line ng">틀렸어요 · 0점</div>;
+    else verdict = rv.winner != null ? <div class="verdict-line mid">{nick(rv.winner)} 님이 먼저 맞혔어요</div> : <div class="verdict-line mid">아무도 못 맞혔어요</div>;
+  } else if (mode === 'survive') {
+    const iAlive = meP.out == null;
+    head = <div class="myscore"><span>남은 사람</span><b>{aliveN}<small>/{allN}명</small></b><span class={'gain' + (iAlive ? '' : ' off')}>{iAlive ? '나 생존' : '나 구경 중'}</span></div>;
+    pill = <><span class="rk">남은 {aliveN}/{allN}</span>{iAlive ? <span class="n">생존</span> : '구경 중'}</>;
+    if (spect) verdict = <div class="verdict-line off">구경 중 · {(meP.out ?? 0) + 1}번째 문제에서 탈락했어요</div>;
+    else if (rv && myRv) verdict = myRv.correct ? <div class="verdict-line ok">맞혔어요 · 살아남았어요</div>
+      : outNow ? <div class="verdict-line ng">{myRv.value == null ? '못 냈어요' : '틀렸어요'} · 탈락했어요. 이제 구경해요</div>
+      : <div class="verdict-line mid">틀렸지만 남은 사람이 모두 틀려서 살아남았어요</div>;
+  } else {
+    head = <div class="myscore"><span>내 점수 · {myRank}위</span><b>{fmt(myScore?.score ?? 0)}</b><span class="gain">{rv && myRv?.points ? '+' + myRv.points : ''}</span></div>;
+    pill = <><span class="rk">{myRank}위</span><span class="n">{fmt(myScore?.score ?? 0)}</span>점</>;
+    if (rv && myRv) verdict = myRv.correct ? <div class="verdict-line ok">맞혔어요 <span class="m">+{BATTLE_BASE} · 보너스 +{myRv.points - BATTLE_BASE}</span></div>
+      : myRv.value == null ? <div class="verdict-line ng">시간이 끝났어요 · 0점</div> : <div class="verdict-line ng">틀렸어요 · 0점</div>;
+  }
 
   let answer;
   if (type === 'ox') {
     const btn = (val: boolean, ch: string, word: string) => {
       let c = 'ox-btn';
-      if (rv) c += val === rv.answer ? ' correct' : mine === val || myRv?.value === val ? ' wrong' : ' dim';
+      const isMine = mine === val || myRv?.value === val;
+      if (rv) c += val === rv.answer ? ' correct' : isMine ? ' wrong' : ' dim';
+      else if (bLock && mine === val) c += ' wrong';
       else if (locked && mine === val) c += ' mine-lock';
-      const who = pickers(val), isMine = mine === val || myRv?.value === val;
-      const sub = rv ? (who.length ? `${who.length}명${isMine ? ' · 나' : ''}` : '아무도 안 고름') : locked ? (mine === val ? '낸 답' : '') : <span class="key-hint">{ch}</span>;
+      else if (spect) c += ' dim';
+      const who = pickers(val);
+      const sub = rv ? (who.length ? `${who.length}명${isMine ? ' · 나' : ''}` : '아무도 안 고름') : bLock ? (mine === val ? '틀림 · 잠김' : '') : spect || early ? '' : locked ? (mine === val ? '낸 답' : '') : <span class="key-hint">{ch}</span>;
       return <button class={c} disabled={locked} onClick={() => submit(val)}><span class="big-ox">{ch}</span><span class="ox-word">{word}</span><span class="sub">{sub}</span></button>;
     };
     answer = <div class="panel pgrow"><div class="ox-grid">{btn(true, 'O', '맞다')}{btn(false, 'X', '아니다')}</div></div>;
@@ -391,63 +508,114 @@ function GameScreen({ b }: { b: BattleUi }) {
     answer = <div class="rows choices pgrow">{(q?.choices ?? []).map((t, i) => {
       let c = 'choice';
       if (rv) c += i === rv.answer ? ' correct' : (mine === i || myRv?.value === i) ? ' wrong' : ' dim';
+      else if (bLock && mine === i) c += ' wrong';
       else if (locked && mine === i) c += ' mine-lock';
+      else if (spect) c += ' dim';
       const who = pickers(i);
-      const tg = rv ? (who.length ? <span class="tg2">{who.length}명</span> : null) : locked ? (mine === i ? <span class="tg2">낸 답</span> : null) : i < 9 ? <span class="key-hint">{i + 1}</span> : null;
+      const tg = rv ? (who.length ? <span class="tg2">{who.length}명</span> : null) : bLock ? (mine === i ? <span class="tg2 ng">틀림</span> : null) : spect || early ? null : locked ? (mine === i ? <span class="tg2">낸 답</span> : null) : i < 9 ? <span class="key-hint">{i + 1}</span> : null;
       return <button key={i} class={c} disabled={locked} onClick={() => submit(i)}><span class="num">{i + 1}</span><span class="tx">{symText(t)}</span>{tg}</button>;
     })}</div>;
   } else if (rv) {
-    const okk = !!myRv?.correct;
+    const okk = mode === 'first' ? rv.winner === meP.id : !!myRv?.correct;
+    const my = myRv?.spect ? '구경 중' : mine != null ? String(mine) : myRv?.value != null ? String(myRv.value) : '안 냄';
     answer = <div class="panel ans-cards"><div class="ans-card ok"><span class="k">정답</span><b>{rv.display}</b></div>
-      <div class={'ans-card ' + (okk ? 'ok' : 'ng')}><span class="k">내 답</span><b>{mine != null ? String(mine) : myRv?.value != null ? String(myRv.value) : '못 냄'}</b></div></div>;
+      <div class={'ans-card ' + (okk ? 'ok' : myRv?.value != null ? 'ng' : 'skip')}><span class="k">내 답</span><b>{my}</b></div></div>;
   } else {
-    answer = <div class="panel short-panel"><div class="answer-head"><label class="answer-label" for="short-in">답 쓰기</label><span class="answer-guide">{locked ? '냈어요 · 바꿀 수 없어요' : 'Enter 로 내기 · 한 번만 낼 수 있어요'}</span></div>
+    const guide = spect ? '구경 중 · 답을 낼 수 없어요' : early ? '2초 뒤에 답할 수 있어요' : bLock ? '틀렸어요 · 다시 낼 수 없어요' : locked ? '냈어요 · 바꿀 수 없어요' : mode === 'first' ? 'Enter 로 내기 · 기회는 한 번' : 'Enter 로 내기 · 한 번만 낼 수 있어요';
+    answer = <div class={'panel short-panel' + (bLock ? ' b-lock' : '')}><div class="answer-head"><label class="answer-label" for="short-in">답 쓰기</label><span class="answer-guide">{guide}</span></div>
       <form class="short-row" onSubmit={(e) => { e.preventDefault(); const v = short.trim(); if (v) submit(v); }}>
-        <input ref={inputRef} class="input short1" id="short-in" autoComplete="off" placeholder="여기에 답" maxLength={200} disabled={locked} value={locked && mine != null ? String(mine) : short} onInput={(e) => setShort((e.target as HTMLInputElement).value)} />
-        <button class="btn" disabled={locked}>{locked ? '냈음' : '내기'}</button></form>
+        <input ref={inputRef} class="input short1" id="short-in" autoComplete="off" placeholder={spect ? '구경 중' : '여기에 답'} maxLength={200} disabled={(locked && !early) || spect} value={mine != null ? String(mine) : short} onInput={(e) => setShort((e.target as HTMLInputElement).value)} />
+        <button class="btn" disabled={locked}>{spect ? '구경 중' : bLock ? '틀림' : mine != null ? '냈음' : early ? '2초 뒤' : '내기'}</button></form>
       <p class="lock-note">띄어쓰기 · 대소문자는 상관없어요. 비슷한 표현은 서버가 인정 답 목록으로 채점해요.</p></div>;
   }
 
-  const sdots = <span class="sdots">{room.players.filter((p) => p.conn !== 'gone').map((p) => <i key={p.id} class={b.submitted.includes(p.id) ? 'on' : p.conn === 'drop' ? 'drop' : ''} />)}</span>;
+  const sdots = <span class="sdots">{need.map((p) => <i key={p.id} class={b.submitted.includes(p.id) ? (mode === 'first' ? 'x' : 'on') : p.conn === 'drop' ? 'drop' : ''} />)}</span>;
+  const cnt = <span class="cnt2">{sdots}<span class="m">{subN}<small>/{activeN}명</small></span></span>;
   let status;
   if (rv) {
-    const rightN = rv.picks.filter((p) => p.correct).length;
-    const order = orderOf(b.scores, ids);
     const nextLeft = Math.max(0, rv.until - now);
-    status = <div class="panel reveal-card"><div class="reveal-head"><span>정답 공개 · 맞힌 사람 {rightN}/{rv.picks.length}</span><span class="m m2">{rv.source || q?.setTitle || ''}</span></div>
+    const pickRow = (id: number, right: ComponentChildren) => {
+      const p = room.players.find((x) => x.id === id), pk = rv.picks.find((x) => x.userId === id);
+      if (!p || !pk) return null;
+      const ok = mode === 'first' ? rv.winner === id : pk.correct;
+      return <div key={id} class="pick-row"><Av nick={p.nick} cls={p.me ? 'me' : ''} /><span class={'a' + (ok ? '' : pk.value != null || rv.out.includes(id) ? ' ng' : ' skip')}>{p.me ? '나' : p.nick} · <b>{ansText(type, p.me && mine != null ? mine : pk.value)}</b></span><span class="tm2">{sec1(pk.ms)}</span>{right}</div>;
+    };
+    let headTxt, strip = null, picks;
+    if (mode === 'first') {
+      const W = rv.winner != null ? room.players.find((p) => p.id === rv.winner) : undefined;
+      const wPick = rv.picks.find((p) => p.userId === rv.winner);
+      headTxt = '정답 공개 · ' + (W ? '먼저 맞힘 ' + W.nick : rv.why === 'allwrong' ? '모두 틀려서 바로 공개' : '시간 끝 · 아무도 못 맞힘');
+      strip = W ? <div class={'first-strip' + (W.me ? ' me' : '')}><Av nick={W.nick} cls={W.me ? 'me' : ''} /><span class="t">{W.me ? '내가 먼저 맞혔어요!' : <><b>{W.nick}</b> 님이 먼저 맞혔어요</>}</span><span class="m">{sec1(wPick?.ms)}</span><span class="pts">+100</span></div>
+        : <div class="first-strip none"><span class="t">{rv.why === 'allwrong' ? '도전한 사람이 모두 틀려서 바로 공개했어요' : '시간 안에 아무도 못 맞혔어요'}</span><span class="pts">점수 없음</span></div>;
+      const k = (id: number) => { const pk = rv.picks.find((x) => x.userId === id); return rv.winner === id ? 0 : pk?.value != null ? 1 : 2; };
+      const ms = (id: number) => rv.picks.find((x) => x.userId === id)?.ms ?? 0;
+      picks = ids.slice().sort((a, c) => k(a) - k(c) || ms(a) - ms(c)).map((id) => pickRow(id, rv.winner === id ? <span class="pt ok">+100</span> : <span class="pt no">{k(id) === 1 ? '틀림' : '안 냄'}</span>));
+    } else if (mode === 'survive') {
+      const playing = rv.picks.filter((p) => !p.spect).map((p) => p.userId);
+      const okN = rv.picks.filter((p) => !p.spect && p.correct).length, spectN = rv.picks.length - playing.length;
+      headTxt = `정답 공개 · 남은 ${rv.aliveBefore}명 중 맞힌 사람 ${okN}명`;
+      strip = rv.tie ? <div class="out-strip tie"><span class="t">남은 {rv.aliveBefore}명이 모두 틀려서 이번 문제는 <b>아무도 탈락하지 않아요</b></span></div>
+        : rv.out.length ? <div class="out-strip"><span class="k">이번에 탈락</span><span class="ppl">{rv.out.map((id) => { const p = room.players.find((x) => x.id === id); return <span key={id} class="o"><Av nick={p?.nick ?? ''} cls={p?.me ? 'me' : ''} />{p?.me ? '나' : p?.nick}</span>; })}</span><span class="m">남은 {rv.alive}/{allN}명</span></div>
+        : <div class="out-strip safe"><span class="t">모두 맞혀서 이번엔 탈락 없음</span><span class="m">남은 {rv.alive}/{allN}명</span></div>;
+      if (rv.last && rv.alive === 1) {
+        const Wn = alivePs[0];
+        if (Wn) strip = <>{strip}<div class="first-strip"><Av nick={Wn.nick} cls={Wn.me ? 'me' : ''} /><span class="t"><b>{Wn.me ? '내가' : Wn.nick + ' 님이'}</b> 혼자 남았어요 · 우승</span></div></>;
+      }
+      const ok = (id: number) => (rv.picks.find((x) => x.userId === id)?.correct ? 0 : 1);
+      const ms = (id: number) => rv.picks.find((x) => x.userId === id)?.ms ?? 99999;
+      picks = <>{playing.sort((a, c) => ok(a) - ok(c) || ms(a) - ms(c)).map((id) => pickRow(id, !ok(id) ? <span class="pt ok">생존</span> : rv.out.includes(id) ? <span class="pt bad">탈락</span> : <span class="pt no">생존</span>))}
+        {spectN > 0 && <div class="pick-row spect-row"><span /><span class="a skip">구경 중 {spectN}명 · 앞에서 탈락</span><span /><span /></div>}</>;
+    } else {
+      const rightN = rv.picks.filter((p) => p.correct).length;
+      headTxt = `정답 공개 · 맞힌 사람 ${rightN}/${rv.picks.length}`;
+      picks = orderOf(b.scores, ids).map((id) => { const pk = rv.picks.find((x) => x.userId === id); return pickRow(id, <span class={'pt ' + (pk?.correct ? 'ok' : 'no')}>{pk?.correct ? '+' + pk.points : '0'}</span>); });
+    }
+    status = <div class="panel reveal-card"><div class="reveal-head"><span>{headTxt}</span><span class="m m2">{rv.source || q?.setTitle || ''}</span></div>
+      {strip}
       {type !== 'short' && <div class="my-answer" style={{ marginBottom: 6 }}><span class="k">정답</span><b>{symText(rv.display)}</b></div>}
       {rv.explanation && <p class="explain"><RichText text={rv.explanation} /></p>}
-      <div class="picks">{order.map((id) => {
-        const p = room.players.find((x) => x.id === id)!, pk = rv.picks.find((x) => x.userId === id);
-        if (!p || !pk) return null;
-        return <div key={id} class="pick-row"><Av nick={p.nick} cls={p.me ? 'me' : ''} /><span class={'a' + (pk.correct ? '' : ' ng')}>{p.me ? '나' : p.nick} · <b>{ansText(type, p.me && mine != null ? mine : pk.value)}</b></span><span class="tm2">{sec1(pk.ms)}</span><span class={'pt ' + (pk.correct ? 'ok' : 'no')}>{pk.correct ? '+' + pk.points : '0'}</span></div>;
-      })}</div>
+      <div class="picks">{picks}</div>
       <div class="m-rank"><div class="rank-head"><span>순위 변화</span><span class="m m2">1~3위 · 나</span></div><RankRows b={b} ids={mobileIds} h={44} now={now} /></div>
       <div class="next-line"><span>{rv.last ? '결과 보기까지' : '다음 문제까지'} <b>{Math.ceil(nextLeft / 1000)}</b>초</span><span class="meter"><i style={{ width: (nextLeft / BATTLE_REVEAL_MS) * 100 + '%' }} /></span></div></div>;
-  } else if (locked) {
-    status = <div class="wait-card"><span class="spin" aria-hidden="true" /><span><span class="t">답을 냈어요 · 다른 사람을 기다리는 중</span><span class="s">모두 내거나 시간이 끝나면 정답이 공개돼요</span></span>
-      <span class="cnt2">{sdots}<span class="m">{subN}<small>/{activeN}명</small></span></span></div>;
+  } else if (spect) {
+    status = <div class="wait-card spect"><span class="eye" aria-hidden="true">구경</span><span><span class="t">구경 중이에요 · 답은 낼 수 없어요</span><span class="s">{(meP.out ?? 0) + 1}번째 문제에서 탈락했어요. 문제와 정답 공개는 끝까지 볼 수 있어요.</span></span>{cnt}</div>;
+  } else if (bLock) {
+    status = <div class="wait-card locked"><span class="spin" aria-hidden="true" /><span><span class="t">틀렸어요 · 다른 사람을 기다리는 중</span><span class="s">이 문제는 다시 낼 수 없어요. 누가 맞히거나 시간이 끝나면 공개돼요. 감점은 없어요.</span></span>{cnt}</div>;
+  } else if (mine != null) {
+    status = <div class="wait-card"><span class="spin" aria-hidden="true" /><span><span class="t">답을 냈어요 · 다른 사람을 기다리는 중</span><span class="s">{mode === 'survive' ? '남은 사람이 모두 내거나 시간이 끝나면 공개돼요' : '모두 내거나 시간이 끝나면 정답이 공개돼요'}</span></span>{cnt}</div>;
   } else {
     const kb = type === 'ox' ? 'O · X 키로 바로 낼 수 있어요' : type === 'choice' ? '숫자 키로 바로 낼 수 있어요' : '';
-    status = <div class="lock-note" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px', marginTop: 10 }}><span class="kbd-txt">{kb}</span><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>제출 {sdots}<b class="m">{subN}<small>/{activeN}명</small></b></span></div>;
+    const tip = early ? <span class="mode-tip early-tip">{Math.max(1, Math.ceil((q!.open - now) / 1000))}초 뒤에 답할 수 있어요</span>
+      : mode === 'first' ? <span class="mode-tip">기회는 한 번 · 먼저 맞히면 바로 공개</span> : mode === 'survive' ? <span class="mode-tip">틀리거나 못 내면 탈락</span> : null;
+    status = <div class="lock-note" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px', marginTop: 10 }}><span class="kbd-txt">{kb}</span>{tip}<span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{mode === 'first' ? '틀림' : '제출'} {sdots}<b class="m">{subN}<small>/{activeN}명</small></b></span></div>;
   }
 
+  const rule = mode === 'first' ? <>가장 먼저 맞힌 한 사람만 <b>100</b>점(시간 보너스 없음). 문항당 기회 한 번, 틀리면 그 문항은 잠겨요. 순위는 먼저 맞힌 수 → 맞힌 문항 답 시간 합.</>
+    : mode === 'survive' ? <>틀리거나 못 내면 탈락. 남은 사람이 모두 틀린 문항은 아무도 탈락하지 않아요. 순위는 생존 → 늦게 탈락한 순 → 맞힌 수 → 답 시간 합.</>
+    : <>맞히면 <b>{BATTLE_BASE}</b> + 남은 시간 보너스(최대 <b>{BATTLE_BONUS}</b>). 틀리거나 못 내면 0. 점수가 같으면 답 낸 시간 합이 짧은 사람이 앞.</>;
+  const subCnt = rv ? '정답 공개' : mode === 'first' ? `틀림 ${subN} · 도전 중 ${activeN - subN}` : mode === 'survive' ? `남은 ${aliveN}/${allN} · 제출 ${subN}/${activeN}` : `제출 ${subN}/${activeN}`;
+  const segCls = (i: number) => {
+    const h = b.hist[i];
+    if (h && (i < qi || (i === qi && rv))) return h.correct && (mode !== 'first' || h.points > 0) ? 'd' : h.spect ? 's' : mode === 'first' && h.value == null ? 'o' : 'x';
+    return i === qi ? 'c' : '';
+  };
+
   return <>
-    <section class="pband"><div class="pband-in">
-      <div class="pbar"><button class="back" onClick={() => setQuit(true)}>← 나가기</button><span class="gbar-mid">방 {room.no} · 동시 답 점수전 · {activeN}명</span><span class="m">{qi + 1} / {total}</span></div>
-      <div class="seg">{Array.from({ length: total }, (_, i) => { const h = b.hist[i]; return <span key={i} class={h && (i < qi || (i === qi && rv)) ? (h.correct ? 'd' : 'x') : i === qi ? 'c' : ''} />; })}</div>
+    <section class={'pband mode-' + BATTLE_MODE_INFO[mode].letter + (spect ? ' spect' : '')}><div class="pband-in">
+      <div class="pbar"><button class="back" onClick={() => setQuit(true)}>← 나가기</button><span class="gbar-mid">방 {room.no} · {modeName(mode)} · {mode === 'survive' ? `남은 ${aliveN}/${allN}명` : `${room.players.filter((p) => p.conn !== 'gone').length}명`}</span><span class="m">{qi + 1} / {total}</span></div>
+      <div class="seg">{Array.from({ length: total }, (_, i) => <span key={i} class={segCls(i)} />)}</div>
       <div class="qhead"><span class="big">{String(qi + 1).padStart(2, '0')}</span><span class="qmeta">{TYPE_LABEL[type]}</span>
-        <div class="timer-wrap"><div class="myscore"><span>내 점수 · {myRank}위</span><b>{fmt(myScore?.score ?? 0)}</b><span class="gain">{rv && myRv?.points ? '+' + myRv.points : ''}</span></div>
+        <div class="timer-wrap">{head}
           <div class={'ring' + (rv ? ' done' : hurry ? ' hurry' : '')}><svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="26" /><circle class="fgc" cx="30" cy="30" r="26" stroke-dasharray={C.toFixed(1)} stroke-dashoffset={(C * (1 - pct)).toFixed(1)} /></svg><span class="sec2">{rv ? '공개' : Math.ceil(leftMs / 1000)}</span></div></div></div>
-      <div class="qtags has-pill"><span>{q?.category ?? ''}</span><button class="g-pill" onClick={() => setSheet(true)}><span class="rk">{myRank}위</span><span class="n">{fmt(myScore?.score ?? 0)}</span>점</button></div>
+      <div class="qtags has-pill"><span>{q?.category ?? ''}</span><button class="g-pill" onClick={() => setSheet(true)}>{pill}</button></div>
       <div class="q">{q ? <RichText text={q.question} /> : '정답 공개 중…'}</div>{verdict}
       <div class={'tbar' + (hurry ? ' hurry' : '')}><i style={{ width: pct * 100 + '%' }} /></div>
     </div></section>
     <div class="pwrap"><div class="pmain"><div class="pbody">{answer}{status}</div></div>
-      <aside class="paside"><div class="side-card live-rank"><div class="rank-head"><span>순위</span><span class="m m2">{rv ? '정답 공개' : `제출 ${subN}/${activeN}`}</span></div>
+      <aside class="paside"><div class="side-card live-rank"><div class="rank-head"><span>{mode === 'first' ? '순위 · 먼저 맞힌 수' : mode === 'survive' ? '생존 · 순위' : '순위'}</span><span class="m m2">{subCnt}</span></div>
         <RankRows b={b} ids={ids} h={48} now={now} />
-        <div class="score-rule">맞히면 <b>{BATTLE_BASE}</b> + 남은 시간 보너스(최대 <b>{BATTLE_BONUS}</b>). 틀리거나 못 내면 0. 점수가 같으면 답 낸 시간 합이 짧은 사람이 앞.</div></div></aside></div>
-    {quit && <Dialog label="대결에서 나가기" onClose={() => setQuit(false)}><h2>대결에서 나갈까요?</h2><p>나가면 이번 판은 기권으로 남고, 다시 들어올 수 없어요. 지금까지 점수는 결과에 남아요.</p>
+        <div class="score-rule">{rule}</div></div></aside></div>
+    {quit && <Dialog label="대결에서 나가기" onClose={() => setQuit(false)}><h2>대결에서 나갈까요?</h2><p>나가면 이번 판은 기권으로 남고, 다시 들어올 수 없어요.{mode === 'survive' ? ' 생존전에선 지금 문제에서 탈락한 것으로 쳐요.' : ' 지금까지 점수는 결과에 남아요.'}</p>
       <div class="acts"><button class="primary-btn" onClick={() => setQuit(false)}>계속 풀기</button><button class="primary-btn ghost" onClick={() => { leaveRoom(); navigate('/battle'); }}>나가기</button></div></Dialog>}
     {sheet && <div class="rank-sheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) setSheet(false); }}><div class="rank-sheet"><div class="grab" /><div class="rank-head"><span>지금 순위</span><span class="m m2">{qi + 1}/{total}번째 문제</span></div>
       <RankRows b={b} ids={ids} h={48} now={now} /><button class="rank-sheet-close" onClick={() => setSheet(false)}>닫기</button></div></div>}
@@ -470,19 +638,27 @@ function DropCover({ since }: { since: number }) {
 // ───────── 결과 ─────────
 function ResultScreen({ b }: { b: BattleUi }) {
   const end = b.end!, room = b.room!;
+  const mode = end.mode ?? 'score';
   const meId = room.players.find((p) => p.me)?.id ?? me.value?.id;
+  const nickOf = (id: number | null) => (id === meId ? '나' : end.ranking.find((r) => r.userId === id)?.nick ?? '');
   const mineBy = new Map(end.mine.map((x) => [x.qi, x]));
   const myRow = end.ranking.find((r) => r.userId === meId);
-  const wrong = end.questions.filter((q) => !mineBy.get(q.qi)?.correct);
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(wrong.map((q) => q.itemId)));
+  const okOf = (qi: number) => { const h = mineBy.get(qi); return mode === 'first' ? (h?.points ?? 0) > 0 : !!h?.correct; };
+  const wrong = end.questions.filter((q) => !okOf(q.qi));
+  // A 는 틀린 문제 전부, B · C 는 내가 틀린 것만 체크(안 냄 · 구경은 체크 없이)
+  const preChecked = (qi: number) => mode === 'score' || mineBy.get(qi)?.value != null;
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(wrong.filter((q) => preChecked(q.qi)).map((q) => q.itemId)));
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const c = room.config;
-  const myOk = end.mine.filter((x) => x.correct).length;
+  const myOk = end.mine.filter((x) => okOf(x.qi)).length;
   const myMs = end.mine.filter((x) => x.ms != null);
   const avg = myMs.length ? (myMs.reduce((a, x) => a + x.ms!, 0) / myMs.length / 1000).toFixed(1) : '-';
+  const s1 = (ms: number | null) => (ms == null ? '-' : (ms / 1000).toFixed(1) + '초');
+  const fate = (r: typeof end.ranking[number]) => (r.out == null ? '생존' : `${r.out + 1}번째 탈락`);
+  const podSc = (r: typeof end.ranking[number]) => (mode === 'first' ? `${r.correct}개 먼저` : mode === 'survive' ? fate(r) : fmt(r.score) + '점');
   const pod = (r: typeof end.ranking[number] | undefined, k: number) => r
-    ? <div class={'pod p' + k + (r.userId === meId ? ' me' : '')}><Av nick={r.nick} /><span class="nm">{r.nick}</span><span class="sc">{fmt(r.score)}점</span><div class="blk">{r.rank}</div></div>
+    ? <div class={'pod p' + k + (r.userId === meId ? ' me' : '')}><Av nick={r.nick} /><span class="nm">{r.nick}</span><span class="sc">{podSc(r)}</span><div class="blk">{r.rank}</div></div>
     : <div />;
   const send = async () => {
     const ids = [...picked];
@@ -492,43 +668,79 @@ function ResultScreen({ b }: { b: BattleUi }) {
     catch (e) { toast(e instanceof ApiError ? e.message : '넣지 못했어요.', 'err'); }
     finally { setBusy(false); }
   };
+  const aliveL = end.ranking.filter((r) => r.out == null);
+  const earlyEnd = mode === 'survive' && aliveL.length <= 1 && end.total < end.want;
+  const endNote = mode === 'survive' ? (aliveL.length === 1 ? `${aliveL[0].userId === meId ? '내가' : aliveL[0].nick + ' 님이'} 혼자 남아 ${end.total}번째 문제에서 끝났어요` : aliveL.length > 1 ? `문제가 다 떨어져서 ${aliveL.length}명 공동 생존 · 순위는 맞힌 수 → 답 시간 합` : '') : '';
+  const rankNote = mode === 'score' ? '점수 같으면 답 시간 합이 짧은 순' : mode === 'first' ? '먼저 맞힌 수 → 맞힌 문항 답 시간 합이 짧은 순' : '생존 → 늦게 탈락한 순 → 맞힌 수 → 답 시간 합';
+  const cols = mode === 'first' ? ['먼저 맞힘', '틀림', '평균 맞힌 시간'] : mode === 'survive' ? ['결과', '맞힘', '답 시간 합'] : ['점수', '맞힘', '평균 답 시간'];
+  const cells = (r: typeof end.ranking[number]) => mode === 'first'
+    ? [<><b>{r.correct}</b>개 · {fmt(r.score)}점</>, r.wrong, s1(r.okAvgMs)]
+    : mode === 'survive'
+      ? [r.out == null ? <span class="pill ok">생존</span> : <span class="pill off">{r.out + 1}번째 탈락</span>, `${r.correct}/${r.out == null ? end.total : r.out + 1}`, ((r.okMs ?? 0) / 1000).toFixed(1) + '초']
+      : [<b>{fmt(r.score)}</b>, `${r.correct}/${end.total}`, r.avgMs != null ? (r.avgMs / 1000).toFixed(1) + '초' : '-'];
+  let meBox;
+  if (mode === 'first') meBox = <><div class="hot"><span class="k">내 순위</span><span class="v">{myRow?.rank ?? '-'}<small>위 / {end.ranking.length}명</small></span></div>
+    <div><span class="k">먼저 맞힘</span><span class="v">{myRow?.correct ?? 0}<small>개 / {end.total}</small></span></div>
+    <div><span class="k">틀림</span><span class="v">{myRow?.wrong ?? 0}<small>개</small></span></div>
+    <div><span class="k">평균 맞힌 시간</span><span class="v">{myRow?.okAvgMs != null ? (myRow.okAvgMs / 1000).toFixed(1) : '-'}<small>초</small></span></div></>;
+  else if (mode === 'survive') meBox = <><div class="hot"><span class="k">내 순위</span><span class="v">{myRow?.rank ?? '-'}<small>위 / {end.ranking.length}명</small></span></div>
+    <div><span class="k">결과</span><span class="v">{myRow?.out == null ? '생존' : <>{myRow.out + 1}<small>번째 탈락</small></>}</span></div>
+    <div><span class="k">맞힘</span><span class="v">{myRow?.correct ?? 0}<small>개</small></span></div>
+    <div><span class="k">버틴 문항</span><span class="v">{myRow?.out == null ? end.total : myRow.out}<small>개</small></span></div></>;
+  else meBox = <><div class="hot"><span class="k">내 순위</span><span class="v">{myRow?.rank ?? '-'}<small>위 / {end.ranking.length}명</small></span></div>
+    <div><span class="k">점수</span><span class="v">{fmt(myRow?.score ?? 0)}</span></div>
+    <div><span class="k">맞힘</span><span class="v">{myOk}<small>/ {end.total}</small></span></div>
+    <div><span class="k">평균 답 시간</span><span class="v">{avg}<small>초</small></span></div></>;
   return <>
     <section class="phead"><div class="phead-in">
       <a class="back" href="/battle">← 로비</a>
-      <h1>대결 결과<span class="aside">방 {room.no} · {end.total}문제</span></h1>
-      <p class="lead">{c.subject} · {examShort(c.exam)} · {room.scopeLabel} · 문항당 {c.sec}초 · {end.players}명</p>
+      <h1>대결 결과<span class="aside">방 {room.no} · {modeName(mode)} · {earlyEnd ? `${end.want}문제 중 ${end.total}번째에서 끝` : `${end.total}문제`}</span></h1>
+      <p class="lead">{c.subject} · {examShort(c.exam)} · {room.scopeLabel} · 문항당 {c.sec}초 · {end.players}명{endNote && <><br /><b class="end-note">{endNote}</b></>}</p>
       <div class="podium">{pod(end.ranking[1], 2)}{pod(end.ranking[0], 1)}{pod(end.ranking[2], 3)}</div>
-      <div class="res-me"><div class="hot"><span class="k">내 순위</span><span class="v">{myRow?.rank ?? '-'}<small>위 / {end.ranking.length}명</small></span></div>
-        <div><span class="k">점수</span><span class="v">{fmt(myRow?.score ?? 0)}</span></div>
-        <div><span class="k">맞힘</span><span class="v">{myOk}<small>/ {end.total}</small></span></div>
-        <div><span class="k">평균 답 시간</span><span class="v">{avg}<small>초</small></span></div></div>
+      <div class="res-me">{meBox}</div>
     </div></section>
     <div class="page"><div class="deskcols"><div>
-      <div class="sec">전체 순위<span class="m m2">점수 같으면 답 시간 합이 짧은 순</span></div>
-      <div class="table-wrap"><table class="table rtable"><thead><tr><th class="n" style={{ width: 56 }}>순위</th><th>닉네임</th><th class="n">점수</th><th class="n">맞힘</th><th class="n">평균 답 시간</th></tr></thead><tbody>
+      <div class="sec">전체 순위<span class="m m2">{rankNote}</span></div>
+      <div class="table-wrap"><table class={'table rtable mode-' + BATTLE_MODE_INFO[mode].letter}><thead><tr><th class="n" style={{ width: 56 }}>순위</th><th>닉네임</th>{cols.map((x) => <th key={x} class="n">{x}</th>)}</tr></thead><tbody>
         {end.ranking.map((r) => (
-          <tr key={r.userId} class={r.userId === meId ? 'me' : ''}><td class="n" style={{ fontWeight: r.rank <= 3 ? 600 : 500 }}>{r.rank}</td>
+          <tr key={r.userId} class={(r.userId === meId ? 'me' : '') + (mode === 'survive' && r.out != null ? ' out' : '')}><td class="n" style={{ fontWeight: r.rank <= 3 ? 600 : 500 }}>{r.rank}</td>
             <td><span class="avx"><Av nick={r.nick} cls={'md' + (r.userId === meId ? ' me' : '')} /><b>{r.nick}</b>{r.userId === meId && <span class="muted">나</span>}{r.leftEarly && <span class="muted">중도 퇴장</span>}</span></td>
-            <td class="n"><b>{fmt(r.score)}</b></td><td class="n">{r.correct}/{end.total}</td><td class="n">{r.avgMs != null ? (r.avgMs / 1000).toFixed(1) + '초' : '-'}</td></tr>
+            {cells(r).map((x, i) => <td key={i} class="n">{x}</td>)}</tr>
         ))}
       </tbody></table></div>
-      <div class="sec">문항별 내 결과<span class="m m2">해설은 다시 풀 목록에서</span></div>
+      <div class="sec">문항별 결과<span class="m m2">{mode === 'first' ? '오른쪽: 먼저 맞힌 사람' : mode === 'survive' ? '오른쪽: 그 문항에서 탈락한 사람' : '해설은 다시 풀 목록에서'}</span></div>
       <div class="rows">{end.questions.map((q) => {
         const h = mineBy.get(q.qi);
-        return <div key={q.qi} class="res-q"><span class={'no ' + (h?.correct ? 'ok' : 'ng')}>{q.qi + 1}</span><div><div class="qt">{q.question}</div>
-          <div class="qa">{TYPE_LABEL[q.type]} · 정답 <b>{q.type === 'short' ? q.display : ansText(q.type, q.answer)}</b>{h?.correct ? '' : <> · 내 답 <s class="my">{ansText(q.type, h?.value ?? null)}</s></>}</div></div>
-          <div class="rr"><b>{h?.correct ? '+' + h.points : '0'}</b>{q.rightN}/{end.players}명 맞힘</div></div>;
+        const ok = okOf(q.qi);
+        const ansT = q.type === 'short' ? q.display : ansText(q.type, q.answer);
+        let mine, rr, noCls;
+        if (mode === 'first') {
+          mine = ok ? <> · <span class="okt">내가 먼저 맞힘</span></> : h?.value != null ? <> · 내 답 <s class="my">{ansText(q.type, h.value)}</s></> : ' · 안 냄';
+          rr = q.winner != null ? <><b>{nickOf(q.winner)}</b>{sec1(q.winnerMs)}</> : <><b>-</b>{q.why === 'allwrong' ? '모두 틀림' : '못 맞힘'}</>;
+          noCls = ok ? 'ok' : h?.value != null ? 'ng' : 'skip';
+        } else if (mode === 'survive') {
+          mine = h?.spect ? <> · <span class="skip">구경</span></> : ok ? '' : <> · 내 답 <s class="my">{ansText(q.type, h?.value ?? null)}</s>{q.out.includes(meId ?? -1) ? ' · 탈락' : ''}</>;
+          rr = q.tie ? <><b>탈락 없음</b>모두 틀림</> : q.out.length ? <><b>{q.out.map(nickOf).join(' · ')}</b>탈락</> : <><b>탈락 없음</b>{q.aliveBefore}명 생존</>;
+          noCls = ok ? 'ok' : h?.spect ? 'skip' : 'ng';
+        } else {
+          mine = ok ? '' : <> · 내 답 <s class="my">{ansText(q.type, h?.value ?? null)}</s></>;
+          rr = <><b>{ok ? '+' + h!.points : '0'}</b>{q.rightN}/{end.players}명 맞힘</>;
+          noCls = ok ? 'ok' : 'ng';
+        }
+        return <div key={q.qi} class="res-q"><span class={'no ' + noCls}>{q.qi + 1}</span><div><div class="qt">{q.question}</div>
+          <div class="qa">{TYPE_LABEL[q.type]} · 정답 <b>{ansT}</b>{mine}</div></div>
+          <div class="rr">{rr}</div></div>;
       })}</div>
     </div><aside>
       {wrong.length > 0 ? (
-        <div class={'panel side-card wrong-box' + (sent ? ' sent' : '')}><div class="side-head">틀린 문제 {wrong.length}개<span class="m m2">다시 풀 목록으로</span></div>
-          {wrong.map((q) => <label key={q.qi} class="wq"><input type="checkbox" disabled={sent} checked={picked.has(q.itemId)} onChange={() => { const s = new Set(picked); if (s.has(q.itemId)) s.delete(q.itemId); else s.add(q.itemId); setPicked(s); }} /><span><b class="m">{q.qi + 1}</b> {q.question}</span></label>)}
+        <div class={'panel side-card wrong-box' + (sent ? ' sent' : '')}><div class="side-head">{mode === 'score' ? '틀린 문제' : '틀리거나 못 낸 문제'} {wrong.length}개<span class="m m2">다시 풀 목록으로</span></div>
+          {wrong.map((q) => { const h = mineBy.get(q.qi); return <label key={q.qi} class="wq"><input type="checkbox" disabled={sent} checked={picked.has(q.itemId)} onChange={() => { const s = new Set(picked); if (s.has(q.itemId)) s.delete(q.itemId); else s.add(q.itemId); setPicked(s); }} /><span><b class="m">{q.qi + 1}</b> {q.question}{!preChecked(q.qi) && <span class="muted"> ({h?.spect ? '구경' : '안 냄'})</span>}</span></label>; })}
           <button class="primary-btn split" disabled={sent || busy || !picked.size} onClick={() => void send()}>{sent ? '넣었어요' : '다시 풀 목록에 넣기'}<span class="m m2">{picked.size}개 {sent ? '✓' : '→'}</span></button>
           <div class="banner ok done-line" style={{ margin: '10px 0 0', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><span>넣었어요. 오답 분석 화면의 다시 풀 목록에 있어요.</span><a href={'/analysis' + qs({ subject: c.subject, exam: c.exam })}>바로 보기</a></div>
         </div>
       ) : <div class="panel side-card"><div class="side-head">틀린 문제 없음</div><p class="note">모두 맞혔어요!</p></div>}
       <div class="panel side-card res-acts"><button class="primary-btn sage" onClick={bSend.dismissEnd}>같은 방에서 한 판 더</button><a class="primary-btn ghost" href="/battle">로비로</a>
-        <p class="note">한 판 더를 누르면 대기실로 돌아가요. 방장이 범위를 바꿀 수 있어요. 대결 기록은 열공 점수 · 리더보드에 들어가지 않아요.</p></div>
+        <p class="note">한 판 더를 누르면 대기실로 돌아가요. 방장이 범위 · 방식을 바꿀 수 있어요. 대결 기록은 열공 점수 · 리더보드에 들어가지 않아요.</p></div>
       <ChatPanel room={room} cls="result-chat" />
     </aside></div></div>
   </>;

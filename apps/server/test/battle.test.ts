@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { serve } from '@hono/node-server';
 import { WebSocket } from 'ws';
-import { battleRanks, battlePoints, gradeAnswer, type BattleServerMsg, type Item } from '@quiz/core';
+import { battleRanks, battleRanksFor, battlePoints, gradeAnswer, type BattleServerMsg, type Item } from '@quiz/core';
 import { makeTestApp, ORIGIN, login } from './helpers.ts';
 import { createUser } from '../src/auth.ts';
 import { createReport } from '../src/social.ts';
@@ -18,7 +18,7 @@ let hub: BattleHub;
 let setPath = '', subject = '', exam: '중간고사' | '기말고사' = '기말고사';
 let u2 = 0, u3 = 0;
 
-const OPTS = { secMs: 40, countdownMs: 20, revealMs: 40, dropMs: 120, waitDropMs: 120, chatGapMs: 0, sweepMs: 1e9 };
+const OPTS = { secMs: 40, countdownMs: 20, revealMs: 40, dropMs: 120, waitDropMs: 120, chatGapMs: 0, sweepMs: 1e9, firstLockMs: 60 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, ms = 3000) => { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) throw new Error('시간 초과'); await sleep(5); } };
 
@@ -84,7 +84,7 @@ describe('문항 고르기', () => {
     const [hid, rep] = [pool[0].item.itemId, pool[1].item.itemId];
     run(t.ctx.db, `INSERT INTO hidden_items (user_id, item_id, subject, exam, set_path, question, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?, '그냥 싫음', '', 0)`, u2, hid, subject, exam, setPath, 'q');
     const repId = createReport(t.ctx, t.admin.id, rep, '오타', '시험');
-    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 20, sec: 10, max: 4, mode: 'score', visible: true });
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 20, sec: 15, max: 4, mode: 'score', visible: true });
     const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지');
     hub.open(a); hub.open(b);
     hub.message(a, { t: 'join', no }); hub.message(b, { t: 'join', no });
@@ -103,7 +103,7 @@ describe('문항 고르기', () => {
 describe('방 엔진', () => {
   it('한 판: 공개 전 정답 비노출 · 모두 내면 바로 공개 · 경기 중 채팅 거부 · 끊김/복귀 · 결과 저장', async () => {
     const before = get<{ n: number }>(t.ctx.db, 'SELECT COUNT(*) AS n FROM session_answers')!.n;
-    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 10, max: 4, mode: 'score', visible: true });
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 15, max: 4, mode: 'score', visible: true });
     const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지');
     hub.open(a); hub.open(b);
     hub.message(a, { t: 'join', no }); hub.message(b, { t: 'join', no });
@@ -182,7 +182,7 @@ describe('방 엔진', () => {
     expect(a.last('chat')!.msg.text).toBe('gg');
     // DB: 끝난 판만, 대결 답은 session_answers 에 안 들어간다
     const bt = get<any>(t.ctx.db, 'SELECT * FROM battles WHERE id = ?', end.battleId)!;
-    expect(bt).toMatchObject({ room_no: no, subject, n: 10, sec: 10, mode: 'score' });
+    expect(bt).toMatchObject({ room_no: no, subject, n: 10, sec: 15, mode: 'score' });
     const bp = all<any>(t.ctx.db, 'SELECT * FROM battle_players WHERE battle_id = ? ORDER BY rank', end.battleId);
     expect(bp.map((x) => [x.user_id, x.rank, x.correct])).toEqual([[t.admin.id, 1, 9], [u2, 2, 8]]);
     expect(get<{ n: number }>(t.ctx.db, 'SELECT COUNT(*) AS n FROM battle_answers WHERE battle_id = ?', end.battleId)!.n).toBe(20);
@@ -192,7 +192,7 @@ describe('방 엔진', () => {
   }, 20000);
 
   it('시간이 끝나면 못 낸 사람 0점으로 공개, 나가기는 기권(다시 못 들어옴), 지금 공부 중에 대결 표시', async () => {
-    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'all' }, n: 10, sec: 10, max: 2, mode: 'score', visible: true });
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'all' }, n: 10, sec: 15, max: 2, mode: 'score', visible: true });
     const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지'), c = fake(u3, '준호');
     hub.open(a); hub.open(b); hub.open(c);
     hub.message(a, { t: 'join', no }); hub.message(b, { t: 'join', no });
@@ -232,8 +232,8 @@ describe('방 엔진', () => {
     for (const x of [a, b, c]) { hub.open(x); hub.message(x, { t: 'join', no }); }
     hub.message(b, { t: 'config', config: { n: 20 } }); expect(b.last('error')!.code).toBe('not-host');
     hub.message(a, { t: 'config', config: { n: 20, max: 2 } }); expect(a.last('error')!.code).toBe('bad-config');
-    hub.message(a, { t: 'config', config: { n: 20, sec: 20 } });
-    expect(c.last('room')!.room.config).toMatchObject({ n: 20, sec: 20 });
+    hub.message(a, { t: 'config', config: { n: 20, sec: 30 } });
+    expect(c.last('room')!.room.config).toMatchObject({ n: 20, sec: 30 });
     hub.message(a, { t: 'kick', userId: u3 });
     expect(c.last('left')).toEqual({ t: 'left', reason: 'kick' });
     hub.message(c, { t: 'join', no }); expect(c.last('error')!.code).toBe('kicked');
@@ -242,6 +242,170 @@ describe('방 엔진', () => {
     hub.message(b, { t: 'leave' });
     expect(hub.rooms.has(no)).toBe(false);
   });
+});
+
+describe('2차 설정 검증', () => {
+  it('문제 수 · 최대 인원은 최댓값으로 맞추고, 제한 시간 · 방식은 정해진 값만', () => {
+    const users = get<{ n: number }>(t.ctx.db, "SELECT COUNT(*) AS n FROM users WHERE status = 'active'")!.n;
+    const avail = battleItems(t.ctx, subject, exam, { kind: 'set', paths: [setPath] }, new Set()).length;
+    const base = { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 99999, sec: 45, max: 999, mode: 'first', visible: true };
+    const no = hub.create(t.admin.id, '운영자', base);
+    const room = hub.rooms.get(no)!;
+    expect(room.config).toMatchObject({ n: avail, max: users, sec: 45, mode: 'first' });
+    expect(room.chat.map((m) => m.text)).toEqual(expect.arrayContaining([`범위에 ${avail}문항뿐이라 ${avail}문제로 맞췄어요.`, `최대 ${users}명이라 ${users}명으로 맞췄어요.`]));
+    // 틀린 값은 거절
+    for (const bad of [{ sec: 10 }, { sec: 20 }, { sec: 105 }, { sec: 50 }, { n: 0 }, { n: 1.5 }, { max: 1 }, { mode: 'x' }]) {
+      expect(() => hub.create(t.admin.id, '운영자', { ...base, ...bad })).toThrow();
+    }
+    for (const sec of [15, 30, 45, 60, 75, 90]) expect(hub.rooms.get(hub.create(t.admin.id, '운영자', { ...base, sec }))!.config.sec).toBe(sec);
+    // 대기실 설정 바꾸기도 같은 검사
+    const a = fake(t.admin.id, '운영자'); hub.open(a); hub.message(a, { t: 'join', no });
+    hub.message(a, { t: 'config', config: { sec: 20 } }); expect(a.last('error')!.code).toBe('bad-config');
+    hub.message(a, { t: 'config', config: { n: 3, mode: 'survive', max: 2 } });
+    expect(a.last('room')!.room.config).toMatchObject({ n: 3, mode: 'survive', max: 2 });
+    hub.message(a, { t: 'config', config: { n: 100000 } });
+    expect(a.last('room')!.room.config.n).toBe(avail);
+    hub.message(a, { t: 'leave' });
+    for (const [k] of [...hub.rooms]) if (!hub.rooms.get(k)!.players.size) hub.rooms.delete(k);
+  });
+  it('순위: B 는 먼저 맞힌 수 → 답 시간 합, C 는 생존 → 늦게 탈락 → 맞힌 수 → 답 시간 합', () => {
+    const ps = [
+      { id: 'a', score: 0, okMs: 9000, correct: 3, out: 2 }, { id: 'b', score: 0, okMs: 5000, correct: 3, out: null },
+      { id: 'c', score: 0, okMs: 3000, correct: 5, out: 0 }, { id: 'd', score: 0, okMs: 1000, correct: 2, out: null },
+      { id: 'e', score: 0, okMs: 8000, correct: 3, out: 2 },
+    ];
+    expect(battleRanksFor('survive', ps).map((x) => [x.id, x.rank])).toEqual([['b', 1], ['d', 2], ['e', 3], ['a', 4], ['c', 5]]);
+    expect(battleRanksFor('first', ps).map((x) => [x.id, x.rank])).toEqual([['c', 1], ['b', 2], ['e', 3], ['a', 4], ['d', 5]]);
+    const tie = battleRanksFor('survive', [{ id: 'x', score: 0, okMs: 100, correct: 1, out: null }, { id: 'y', score: 0, okMs: 100, correct: 1, out: null }]);
+    expect(tie.map((x) => x.rank)).toEqual([1, 1]);
+  });
+});
+
+/** 세 명이 들어와 준비하고 시작 */
+function startRoom(cfg: Record<string, unknown>) {
+  const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 15, max: 3, visible: true, ...cfg });
+  const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지'), c = fake(u3, '준호');
+  for (const x of [a, b, c]) { hub.open(x); hub.message(x, { t: 'join', no }); }
+  hub.message(b, { t: 'ready', on: true }); hub.message(c, { t: 'ready', on: true });
+  hub.message(a, { t: 'start' });
+  return { no, a, b, c };
+}
+
+describe('B 먼저 맞히기', () => {
+  it('2초 잠금 · 틀리면 잠김 · 첫 정답 즉시 공개 · 늦은 답 거절 · 모두 틀림 즉시 공개 · 시간 끝 공개', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'first' });
+    await until(() => a.last('question')?.q.qi === 0);
+    expect(a.last('question')!.q.lockMs).toBeGreaterThan(0);
+    const it0 = itemAt(no, 0);
+    // 처음 2초(여기선 60ms)는 서버가 거부
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    expect(a.last('error')!.code).toBe('early');
+    expect(a.last('reveal')).toBeUndefined();
+    await sleep(OPTS.firstLockMs + 10);
+    // 민지 틀림 → 잠김, 공개 안 됨, 다른 사람에게 '냈음(=틀림)'만 보임
+    hub.message(b, { t: 'answer', qi: 0, value: wrong(it0) });
+    expect(c.last('progress')).toEqual({ t: 'progress', qi: 0, submitted: [u2] });
+    expect(JSON.stringify(c.msgs)).not.toContain('"value"');
+    expect(a.last('reveal')).toBeUndefined();
+    hub.message(b, { t: 'answer', qi: 0, value: right(it0) });
+    expect(b.last('error')!.code).toBe('twice');
+    // 운영자 맞힘 → 그 자리에서 공개, 100점, 보너스 없음
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    const rv = c.last('reveal')!.r;
+    expect(rv).toMatchObject({ qi: 0, winner: t.admin.id, why: 'first' });
+    expect(rv.picks.find((p) => p.userId === t.admin.id)).toMatchObject({ correct: true, points: 100 });
+    expect(rv.picks.find((p) => p.userId === u2)).toMatchObject({ correct: false, points: 0 });
+    expect(rv.picks.find((p) => p.userId === u3)).toMatchObject({ value: null, points: 0 });
+    expect(rv.scores[0]).toMatchObject({ userId: t.admin.id, correct: 1, rank: 1 });
+    // 거의 동시에 맞힌 두 번째 사람은 late
+    hub.message(c, { t: 'answer', qi: 0, value: right(it0) });
+    expect(c.last('error')!.code).toBe('late');
+    // 2번: 셋 다 틀림 → 시간 전에 바로 공개(allwrong)
+    await until(() => a.last('question')?.q.qi === 1);
+    await sleep(OPTS.firstLockMs + 10);
+    const it1 = itemAt(no, 1);
+    const t1 = Date.now();
+    for (const x of [a, b, c]) hub.message(x, { t: 'answer', qi: 1, value: wrong(it1) });
+    expect(a.last('reveal')!.r).toMatchObject({ qi: 1, winner: null, why: 'allwrong' });
+    expect(Date.now() - t1).toBeLessThan(200);
+    // 3번: 아무도 안 냄 → 시간 끝(time)
+    await until(() => a.last('reveal')?.r.qi === 2, 3000);
+    expect(a.last('reveal')!.r).toMatchObject({ winner: null, why: 'time' });
+    for (const x of [a, b, c]) hub.message(x, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+    const bt = get<any>(t.ctx.db, 'SELECT * FROM battles WHERE room_no = ? ORDER BY id DESC LIMIT 1', no);
+    expect(bt.mode).toBe('first');
+    const top = get<any>(t.ctx.db, 'SELECT * FROM battle_players WHERE battle_id = ? AND user_id = ?', bt.id, t.admin.id);
+    expect(top).toMatchObject({ rank: 1, score: 100, correct: 1, out_qi: null });
+  }, 20000);
+});
+
+describe('C 생존전', () => {
+  it('틀리면 탈락 · 구경자 답 거부 · 모두 틀리면 무탈락 · 끊긴 생존자 탈락 · 한 명 남으면 끝 · 순위 · DB out_qi', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'survive' });
+    await until(() => a.last('question')?.q.qi === 0);
+    const it0 = itemAt(no, 0);
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    hub.message(b, { t: 'answer', qi: 0, value: wrong(it0) });
+    hub.message(c, { t: 'answer', qi: 0, value: right(it0) });
+    const r0 = a.last('reveal')!.r;
+    expect(r0).toMatchObject({ out: [u2], tie: false, aliveBefore: 3, alive: 2, last: false });
+    expect(a.last('room')!.room.players.find((p) => p.id === u2)!.out).toBe(0);
+    // 2번: 민지는 구경 → 답 거부, 남은 둘이 모두 틀림 → 바로 공개, 아무도 탈락 안 함
+    await until(() => b.last('question')?.q.qi === 1);
+    const it1 = itemAt(no, 1);
+    hub.message(b, { t: 'answer', qi: 1, value: right(it1) });
+    expect(b.last('error')!.code).toBe('spectator');
+    hub.message(a, { t: 'answer', qi: 1, value: wrong(it1) });
+    expect(a.last('reveal')?.r.qi).toBe(0);
+    hub.message(c, { t: 'answer', qi: 1, value: wrong(it1) });
+    const r1 = a.last('reveal')!.r;
+    expect(r1).toMatchObject({ qi: 1, out: [], tie: true, aliveBefore: 2, alive: 2 });
+    expect(r1.picks.find((p) => p.userId === u2)).toMatchObject({ spect: true, value: null });
+    // 3번: 준호 연결 끊김 → 운영자만 내면 공개, 준호는 못 내서 탈락 → 한 명 남아 끝
+    await until(() => a.last('question')?.q.qi === 2);
+    hub.closed(c);
+    hub.message(a, { t: 'answer', qi: 2, value: right(itemAt(no, 2)) });
+    const r2 = a.last('reveal')!.r;
+    expect(r2).toMatchObject({ qi: 2, out: [u3], tie: false, alive: 1, last: true });
+    await until(() => !!a.last('end'));
+    const end = a.last('end')!.end;
+    expect(end.mode).toBe('survive');
+    expect(end.total).toBe(3); expect(end.want).toBe(10);
+    expect(end.ranking.map((r) => [r.userId, r.rank, r.out])).toEqual([[t.admin.id, 1, null], [u3, 2, 2], [u2, 3, 0]]);
+    expect(end.questions[1]).toMatchObject({ tie: true, out: [] });
+    expect(end.questions[2]).toMatchObject({ out: [u3], aliveBefore: 2 });
+    const bm = b.last('end')!.end.mine;
+    expect(bm.find((m) => m.qi === 1)).toMatchObject({ spect: true });
+    const rows = all<any>(t.ctx.db, 'SELECT user_id, rank, out_qi FROM battle_players WHERE battle_id = ? ORDER BY rank', end.battleId);
+    expect(rows.map((x) => [x.user_id, x.rank, x.out_qi])).toEqual([[t.admin.id, 1, null], [u3, 2, 2], [u2, 3, 0]]);
+    expect(get<any>(t.ctx.db, 'SELECT n, mode FROM battles WHERE id = ?', end.battleId)).toMatchObject({ n: 3, mode: 'survive' });
+    // 끝나면 대기실, 탈락 표시는 풀린다
+    expect(a.last('room')!.room.state).toBe('waiting');
+    expect(a.last('room')!.room.players.every((p) => p.out == null)).toBe(true);
+    for (const x of [a, b]) hub.message(x, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+  }, 20000);
+
+  it('문제가 다 떨어지면 남은 사람 공동 생존, 순위는 맞힌 수 → 답 시간 합', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'survive', n: 2 });
+    for (let qi = 0; qi < 2; qi++) {
+      await until(() => a.last('question')?.q.qi === qi);
+      const it = itemAt(no, qi);
+      hub.message(c, { t: 'answer', qi, value: qi === 0 ? wrong(it) : right(it) });   // 준호: 1번에서 탈락 → 2번은 거부
+      if (qi === 0) await sleep(5);
+      hub.message(b, { t: 'answer', qi, value: right(it) });
+      await sleep(5);
+      hub.message(a, { t: 'answer', qi, value: right(it) });
+    }
+    await until(() => !!a.last('end'));
+    const end = a.last('end')!.end;
+    expect(end.total).toBe(2);
+    expect(end.ranking.map((r) => [r.userId, r.out])).toEqual([[u2, null], [t.admin.id, null], [u3, 0]]);
+    expect(end.ranking[0].okMs).toBeLessThan(end.ranking[1].okMs);
+    for (const x of [a, b, c]) hub.message(x, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+  }, 20000);
 });
 
 describe('웹소켓', () => {
@@ -276,12 +440,13 @@ describe('웹소켓', () => {
     expect((await connect({ origin: ORIGIN })).status).toBe(401);
     expect((await connect({ origin: 'https://evil.example', cookie: ca })).status).toBe(403);
     const admin = await login(t.app);
-    const made = await admin.post('/battle/rooms', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 10, max: 4, mode: 'score', visible: true });
+    const made = await admin.post('/battle/rooms', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 15, max: 4, mode: 'score', visible: true });
     expect(made.status).toBe(200);
     const no = made.json.no as string;
     expect((await admin.get('/battle/rooms')).json.length).toBe(0);   // 아무도 안 들어간 방은 목록에 없음
     const pool = await admin.get('/battle/pool?' + new URLSearchParams({ subject, exam }));
     expect(pool.json.total).toBeGreaterThan(0);
+    expect(pool.json.users).toBe(get<{ n: number }>(t.ctx.db, "SELECT COUNT(*) AS n FROM users WHERE status = 'active'")!.n);
     const A = await connect({ origin: ORIGIN, cookie: ca }), B = await connect({ origin: ORIGIN, cookie: cb });
     const send = (x: typeof A, m: unknown) => x.ws!.send(JSON.stringify(m));
     const lastOf = (x: typeof A, tt: string) => [...x.msgs].reverse().find((m) => m.t === tt);

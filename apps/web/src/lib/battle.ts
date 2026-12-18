@@ -11,7 +11,10 @@ export interface BattleUi {
   no: string | null;
   room: BattleRoomView | null;
   countdownUntil: number | null;
-  q: (BattleQuestion & { until: number }) | null;
+  /** until = 시간 끝, open = 답을 낼 수 있는 시각(B 는 처음 2초 잠금) */
+  q: (BattleQuestion & { until: number; open: number }) | null;
+  /** 서버가 받아 준 문항 (B 에서 ack 만 오고 공개가 안 되면 = 틀려서 잠김) */
+  acked: number | null;
   /** 이번 문항에 내가 낸 답 (보냈음 · 서버 확인 전 포함) */
   myPick: { qi: number; value: boolean | number | string } | null;
   submitted: number[];
@@ -26,7 +29,7 @@ export interface BattleUi {
   downSince: number | null;
 }
 const EMPTY: BattleUi = {
-  status: 'idle', no: null, room: null, countdownUntil: null, q: null, myPick: null, submitted: [], reveal: null,
+  status: 'idle', no: null, room: null, countdownUntil: null, q: null, acked: null, myPick: null, submitted: [], reveal: null,
   prevScores: [], scores: [], hist: {}, end: null, out: null, downSince: null,
 };
 export const battle = signal<BattleUi>(EMPTY);
@@ -101,9 +104,10 @@ function onMsg(m: BattleServerMsg): void {
       set({ countdownUntil: Date.now() + m.ms, end: null, hist: {}, q: null, reveal: null, myPick: null, prevScores: [], scores: [] });
       return;
     case 'question': {
-      const q = { ...m.q, until: Date.now() + m.q.leftMs };
+      const t0 = Date.now();
+      const q = { ...m.q, until: t0 + m.q.leftMs, open: t0 + (m.q.lockMs ?? 0) };
       set({
-        q, reveal: null, countdownUntil: null,
+        q, reveal: null, countdownUntil: null, acked: m.mine && m.mine.value !== null ? m.q.qi : null,
         myPick: m.mine && m.mine.value !== null ? { qi: m.q.qi, value: m.mine.value } : null,
         submitted: cur.room?.game && cur.room.game.qi === m.q.qi ? cur.room.game.submitted : [],
       });
@@ -112,14 +116,14 @@ function onMsg(m: BattleServerMsg): void {
     case 'progress':
       if (cur.q && cur.q.qi === m.qi) set({ submitted: m.submitted });
       return;
-    case 'ack': return;
+    case 'ack': set({ acked: m.qi }); return;
     case 'reveal': {
       const meId = cur.room?.players.find((x) => x.me)?.id;
       const mine = m.r.picks.find((x) => x.userId === meId);
       const hist = { ...cur.hist };
-      if (mine) hist[m.r.qi] = { qi: m.r.qi, value: cur.myPick?.qi === m.r.qi ? cur.myPick.value : mine.value, correct: mine.correct, points: mine.points, ms: mine.ms };
+      if (mine) hist[m.r.qi] = { qi: m.r.qi, value: cur.myPick?.qi === m.r.qi ? cur.myPick.value : mine.value, correct: mine.correct, points: mine.points, ms: mine.ms, ...(mine.spect ? { spect: true } : {}) };
       // 첫 공개 전엔 점수가 없으니 들어온 순서(모두 0점)를 이전 순위로
-      const before = cur.scores.length ? cur.scores : (cur.room?.players ?? []).map((x) => ({ userId: x.id, score: 0, rank: 1, delta: 0, okMs: 0 }));
+      const before = cur.scores.length ? cur.scores : (cur.room?.players ?? []).map((x) => ({ userId: x.id, score: 0, rank: 1, delta: 0, okMs: 0, correct: 0, out: null }));
       set({ reveal: { ...m.r, until: Date.now() + m.r.nextMs }, prevScores: before, scores: m.r.scores, hist, countdownUntil: null });
       return;
     }
@@ -140,7 +144,8 @@ function onMsg(m: BattleServerMsg): void {
         set({ ...EMPTY, out: { code: m.code, text: lost ? '방이 사라졌어요. 서버가 다시 시작됐거나 방이 닫혔어요.' : m.text } });
         return;
       }
-      if (m.code === 'late' || m.code === 'twice' || m.code === 'bad') set({ myPick: cur.myPick && m.code === 'twice' ? cur.myPick : null });
+      if (m.code === 'late' || m.code === 'twice' || m.code === 'bad' || m.code === 'early' || m.code === 'spectator') set({ myPick: cur.myPick && m.code === 'twice' ? cur.myPick : null });
+      if (m.code === 'late') return;   // B: 거의 동시에 맞힌 두 번째 사람 — 공개 화면만 보이면 된다
       toast(m.text, 'err');
       return;
   }
@@ -184,7 +189,7 @@ export const bSend = {
   start: () => send({ t: 'start' }),
   answer: (qi: number, value: boolean | number | string) => {
     const cur = battle.value;
-    if (!cur.q || cur.q.qi !== qi || cur.myPick?.qi === qi || cur.reveal) return;
+    if (!cur.q || cur.q.qi !== qi || cur.myPick?.qi === qi || cur.reveal || Date.now() < cur.q.open) return;
     if (send({ t: 'answer', qi, value })) set({ myPick: { qi, value }, submitted: [...new Set([...cur.submitted, cur.room?.players.find((p) => p.me)?.id ?? -1])] });
   },
   dismissEnd: () => set({ end: null, hist: {} }),

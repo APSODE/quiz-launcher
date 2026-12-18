@@ -171,6 +171,12 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     value TEXT, correct INTEGER NOT NULL, ms INTEGER, points INTEGER NOT NULL, PRIMARY KEY (battle_id, qi, user_id));
   CREATE INDEX IF NOT EXISTS battle_players_user ON battle_players (user_id);
   `,
+  // 14: 대결 2차 — 방식 B 먼저 맞히기('first') · C 생존전('survive'). battles.mode 는 TEXT 라 값만 늘어남.
+  //     C 에서 몇 번째 문항에서 탈락했는지(0부터, 생존이면 NULL)
+  (db: DB) => {
+    const cols = new Set((db.prepare('PRAGMA table_info(battle_players)').all() as { name: string }[]).map((c) => c.name));
+    if (!cols.has('out_qi')) db.exec('ALTER TABLE battle_players ADD COLUMN out_qi INTEGER');
+  },
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

@@ -132,7 +132,7 @@ export function BattleRoomsCard({ live, subject, exam }: { live: LiveSummary | n
   return (
     <a class="panel side-card battle-card" href="/battle" style={{ textDecoration: 'none', color: 'inherit' }}>
       <span><span class="t">{rooms.length ? <>대결 방 <span class="m">{rooms.length}</span>개 열림</> : '실시간 대결'}</span>
-        <span class="d">{rooms.length ? (open ? `${open}개는 지금 들어갈 수 있어요` : '모두 경기 중이거나 꽉 찼어요') : '친구와 같은 문제를 동시에 풀고 점수로 겨뤄요'}</span></span>
+        <span class="d">{rooms.length ? (open ? `${open}개는 지금 들어갈 수 있어요` : '모두 경기 중이거나 꽉 찼어요') : '친구와 같은 문제를 동시에 풀고 겨뤄요 · 점수전 · 먼저 맞히기 · 생존전'}</span></span>
       <span class="m">→</span>
     </a>
   );

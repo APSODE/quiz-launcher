@@ -1,4 +1,8 @@
-// 실시간 대결 (2026-12-18, 시안 battle-2026-12-18 · 방식 A 동시 답 점수전)
+// 실시간 대결 (2026-12-18, 시안 battle-2026-12-18 · 방식 A 동시 답 점수전 · 2차: B 먼저 맞히기 · C 생존전)
+//   - B(first): 문항당 기회 한 번, 틀리면 잠김(감점 없음). 서버가 받은 순서로 처음 맞힌 한 사람만 100점 → 바로 공개.
+//     처음 2초는 답을 받지 않는다. 연결된 사람이 모두 틀리거나 시간이 끝나면 공개.
+//   - C(survive): 공개 때 남은 사람 중 틀림 · 못 냄(끊긴 사람 포함) → 탈락. 남은 사람이 모두 틀리면 아무도 탈락 안 함.
+//     한 명 남으면 끝, 문제가 다 떨어지면 공동 생존. 탈락자는 구경(답은 서버가 거부).
 //
 // 브라우저 ⇄ 웹소켓 /api/battle/ws ⇄ 이 서버. 방 목록 · 만들기는 HTTP(/api/battle/rooms).
 //   - 방 상태는 서버 메모리(BattleHub)에만 둔다. 재배포하면 열린 방은 사라지고, 끝난 판만 DB(battles · battle_players · battle_answers)에 남는다.
@@ -14,14 +18,14 @@ import { randomInt } from 'node:crypto';
 import { Hono } from 'hono';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
-  BATTLE_CHAT_MAX, BATTLE_COUNTDOWN_MS, BATTLE_DROP_MS, BATTLE_MAX, BATTLE_N, BATTLE_REVEAL_MS, BATTLE_SEC, BATTLE_TYPES, EXAMS,
-  battleClip, battlePoints, battleRanks, gradeAnswer,
+  BATTLE_CHAT_MAX, BATTLE_COUNTDOWN_MS, BATTLE_DROP_MS, BATTLE_FIRST_LOCK_MS, BATTLE_FIRST_POINTS, BATTLE_MAX_MIN, BATTLE_MODES, BATTLE_REVEAL_MS, BATTLE_TYPES, EXAMS,
+  battleClip, battlePoints, battleRanksFor, battleSecOk, gradeAnswer, type BattleMode,
   type BattleChatMsg, type BattleConfig, type BattleEnd, type BattleMine, type BattlePool, type BattleQuestion, type BattleReveal,
   type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type BattleServerMsg, type BattleState, type BattleType,
   type Exam, type Item, type LiveBattleRoom,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
-import { all, run, tx } from './db.ts';
+import { all, get, run, tx } from './db.ts';
 import { hiddenIds } from './hidden.ts';
 import { requireUser, userFromCookieHeader, type Env } from './auth.ts';
 import { body, fail, now } from './util.ts';
@@ -41,27 +45,37 @@ export interface BattleOpts {
   emptyMs: number;      // 아무도 없는 방(만들고 안 들어옴)을 지우기까지
   chatGapMs: number;    // 채팅 1초 1회
   sweepMs: number;
+  firstLockMs: number;  // B: 처음 답을 막는 시간
 }
 export const DEFAULT_BATTLE_OPTS: BattleOpts = {
   secMs: 1000, countdownMs: BATTLE_COUNTDOWN_MS, revealMs: BATTLE_REVEAL_MS, dropMs: BATTLE_DROP_MS,
-  waitDropMs: 30_000, idleMs: 10 * 60_000, emptyMs: 60_000, chatGapMs: 1000, sweepMs: 15_000,
+  waitDropMs: 30_000, idleMs: 10 * 60_000, emptyMs: 60_000, chatGapMs: 1000, sweepMs: 15_000, firstLockMs: BATTLE_FIRST_LOCK_MS,
 };
 
 type Send = (m: BattleServerMsg) => void;
 type Value = boolean | number | string;
-interface Ans { value: Value | null; ms: number | null; correct: boolean; points: number }
+interface Ans { value: Value | null; ms: number | null; correct: boolean; points: number; spect?: boolean }
 interface Player {
   id: number; nick: string; joinedAt: number; ready: boolean;
   conn: 'on' | 'drop' | 'gone'; dropAt: number | null; leftEarly: boolean;
   client: Client | null; score: number; okMs: number; correct: number; answers: Map<number, Ans>;
   lastChat: number; timer: ReturnType<typeof setTimeout> | null;
+  /** C: 탈락한 문항(0부터), 생존이면 null */
+  out: number | null;
 }
+/** 문항마다 공개 때 정해진 것 (결과 화면용) */
+interface QLog { winner: number | null; winnerMs: number | null; why: 'first' | 'allwrong' | 'time'; out: number[]; tie: boolean; aliveBefore: number }
 interface QItem { item: Item; setTitle: string; subject: string }
 interface Room {
   no: string; name: string; hostId: number; config: BattleConfig; state: BattleState;
   players: Map<number, Player>; chat: BattleChatMsg[]; kicked: Set<number>;
   items: QItem[]; qi: number; qStart: number; deadline: number; limitMs: number; phaseEnd: number;
   timer: ReturnType<typeof setTimeout> | null; lastActive: number; startedAt: number; lastReveal: BattleReveal | null;
+  /** B: 이번 문항 먼저 맞힌 사람, 답을 받기 시작하는 시각 */
+  winner: number | null; openAt: number;
+  qlog: QLog[];
+  /** 대기실: 참가자 숨김까지 빼고 센 쓸 수 있는 문항 수 (have) · 숨김 빼기 전 (base) */
+  have: number; base: number;
 }
 
 /** 연결 하나 (웹소켓 또는 테스트용 가짜) */
@@ -120,11 +134,20 @@ export function battlePool(app: AppContext, userId: number, subject: string, exa
     sets.push({ path: sm.path, title: sm.title, unit: u, n });
   }
   sets.sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true }) || a.title.localeCompare(b.title, 'ko', { numeric: true }));
-  return { total, units: [...units].map(([unit, n]) => ({ unit, n })).sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true })), sets };
+  return { total, units: [...units].map(([unit, n]) => ({ unit, n })).sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true })), sets, users: battleUserCap(app) };
 }
 
-/** 설정 검사 (base 가 있으면 바꾼 것만 덮어쓴다). 틀리면 문구를 던진다 */
-export function cleanConfig(app: AppContext, b: Record<string, unknown>, base?: BattleConfig): BattleConfig {
+/** 최대 인원 상한 = 활성 가입자 수(정지 · 삭제 제외), 적어도 2 */
+export function battleUserCap(app: AppContext): number {
+  return Math.max(BATTLE_MAX_MIN, get<{ n: number }>(app.db, "SELECT COUNT(*) AS n FROM users WHERE status = 'active'")!.n);
+}
+
+/**
+ * 설정 검사 (base 가 있으면 바꾼 것만 덮어쓴다). 틀리면 문구를 던진다.
+ *  - n: 1 이상 정수(범위 문항 수로 줄이는 것은 fitN 에서), max: 2 이상 정수(가입자 수를 넘으면 가입자 수로 맞춤), sec: 15 ~ 90초 15초 간격
+ *  - notes: 맞춘 까닭(창과 같은 문구)
+ */
+export function cleanConfig(app: AppContext, b: Record<string, unknown>, base?: BattleConfig, notes: string[] = []): BattleConfig {
   const pick = <T>(k: string, ok: (v: unknown) => boolean, def: T | undefined, msg: string): T => {
     const v = k in b ? b[k] : def;
     if (v === undefined || !ok(v)) throw new Error(msg);
@@ -144,12 +167,22 @@ export function cleanConfig(app: AppContext, b: Record<string, unknown>, base?: 
     return false;
   }, base?.scope, '범위를 골라 주세요.');
   const cleanScope: BattleScope = scope.kind === 'all' ? { kind: 'all' } : scope.kind === 'unit' ? { kind: 'unit', units: [...new Set(scope.units.map((u) => u.normalize('NFC')))] } : { kind: 'set', paths: [...new Set(scope.paths.map((p) => p.normalize('NFC')))] };
-  const n = pick<number>('n', (v) => (BATTLE_N as readonly number[]).includes(v as number), base?.n ?? 10, '문제 수는 10 · 15 · 20 중 하나예요.');
-  const sec = pick<number>('sec', (v) => (BATTLE_SEC as readonly number[]).includes(v as number), base?.sec ?? 15, '제한 시간은 10 · 15 · 20초 중 하나예요.');
-  const max = pick<number>('max', (v) => (BATTLE_MAX as readonly number[]).includes(v as number), base?.max ?? 8, '최대 인원은 2 · 4 · 6 · 8명 중 하나예요.');
-  const mode = pick<'score'>('mode', (v) => v === 'score', base?.mode ?? 'score', '지금은 동시 답 점수전만 열 수 있어요.');
+  const n = pick<number>('n', (v) => Number.isInteger(v) && (v as number) >= 1, base?.n ?? 10, '문제 수는 1 이상 숫자로 넣어 주세요.');
+  const sec = pick<number>('sec', battleSecOk, base?.sec ?? 15, '제한 시간은 15 · 30 · 45 · 60 · 75 · 90초 중 하나예요.');
+  const cap = battleUserCap(app);
+  let max = pick<number>('max', (v) => Number.isInteger(v) && (v as number) >= BATTLE_MAX_MIN, base?.max ?? Math.min(8, cap), `최대 인원은 ${BATTLE_MAX_MIN} ~ ${cap} 사이 숫자로 넣어 주세요.`);
+  if (max > cap) { notes.push(`최대 ${cap}명이라 ${cap}명으로 맞췄어요.`); max = cap; }
+  const mode = pick<BattleMode>('mode', (v) => (BATTLE_MODES as readonly string[]).includes(v as string), base?.mode ?? 'score', '방식은 점수전 · 먼저 맞히기 · 생존전 중 하나예요.');
   const visible = pick<boolean>('visible', (v) => typeof v === 'boolean', base?.visible ?? true, 'visible 은 참 · 거짓이에요.');
   return { subject, exam, scope: cleanScope, n, sec, max, mode, visible };
+}
+
+/** 문제 수를 범위의 쓸 수 있는 문항 수(avail)로 줄인다. 0 이면 문구를 던진다 */
+export function fitN(cfg: BattleConfig, avail: number, notes: string[] = []): BattleConfig {
+  if (!avail) throw new Error('이 범위에는 대결에 쓸 수 있는 문항(OX · 객관식 · 단답)이 없어요.');
+  if (cfg.n <= avail) return cfg;
+  notes.push(`범위에 ${avail}문항뿐이라 ${avail}문제로 맞췄어요.`);
+  return { ...cfg, n: avail };
 }
 
 export function scopeLabel(app: AppContext, s: BattleScope): string {
@@ -196,17 +229,22 @@ export class BattleHub {
   // ── 방 만들기 · 목록 ──
   create(userId: number, nick: string, b: Record<string, unknown>): string {
     let config: BattleConfig;
-    try { config = cleanConfig(this.app, b); } catch (e) { fail(400, (e as Error).message); }
+    const notes: string[] = [];
     const ex = new Set([...hiddenIds(this.app, userId), ...reportedIds(this.app)]);
-    if (!battleItems(this.app, config.subject, config.exam, config.scope, ex).length) fail(400, '이 범위에는 대결에 쓸 수 있는 문항(OX · 객관식 · 단답)이 없어요.');
+    try {
+      config = cleanConfig(this.app, b, undefined, notes);
+      config = fitN(config, battleItems(this.app, config.subject, config.exam, config.scope, ex).length, notes);
+    } catch (e) { fail(400, (e as Error).message); }
     if (this.rooms.size >= MAX_ROOMS) fail(503, '열린 방이 너무 많아요. 잠시 뒤에 다시 해 주세요.');
     let no = '';
     for (let i = 0; i < 200 && (!no || this.rooms.has(no)); i++) no = String(randomInt(1000, 10000));
     if (this.rooms.has(no)) fail(503, '방 번호를 만들지 못했어요. 다시 해 주세요.');
     const t = now();
     this.rooms.set(no, {
-      no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(), chat: [{ from: null, nick: '', text: `방을 만들었어요. 방 번호 ${no} 을 친구에게 알려 주세요.`, at: t }],
+      no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(),
+      chat: [{ from: null, nick: '', text: `방을 만들었어요. 방 번호 ${no} 을 친구에게 알려 주세요.`, at: t }, ...notes.map((text) => ({ from: null, nick: '', text, at: t }))],
       kicked: new Set(), items: [], qi: 0, qStart: 0, deadline: 0, limitMs: 0, phaseEnd: 0, timer: null, lastActive: t, startedAt: 0, lastReveal: null,
+      winner: null, openAt: 0, qlog: [], have: config.n, base: config.n,
     });
     return no;
   }
@@ -216,7 +254,8 @@ export class BattleHub {
     return {
       no: r.no, name: r.name, host: r.players.get(r.hostId)?.nick ?? '', subject: r.config.subject, exam: r.config.exam, scopeLabel: scopeLabel(this.app, r.config.scope),
       n: r.config.n, sec: r.config.sec, max: r.config.max, state: r.state, count: ps.length, faces: ps.map((p) => p.nick).slice(0, 8),
-      qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible,
+      qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible, mode: r.config.mode,
+      alive: r.config.mode === 'survive' && r.state !== 'waiting' ? this.alive(r).length : null,
     };
   }
   list(): BattleRoomSummary[] {
@@ -322,14 +361,32 @@ export class BattleHub {
     if (r.kicked.has(c.userId)) { c.send(err('kicked', '방장이 내보낸 방에는 다시 들어갈 수 없어요.')); return; }
     if (this.active(r).length >= r.config.max) { c.send(err('full', '방이 꽉 찼어요.')); return; }
     const t = now();
-    r.players.set(c.userId, { id: c.userId, nick: c.nick, joinedAt: t, ready: false, conn: 'on', dropAt: null, leftEarly: false, client: c, score: 0, okMs: 0, correct: 0, answers: new Map(), lastChat: 0, timer: null });
+    r.players.set(c.userId, { id: c.userId, nick: c.nick, joinedAt: t, ready: false, conn: 'on', dropAt: null, leftEarly: false, client: c, score: 0, okMs: 0, correct: 0, answers: new Map(), lastChat: 0, timer: null, out: null });
     c.roomNo = no; r.lastActive = t;
     if (!r.players.has(r.hostId)) r.hostId = c.userId;   // 만든 사람이 아직 안 들어왔거나 나갔으면 처음 들어온 사람이 방장
     this.sys(r, `${c.nick} 님이 들어왔어요.`, false);
+    this.recount(r);
     this.broadcastRoom(r);
   }
 
   private active(r: Room): Player[] { return [...r.players.values()].filter((p) => p.conn !== 'gone'); }
+  /** C: 아직 탈락하지 않은 사람(끊긴 사람 포함, 기권은 탈락으로 침) */
+  private alive(r: Room): Player[] { return [...r.players.values()].filter((p) => p.out == null && p.conn !== 'gone'); }
+  /** 이번 문항에 답을 낼 수 있는 사람: C 에선 생존자만 */
+  private canAnswer(r: Room, p: Player): boolean { return r.config.mode !== 'survive' || p.out == null; }
+
+  /** 대기실: 참가자 숨김 · 신고 대기를 빼고 다시 세서, 문제 수보다 모자라면 미리 알린다 */
+  private recount(r: Room): void {
+    if (r.state !== 'waiting') return;
+    const c = r.config;
+    const had = r.have;
+    r.base = battleItems(this.app, c.subject, c.exam, c.scope, reportedIds(this.app)).length;
+    r.have = battleItems(this.app, c.subject, c.exam, c.scope, this.excluded(r)).length;
+    if (r.have < c.n && r.have > 0 && (had >= c.n || had !== r.have)) {
+      const hid = Math.max(0, r.base - r.have);
+      this.sysWarn(r, hid ? `참가자가 숨긴 문항 ${hid}개를 빼면 이 범위는 ${r.have}문항이에요. 시작하면 ${r.have}문제만 나와요.` : `이 범위는 ${r.have}문항이라 시작하면 ${r.have}문제만 나와요.`);
+    }
+  }
 
   /** 나가기: 대기실이면 자리 비우기, 경기 중이면 기권 */
   private leave(r: Room, p: Player, quiet = false): void {
@@ -339,9 +396,11 @@ export class BattleHub {
     if (r.state === 'waiting') { this.removePlayer(r, p, `${p.nick} 님이 나갔어요.`); return; }
     if (p.timer) { clearTimeout(p.timer); p.timer = null; }
     p.conn = 'gone'; p.leftEarly = true;
+    if (r.config.mode === 'survive' && p.out == null) p.out = r.qi;   // 생존전 기권 = 그 문항에서 탈락
     this.sys(r, `${p.nick} 님이 기권했어요.`, false);
     if (p.id === r.hostId) this.passHost(r);
     if (!this.active(r).length) { this.finish(r); return; }
+    if (r.config.mode === 'survive' && !this.alive(r).length) { this.finish(r); return; }   // 남은 사람이 모두 기권
     this.broadcastRoom(r);
     if (r.state === 'question') this.maybeAllIn(r);
   }
@@ -353,6 +412,7 @@ export class BattleHub {
     if (!r.players.size) { this.close(r, null); return; }
     if (p.id === r.hostId) this.passHost(r);
     this.sys(r, text, false);
+    this.recount(r);
     this.broadcastRoom(r);
   }
 
@@ -372,6 +432,10 @@ export class BattleHub {
     this.rooms.delete(r.no);
   }
 
+  private sysWarn(r: Room, text: string): void {
+    const msg: BattleChatMsg = { from: null, nick: '', text, at: now(), warn: true };
+    r.chat.push(msg); if (r.chat.length > CHAT_KEEP) r.chat.splice(0, r.chat.length - CHAT_KEEP);
+  }
   private sys(r: Room, text: string, send = true): void {
     const msg: BattleChatMsg = { from: null, nick: '', text, at: now() };
     r.chat.push(msg); if (r.chat.length > CHAT_KEEP) r.chat.splice(0, r.chat.length - CHAT_KEEP);
@@ -398,12 +462,19 @@ export class BattleHub {
     if (r.state !== 'waiting') { c.send(err('playing', '경기 중에는 설정을 바꿀 수 없어요.')); return; }
     if (!cfg || typeof cfg !== 'object') return;
     let next: BattleConfig;
-    try { next = cleanConfig(this.app, cfg as Record<string, unknown>, r.config); } catch (e) { c.send(err('bad-config', (e as Error).message)); return; }
+    const notes: string[] = [];
+    try {
+      next = cleanConfig(this.app, cfg as Record<string, unknown>, r.config, notes);
+      // 문제 수 상한은 방장 기준(방장 숨김 · 신고 대기 제외) — 창과 같은 숫자. 참가자 숨김은 시작 때 빼고 대기실에 미리 알린다
+      next = fitN(next, battleItems(this.app, next.subject, next.exam, next.scope, new Set([...hiddenIds(this.app, p.id), ...reportedIds(this.app)])).length, notes);
+    } catch (e) { c.send(err('bad-config', (e as Error).message)); return; }
     if (next.max < this.active(r).length) { c.send(err('bad-config', `지금 ${this.active(r).length}명이 있어서 최대 인원을 더 줄일 수 없어요.`)); return; }
-    if (!battleItems(this.app, next.subject, next.exam, next.scope, this.excluded(r)).length) { c.send(err('bad-config', '이 범위에는 대결에 쓸 수 있는 문항이 없어요.')); return; }
     r.config = next;
     for (const x of r.players.values()) x.ready = false;
     this.sys(r, '방장이 설정을 바꿨어요. 다시 준비해 주세요.', false);
+    for (const t of notes) this.sys(r, t, false);
+    r.have = next.n;
+    this.recount(r);
     this.broadcastRoom(r);
   }
 
@@ -437,8 +508,12 @@ export class BattleHub {
     const pool = battleItems(this.app, r.config.subject, r.config.exam, r.config.scope, this.excluded(r));
     if (!pool.length) { c.send(err('no-items', '이 범위에 낼 수 있는 문항이 없어요(참가자가 숨긴 · 신고 대기 문항 제외).')); return; }
     r.items = shuffle(pool).slice(0, r.config.n);
-    for (const x of ps) { x.score = 0; x.okMs = 0; x.correct = 0; x.answers = new Map(); x.leftEarly = false; }
-    r.state = 'countdown'; r.qi = 0; r.startedAt = now(); r.lastReveal = null;
+    if (r.items.length < r.config.n) {
+      const hid = Math.max(0, battleItems(this.app, r.config.subject, r.config.exam, r.config.scope, reportedIds(this.app)).length - pool.length);
+      this.sysWarn(r, hid ? `숨긴 문항을 빼니 ${pool.length}문항뿐이라 ${pool.length}문제만 나와요.` : `이 범위는 ${pool.length}문항뿐이라 ${pool.length}문제만 나와요.`);
+    }
+    for (const x of ps) { x.score = 0; x.okMs = 0; x.correct = 0; x.answers = new Map(); x.leftEarly = false; x.out = null; }
+    r.state = 'countdown'; r.qi = 0; r.startedAt = now(); r.lastReveal = null; r.qlog = []; r.winner = null;
     r.phaseEnd = now() + this.opts.countdownMs;
     this.broadcastRoom(r);
     this.broadcast(r, { t: 'countdown', ms: this.opts.countdownMs });
@@ -452,6 +527,7 @@ export class BattleHub {
       qi: r.qi, total: r.items.length, type: it.type as BattleType, question: it.question, category: it.category,
       ...(it.type === 'choice' ? { choices: it.choices!.slice() } : {}),
       limitMs: r.limitMs, leftMs: Math.max(0, r.deadline - now()), setTitle: q.setTitle,
+      lockMs: r.config.mode === 'first' ? Math.max(0, r.openAt - now()) : 0,
     };
     const a = p.answers.get(r.qi);
     return { t: 'question', q: bq, mine: a ? { qi: r.qi, ...a } : null };
@@ -460,9 +536,10 @@ export class BattleHub {
   private ask(r: Room, i: number): void {
     if (this.rooms.get(r.no) !== r) return;
     r.timer = null;
-    r.state = 'question'; r.qi = i; r.lastReveal = null;
+    r.state = 'question'; r.qi = i; r.lastReveal = null; r.winner = null;
     r.limitMs = r.config.sec * this.opts.secMs;
     r.qStart = now(); r.deadline = r.qStart + r.limitMs; r.phaseEnd = r.deadline;
+    r.openAt = r.config.mode === 'first' ? r.qStart + this.opts.firstLockMs : r.qStart;
     for (const p of r.players.values()) if (p.client && p.conn === 'on') p.client.send(this.questionMsg(r, p));
     r.timer = setTimeout(() => this.reveal(r), r.limitMs);
   }
@@ -470,54 +547,87 @@ export class BattleHub {
   private answer(r: Room, p: Player, qi: unknown, value: unknown): void {
     const c = p.client!;
     if (r.state !== 'question' || qi !== r.qi) { c.send(err('late', '이미 마감된 문제예요.')); return; }
+    if (!this.canAnswer(r, p)) { c.send(err('spectator', '탈락해서 구경 중이에요. 답은 낼 수 없어요.')); return; }
     if (p.answers.has(r.qi)) { c.send(err('twice', '답은 한 번만 낼 수 있어요.')); return; }
     const t = now();
     if (t > r.deadline) { c.send(err('late', '시간이 끝났어요.')); return; }
+    if (t < r.openAt) { c.send(err('early', '2초 뒤에 답할 수 있어요.')); return; }
     const it = r.items[r.qi].item;
     const v = cleanValue(it, value);
     if (v === null) { c.send(err('bad', '답 형식이 맞지 않아요.')); return; }
     const correct = gradeAnswer(it, v);
     const ms = t - r.qStart;
-    p.answers.set(r.qi, { value: v, ms, correct, points: battlePoints(correct, r.deadline - t, r.limitMs) });
-    c.send({ t: 'ack', qi: r.qi });
+    if (r.config.mode === 'first') {
+      // 서버가 받은 순서: 처음 맞힌 사람만 100점, 그 자리에서 공개. 틀리면 그 문항은 잠김(감점 없음)
+      const win = correct && r.winner == null;
+      p.answers.set(r.qi, { value: v, ms, correct, points: win ? BATTLE_FIRST_POINTS : 0 });
+      if (win) { r.winner = p.id; this.reveal(r); return; }   // 맞힌 사람에겐 ack 대신 바로 공개
+      c.send({ t: 'ack', qi: r.qi });                           // B 에서 ack 만 오면 = 틀려서 잠김
+    } else {
+      p.answers.set(r.qi, { value: v, ms, correct, points: r.config.mode === 'score' ? battlePoints(correct, r.deadline - t, r.limitMs) : 0 });
+      c.send({ t: 'ack', qi: r.qi });
+    }
     this.broadcast(r, { t: 'progress', qi: r.qi, submitted: this.submitted(r) });
     this.maybeAllIn(r);
   }
 
-  private submitted(r: Room): number[] { return [...r.players.values()].filter((p) => p.answers.has(r.qi)).map((p) => p.id); }
+  private submitted(r: Room): number[] { return [...r.players.values()].filter((p) => p.answers.has(r.qi) && !p.answers.get(r.qi)!.spect).map((p) => p.id); }
 
-  /** 연결된 사람(끊김 · 기권 제외)이 모두 냈으면 바로 공개 */
+  /** 답을 내야 하는 연결된 사람(끊김 · 기권 · C 탈락자 제외)이 모두 냈으면 바로 공개 */
   private maybeAllIn(r: Room): void {
     if (r.state !== 'question') return;
-    const on = [...r.players.values()].filter((p) => p.conn === 'on');
+    const on = [...r.players.values()].filter((p) => p.conn === 'on' && this.canAnswer(r, p));
     if (on.length && on.every((p) => p.answers.has(r.qi))) this.reveal(r);
   }
 
+  private ranked<T extends { score: number; okMs: number; correct: number; out: number | null }>(r: Room, ps: T[]): (T & { rank: number })[] {
+    return battleRanksFor(r.config.mode, ps);
+  }
   private scores(r: Room, delta?: Map<number, number>): BattleScore[] {
-    return battleRanks([...r.players.values()].map((p) => ({ userId: p.id, score: p.score, okMs: p.okMs, delta: delta?.get(p.id) ?? 0 })));
+    return this.ranked(r, [...r.players.values()].map((p) => ({ userId: p.id, score: p.score, okMs: p.okMs, correct: p.correct, out: p.out, delta: delta?.get(p.id) ?? 0 })));
   }
 
   private reveal(r: Room): void {
     if (r.state !== 'question' || this.rooms.get(r.no) !== r) return;
     if (r.timer) { clearTimeout(r.timer); r.timer = null; }
     const it = r.items[r.qi].item;
+    const mode = r.config.mode;
     const delta = new Map<number, number>();
     const picks: BattleReveal['picks'] = [];
+    // B: 공개 까닭 (누가 맞힘 / 연결된 사람이 모두 냄 = 모두 틀림 / 시간 끝)
+    const why: BattleReveal['why'] = r.winner != null ? 'first'
+      : (() => { const on = [...r.players.values()].filter((p) => p.conn === 'on'); return on.length && on.every((p) => p.answers.has(r.qi)) ? 'allwrong' : 'time'; })();
+    const aliveBefore = this.alive(r);
     for (const p of r.players.values()) {
       let a = p.answers.get(r.qi);
-      if (!a) { a = { value: null, ms: null, correct: false, points: 0 }; p.answers.set(r.qi, a); }
+      if (!a) { a = { value: null, ms: null, correct: false, points: 0, ...(this.canAnswer(r, p) ? {} : { spect: true }) }; p.answers.set(r.qi, a); }
+      // B: 점수 · 맞힌 수는 먼저 맞힌 사람만 (늦은 정답은 서버가 이미 거절해서 저장 안 됨)
+      const scored = mode === 'first' ? r.winner === p.id : a.correct;
       p.score += a.points;
-      if (a.correct) { p.correct++; p.okMs += a.ms ?? 0; }
+      if (scored) { p.correct++; p.okMs += a.ms ?? 0; }
       delta.set(p.id, a.points);
-      picks.push({ userId: p.id, value: typeof a.value === 'string' ? battleClip(a.value) : a.value, ms: a.ms, correct: a.correct, points: a.points });
+      picks.push({ userId: p.id, value: typeof a.value === 'string' ? battleClip(a.value) : a.value, ms: a.ms, correct: a.correct, points: a.points, ...(a.spect ? { spect: true } : {}) });
     }
-    const last = r.qi + 1 >= r.items.length;
+    // C: 남은 사람 중 틀림 · 못 냄 → 탈락. 모두 그러면 아무도 탈락 안 함
+    let out: number[] = [], tie = false;
+    if (mode === 'survive') {
+      const bad = aliveBefore.filter((p) => !p.answers.get(r.qi)?.correct);
+      tie = bad.length > 0 && bad.length === aliveBefore.length;
+      if (!tie) for (const p of bad) { p.out = r.qi; out.push(p.id); }
+      if (out.length) this.sys(r, `${out.map((id) => r.players.get(id)!.nick).join(' · ')} 님이 ${r.qi + 1}번째 문제에서 탈락했어요.`, false);
+    }
+    const aliveN = this.alive(r).length;
+    const last = r.qi + 1 >= r.items.length || (mode === 'survive' && aliveN <= 1);
+    const wp = r.winner != null ? r.players.get(r.winner) : undefined;
+    r.qlog[r.qi] = { winner: r.winner, winnerMs: wp?.answers.get(r.qi)?.ms ?? null, why, out, tie, aliveBefore: aliveBefore.length };
     r.state = 'reveal'; r.phaseEnd = now() + this.opts.revealMs;
     r.lastReveal = {
       qi: r.qi, itemId: this.app.resolve(it.itemId), answer: answerOf(it), display: displayOf(it), explanation: it.explanation ?? '', source: it.source ?? '',
       picks, scores: this.scores(r, delta), nextMs: this.opts.revealMs, last,
+      winner: r.winner, why, out, tie, aliveBefore: aliveBefore.length, alive: aliveN,
     };
     this.broadcast(r, { t: 'reveal', r: r.lastReveal });
+    if (out.length) this.broadcastRoom(r);   // C: 탈락 표시(players[].out)를 바로 반영
     r.timer = setTimeout(() => (last ? this.finish(r) : this.ask(r, r.qi + 1)), this.opts.revealMs);
   }
 
@@ -540,7 +650,7 @@ export class BattleHub {
     const items = r.items.slice(0, Math.max(asked, 0));
     r.state = 'ended';
     const players = [...r.players.values()];
-    const ranks = battleRanks(players.map((p) => ({ p, score: p.score, okMs: p.okMs })));
+    const ranks = this.ranked(r, players.map((p) => ({ p, score: p.score, okMs: p.okMs, correct: p.correct, out: p.out })));
     const t = now();
     let battleId: number | null = null;
     if (items.length) {
@@ -548,7 +658,7 @@ export class BattleHub {
         const id = run(this.app.db, `INSERT INTO battles (room_no, host_id, subject, exam, scope, mode, n, sec, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           r.no, r.hostId, r.config.subject, r.config.exam, JSON.stringify(r.config.scope), r.config.mode, items.length, r.config.sec, r.startedAt, t).id;
         for (const x of ranks) {
-          run(this.app.db, 'INSERT INTO battle_players (battle_id, user_id, rank, score, correct, left_early) VALUES (?, ?, ?, ?, ?, ?)', id, x.p.id, x.rank, x.p.score, x.p.correct, x.p.leftEarly ? 1 : 0);
+          run(this.app.db, 'INSERT INTO battle_players (battle_id, user_id, rank, score, correct, left_early, out_qi) VALUES (?, ?, ?, ?, ?, ?, ?)', id, x.p.id, x.rank, x.p.score, x.p.correct, x.p.leftEarly ? 1 : 0, x.p.out);
           items.forEach((q, qi) => {
             const a = x.p.answers.get(qi);
             run(this.app.db, 'INSERT INTO battle_answers (battle_id, qi, item_id, user_id, value, correct, ms, points) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -559,31 +669,40 @@ export class BattleHub {
       });
     }
     const end: Omit<BattleEnd, 'mine'> = {
-      battleId,
+      battleId, mode: r.config.mode,
       ranking: ranks.map((x) => {
         const ms = [...x.p.answers.values()].filter((a) => a.ms != null).map((a) => a.ms!);
-        return { userId: x.p.id, nick: x.p.nick, rank: x.rank, score: x.p.score, correct: x.p.correct, avgMs: ms.length ? Math.round(ms.reduce((s, v) => s + v, 0) / ms.length) : null, leftEarly: x.p.leftEarly };
+        const wrong = [...x.p.answers.values()].filter((a) => a.value != null && !a.correct).length;
+        return {
+          userId: x.p.id, nick: x.p.nick, rank: x.rank, score: x.p.score, correct: x.p.correct, avgMs: ms.length ? Math.round(ms.reduce((s, v) => s + v, 0) / ms.length) : null, leftEarly: x.p.leftEarly,
+          okMs: x.p.okMs, okAvgMs: x.p.correct ? Math.round(x.p.okMs / x.p.correct) : null, wrong, out: x.p.out,
+        };
       }),
-      questions: items.map((q, qi) => ({
-        qi, itemId: this.app.resolve(q.item.itemId), subject: q.subject, type: q.item.type as BattleType, question: q.item.question,
-        ...(q.item.type === 'choice' ? { choices: q.item.choices!.slice() } : {}),
-        answer: answerOf(q.item), display: displayOf(q.item), rightN: players.filter((p) => p.answers.get(qi)?.correct).length,
-      })),
-      total: items.length, players: players.length,
+      questions: items.map((q, qi) => {
+        const lg = r.qlog[qi] ?? { winner: null, winnerMs: null, why: 'time' as const, out: [], tie: false, aliveBefore: 0 };
+        return {
+          qi, itemId: this.app.resolve(q.item.itemId), subject: q.subject, type: q.item.type as BattleType, question: q.item.question,
+          ...(q.item.type === 'choice' ? { choices: q.item.choices!.slice() } : {}),
+          answer: answerOf(q.item), display: displayOf(q.item), rightN: players.filter((p) => p.answers.get(qi)?.correct).length,
+          winner: lg.winner, winnerMs: lg.winnerMs, why: lg.why, out: lg.out, tie: lg.tie, aliveBefore: lg.aliveBefore,
+        };
+      }),
+      total: items.length, players: players.length, want: r.config.n,
     };
     for (const p of players) if (p.client && p.conn === 'on') p.client.send({ t: 'end', end: { ...end, mine: this.mine(r, p) } });
     // 결과를 보낸 뒤 바로 대기실로. 기권한 사람은 빠지고, 끊긴 사람은 대기실 규칙(30초 뒤 자리 비움)으로
     for (const p of players) {
       if (p.conn === 'gone') { r.players.delete(p.id); continue; }
-      p.ready = false; p.leftEarly = false; p.score = 0; p.okMs = 0; p.correct = 0; p.answers = new Map();
+      p.ready = false; p.leftEarly = false; p.score = 0; p.okMs = 0; p.correct = 0; p.answers = new Map(); p.out = null;
       if (p.conn === 'drop') {
         if (p.timer) clearTimeout(p.timer);
         p.timer = setTimeout(() => { p.timer = null; if (p.conn === 'drop' && r.state === 'waiting' && this.rooms.get(r.no) === r) this.removePlayer(r, p, `${p.nick} 님의 연결이 끊겨 자리를 비웠어요.`); }, this.opts.waitDropMs);
       }
     }
-    r.state = 'waiting'; r.items = []; r.qi = 0; r.lastReveal = null; r.lastActive = t;
+    r.state = 'waiting'; r.items = []; r.qi = 0; r.lastReveal = null; r.lastActive = t; r.winner = null; r.qlog = [];
     if (!this.active(r).some((p) => p.conn === 'on')) { this.close(r, null); return; }
     if (!r.players.has(r.hostId)) this.passHost(r);
+    r.have = r.config.n; this.recount(r);
     this.broadcastRoom(r);
   }
 
@@ -596,8 +715,11 @@ export class BattleHub {
       players: [...r.players.values()].map((x) => ({
         id: x.id, nick: x.nick, host: x.id === r.hostId, ready: x.ready, conn: x.conn,
         dropUntil: x.conn === 'drop' && x.dropAt != null ? x.dropAt + (inGame ? this.opts.dropMs : this.opts.waitDropMs) : null, leftEarly: x.leftEarly, me: x.id === me,
+        // 탈락은 공개 때 정해지므로, 공개 중인 문항의 탈락도 그대로 보인다
+        out: x.out,
       })),
       chat: r.chat.slice(-CHAT_KEEP),
+      short: r.state === 'waiting' && r.have < r.config.n && r.have > 0 ? { want: r.config.n, have: r.have, hidden: Math.max(0, r.base - r.have) } : null,
       game: inGame ? {
         qi: r.qi, total: r.items.length, scores: r.state === 'reveal' && r.lastReveal ? r.lastReveal.scores : this.scores(r),
         mine: p ? this.mine(r, p).filter((a) => a.qi < r.qi || r.state === 'reveal') : [], submitted: r.state === 'question' ? this.submitted(r) : [],
