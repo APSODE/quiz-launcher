@@ -2,6 +2,8 @@
 import { render } from 'preact';
 import { PracticeAsk } from '../../../apps/web/src/components/PracticeAsk.tsx';
 import { CalcFab, CalcWindow } from '../../../apps/web/src/components/PracticeCalc.tsx';
+import { CnToolbox, CnToolsFab } from '../../../apps/web/src/components/cn-tools/Toolbox.tsx';
+import { cnTopicOf } from '../../../apps/web/src/components/cn-tools/api.ts';
 import { toasts } from '../../../apps/web/src/state.ts';
 
 const q = new URLSearchParams(location.search), subject = q.get('subject') || '운영체제';
@@ -29,11 +31,12 @@ const root = { current: document.getElementById('root') };
 (window as any).currentPractice = mod;
 mod.mount(root.current);
 if (mod.onEnter || mod.onKey) document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && mod.onEnter && !['INPUT', 'TEXTAREA', 'BUTTON'].includes((e.target as HTMLElement).tagName)) mod.onEnter(e); });
-const os = subject === '운영체제';
+const os = subject === '운영체제', cn = subject === '컴퓨터네트워크';
 function App() {
   return <>
     {os && <CalcWindow root={root} />}
-    <PracticeAsk root={root} meta={{ practice: mod.id, subject, title: mod.title }} fabTop={os ? <CalcFab /> : null} />
+    {cn && <CnToolbox root={root} topic={cnTopicOf(mod.id)} />}
+    <PracticeAsk root={root} meta={{ practice: mod.id, subject, title: mod.title }} fabTop={os ? <CalcFab /> : cn ? <CnToolsFab /> : null} />
     <div class="toasts">{toasts.value.map((t) => <div key={t.id} class={'toast ' + t.tone}>{t.text}</div>)}</div>
   </>;
 }

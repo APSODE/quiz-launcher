@@ -15,3 +15,5 @@ export * from './codespan.ts';
 export * from './calc.ts';
 export * from './endless.ts';
 export * from './askmd.ts';
+export * from './cncalc.ts';
+export * from './ipbits.ts';

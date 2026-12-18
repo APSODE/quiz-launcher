@@ -10,6 +10,8 @@ import '../styles/legacy-practice.css';
 import { symText, watchSymbols } from '../components/SymText.tsx';
 import { PracticeAsk } from '../components/PracticeAsk.tsx';
 import { CalcFab, CalcWindow } from '../components/PracticeCalc.tsx';
+import { CnToolbox, CnToolsFab } from '../components/cn-tools/Toolbox.tsx';
+import { cnTopicOf } from '../components/cn-tools/api.ts';
 
 export function PracticePage({ subject, exam, id }: { subject: string; exam: Exam; id: string }) {
   const [mod, setMod] = useState<PracticeModule | null | undefined>(undefined);
@@ -53,7 +55,10 @@ export function PracticePage({ subject, exam, id }: { subject: string; exam: Exa
       <div class="legacy-practice has-ask"><div class="pr-body" ref={root} /></div>
       {/* 계산기는 운영체제 연습 메뉴에만 (2026-12-17). key: 다른 메뉴로 가면 기록을 지운다 */}
       {subject === '운영체제' && <CalcWindow key={mod.id} root={root} />}
-      <PracticeAsk root={root} meta={{ practice: mod.id, subject, title: mod.title }} fabTop={subject === '운영체제' ? <CalcFab /> : null} />
+      {/* 컴네 연습 도구 상자는 컴퓨터네트워크 연습 메뉴에만 (2026-12-18, B안). key: 다른 메뉴로 가면 계산 기록 · 연습장을 지운다 */}
+      {subject === '컴퓨터네트워크' && <CnToolbox key={mod.id} root={root} topic={cnTopicOf(mod.id)} />}
+      <PracticeAsk root={root} meta={{ practice: mod.id, subject, title: mod.title }}
+        fabTop={subject === '운영체제' ? <CalcFab /> : subject === '컴퓨터네트워크' ? <CnToolsFab /> : null} />
     </>
   );
 }
