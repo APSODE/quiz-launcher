@@ -1,10 +1,10 @@
 // AI에게 물어보기: 권한 · 저장된 답 같이 쓰기 · 합치기 · 문항이 바뀌면 안 쓰기 · 실패와 쉬기 · 되돌리기 · 시험 중 막기
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { itemPrint } from '@quiz/core';
 import { get, run } from '../src/db.ts';
-import { askHealth, askItemHash, askPrompt, cleanAnswer, practicePrompt } from '../src/ask.ts';
+import { ASK_PROMPT_VER, askHealth, askItemHash, askPrompt, cleanAnswer, practicePrompt } from '../src/ask.ts';
 import { login, makeTestApp, memberClient } from './helpers.ts';
 
 const TOKEN = { 'x-ask-token': 'asktok' };
@@ -256,7 +256,55 @@ describe('AI에게 물어보기', () => {
     expect(why('가나다 '.repeat(600) + '[끝]')).toBe('long');
     expect(why('This answer is written in English only, so it should not be shown.\n[끝]')).toBe('lang');
     expect(why('출력을 켜는 쪽은 `set -x`, 끄는 쪽은 `set +x`예요. 부호가 반대라 헷갈리기 쉬워요. ```bash\nset -x\nfor f in $(ls); do echo $f; done\nset +x\n```\n[끝]')).toBe('ok');
-    expect(cleanAnswer('## 풀이\n**중요한** 것은 순서예요. 먼저 읽고 나서 계산해요.\n\n\n\n[끝]\n')).toEqual({ ok: true, text: '풀이\n중요한 것은 순서예요. 먼저 읽고 나서 계산해요.' });
+    // 굵게 · 소제목은 남긴다(2026-12-18 시각화 B안)
+    expect(cleanAnswer('## 풀이\n**중요한** 것은 순서예요. 먼저 읽고 나서 계산해요.\n\n\n\n[끝]\n')).toEqual({ ok: true, text: '## 풀이\n**중요한** 것은 순서예요. 먼저 읽고 나서 계산해요.' });
+    expect(cleanAnswer('정답은 **5801**이에요. 다음 바이트 번호를 보내기 때문이에요.\n**[끝]**')).toEqual({ ok: true, text: '정답은 **5801**이에요. 다음 바이트 번호를 보내기 때문이에요.' });
+    expect(cleanAnswer('정답은 **5801**이에요. 다음 바이트 번호를 보내요. **5801**[끝]')).toEqual({ ok: true, text: '정답은 **5801**이에요. 다음 바이트 번호를 보내요. **5801**' });
+    expect(cleanAnswer('코드 블록으로 끝나는 답이에요. 아래처럼 써요.\n```cpp\nint a = 1;\n```\n`[끝]`')).toEqual({ ok: true, text: '코드 블록으로 끝나는 답이에요. 아래처럼 써요.\n```cpp\nint a = 1;\n```' });
+  });
+
+  it('답 검사: 수식 · 표 기호는 길이 · 한국어 비율에서 뺀다', () => {
+    const why = (s: unknown) => { const r = cleanAnswer(s); return r.ok ? 'ok' : r.reason; };
+    // 수식이 길어 영문자가 많아도 한국어 답이면 통과
+    const tex = '$$T = \\frac{\\bar{X}_1 - \\bar{X}_2}{\\sqrt{S_p^2 \\left(\\frac{1}{n_1} + \\frac{1}{n_2}\\right)}} = \\frac{68.4 - 62.1}{\\sqrt{35.8218 \\times 0.1678}}$$';
+    expect(why(`검정통계량은 다음과 같이 구해요.\n${tex}\n${tex}\n분모에 제곱근을 씌워요.\n[끝]`)).toBe('ok');
+    // 표 칸 나눔 기호가 많아도 글자 수는 칸 안 글로
+    const row = '| ' + Array.from({ length: 6 }, (_, k) => '값' + k).join(' | ') + ' |';
+    const table = [row, '| ' + Array(6).fill(':---:').join(' | ') + ' |', ...Array(8).fill(row)].join('\n');
+    expect(why(`단계마다 값을 비교하면 이렇게 돼요.\n\n${table}\n\n그래서 답이 나와요.\n[끝]`)).toBe('ok');
+    // 그래도 영어 문장이 많으면 막는다
+    expect(why('This is mostly English prose with $x$ math and short 한국어 끝.\n[끝]')).toBe('lang');
+    // 수식만 끝없이 길면 원문 한도로 막는다
+    expect(why('식은 이래요. 길게 써 봤어요.\n$$' + 'x + '.repeat(1200) + 'x$$\n[끝]')).toBe('long');
+  });
+
+  it('실제 답 8개(2026-12-18 시안, fam2)는 모두 통과하고 서식이 그대로 남는다', () => {
+    const dir = join(import.meta.dirname, '../../../packages/core/test/fixtures/ask-answers');
+    const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
+    expect(files).toHaveLength(8);
+    for (const f of files) {
+      const raw = readFileSync(join(dir, f), 'utf8');
+      const r = cleanAnswer(raw);
+      expect(r, f).toMatchObject({ ok: true });
+      if (!r.ok) continue;
+      expect(r.text, f).not.toContain('[끝]');
+      expect(r.text, f).toBe(raw.replace(/\[끝\]/g, '').replace(/\n{3,}/g, '\n\n').trim());
+    }
+  });
+
+  it('지시문: 서식 규칙(굵게 세 곳 · 표 8행 · 수식 한글 금지 · 그림 금지)과 지시문 판', () => {
+    expect(ASK_PROMPT_VER).toBe(2);
+    const q = t.ctx.content.item(CH)!;
+    const p = askPrompt(q, '운영체제', { kind: 'why_right', wrong: '', question: '' });
+    const pp = practicePrompt({ subject: '운영체제', title: '디스크', graded: true, context: '화면' }, { kind: 'p_easier', question: '' });
+    for (const x of [p, pp]) {
+      expect(x).not.toContain('굵은 글씨 · 수식 기호($)는 쓰지 말고');
+      expect(x).toContain('세 곳을 넘기지 마세요'); expect(x).toContain('8행 이하'); expect(x).toContain('수식 안에는 한글을 절대 쓰지 말고');
+      expect(x).toContain('그림(mermaid'); expect(x).toContain('확실히 도움이 될 때만');
+      expect(x).toContain('$식$'); expect(x).toContain('$$식$$'); expect(x).toContain('`백틱`'); expect(x).toContain('```cpp');
+      expect(x).not.toContain('${'); expect(x).not.toContain('\\`');
+    }
+    expect(p).toContain('- 한국어 존댓말로 쓰세요.'); expect(pp).toContain('- 짧은 한국어 존댓말로 쓰세요.');
   });
 
   it('문항 지문은 통계가 달라도 같고, 자료 글의 끝 표시 · 칸 흉내를 막는다', () => {

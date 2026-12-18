@@ -7,16 +7,20 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@quiz/core": "workspace:*",
     "@preact/signals": "^2.3.0",
+    "@quiz/core": "workspace:*",
+    "katex": "^0.19.1",
     "preact": "^10.27.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.0",
+    "preact-render-to-string": "^6.8.4",
     "typescript": "^5.9.0",
-    "vite": "^7.1.0"
+    "vite": "^7.1.0",
+    "vitest": "^3.2.0"
   }
 }

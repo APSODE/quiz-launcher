@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ASK_MAX_QUESTION, type AskStatus, type RawAnswer } from '@quiz/core';
 import { askKey, loadThread, openKey, reportAsk, retryAsk, sendAsk, threads, type Turn } from '../lib/ask.ts';
-import { RichText } from './RichText.tsx';
+import { AskText } from './AskText.tsx';
 
 export const IconAsk = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.5h.01" /></svg>;
 
@@ -87,7 +87,7 @@ export function AskChat({ itemId, raw, onClose }: { itemId: string; raw: RawAnsw
             ? <div class="banner err" role="status"><b>{x.fail ?? x.job?.error}</b>
               <div class="links"><button type="button" disabled={!s?.available} onClick={() => retryAsk(itemId, raw, x)}>다시 시도</button></div></div>
             : x.job?.status === 'done'
-              ? <div class="chat-ai"><RichText text={x.job.answer ?? ''} />
+              ? <div class="chat-ai"><AskText text={x.job.answer} />
                 <div class="chat-rep">{x.job.reported ? <span>알려 줘서 고마워요. 관리자가 확인할게요.</span> : <button type="button" class="linkbtn" onClick={() => void reportAsk(itemId, raw, x)}>이 답 이상해요</button>}</div></div>
               : <Wait turn={x} status={s} />}
         </div>)}

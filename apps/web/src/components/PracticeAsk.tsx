@@ -6,7 +6,7 @@ import { ASK_LABELS, ASK_MAX_QUESTION, PRACTICE_ASK_AFTER, PRACTICE_ASK_BEFORE }
 import { collectPractice, type PracticeSnapshot } from '../lib/practiceContext.ts';
 import { contextOf, enterPractice, loadStatus, noteSig, pAsk, pOpen, retryPractice, sendPractice, type PMeta, type PTurn } from '../lib/practiceAsk.ts';
 import { AskSheet, IconAsk, offText, useWide, Wait } from './AskChat.tsx';
-import { RichText } from './RichText.tsx';
+import { AskText } from './AskText.tsx';
 
 const LATE = '평소보다 오래 걸리네요. 다음 문제로 넘어가도 돼요. 답이 오면 알려 드리고 앞 문제 대화에 남겨 둘게요.';
 
@@ -61,7 +61,7 @@ function Turns({ turns, status, onRetry }: { turns: PTurn[]; status: PracticeSta
       ? <div class="banner err" role="status"><b>{x.fail ?? x.job?.error}</b>
         {onRetry && <div class="links"><button type="button" disabled={!status?.available} onClick={() => onRetry(x)}>다시 시도</button></div>}</div>
       : x.job?.status === 'done'
-        ? <div class="chat-ai"><RichText text={x.job.answer ?? ''} /></div>
+        ? <div class="chat-ai"><AskText text={x.job.answer} /></div>
         : <Wait turn={x} status={status} lateText={LATE} />}
   </div>)}</>;
 }

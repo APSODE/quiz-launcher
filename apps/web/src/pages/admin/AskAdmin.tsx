@@ -4,6 +4,7 @@ import type { AskAdminView, AskReportView } from '@quiz/core';
 import { api } from '../../api.ts';
 import { ErrorBox, Pill, Spinner, useAsync } from '../../components/common.tsx';
 import { RichText } from '../../components/RichText.tsx';
+import { AskText } from '../../components/AskText.tsx';
 import { toast } from '../../state.ts';
 import { fmtDate } from '../../lib/util.ts';
 
@@ -76,7 +77,7 @@ function Report({ x, act }: { x: AskReportView; act: (f: () => Promise<unknown>,
     <p class="muted" style={{ fontSize: 13 }}>{x.subject} · {fmtDate(x.createdAt)} · 알린 사람 {x.reporters.join(', ')}</p>
     <div class="ask-q"><RichText text={x.item} /></div>
     <p>{x.own ? '직접 질문: ' : ''}<b>{x.question}</b>{x.wrong ? <> <span class="muted">(낸 답: {x.wrong})</span></> : null}</p>
-    <div class="ask-a"><RichText text={x.answer} /></div>
+    <div class="ask-a"><AskText text={x.answer} /></div>
     <div class="btn-row">
       {!x.own && <button class="btn sm" onClick={() => act(() => api.admin.askAnswer(x.id, 'again'), '지우고 다시 만들어 달라고 했어요.')}>다시 만들기</button>}
       <button class="btn sm ghost" onClick={() => act(() => api.admin.askAnswer(x.id, 'delete'), '답을 지웠어요.')}>지우기</button>
