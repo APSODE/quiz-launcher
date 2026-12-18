@@ -133,10 +133,16 @@
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 6; }
 .ring .bgc { stroke: var(--band-line); }
-.ring .fgc { stroke: var(--sage); stroke-linecap: round; transition: stroke-dashoffset .1s linear, stroke .2s; }
-.ring.hurry .fgc { stroke: var(--bad-band); }
+.ring .fgc { stroke: var(--sage); stroke-linecap: round; }
+/* 시간 원 · 막대 · 공개 막대: JS 틱 없이 CSS 애니메이션으로 줄어든다 (Battle.tsx useDrainVars: --dur 길이 · --dd 음수 지연 · --hd 5초 남았을 때 빨강) */
+.ring.run .fgc { animation: bt-ring var(--dur) linear var(--dd) forwards, bt-hurry-stroke 1ms linear var(--hd) forwards; }
+.ring.run .sec2 { animation: bt-hurry-color 1ms linear var(--hd) forwards; }
+@keyframes bt-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 163.4; } }
+@keyframes bt-hurry-stroke { to { stroke: var(--bad-band); } }
+@keyframes bt-hurry-color { to { color: var(--bad-band); } }
+@keyframes bt-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes bt-hurry-bg { to { background: var(--bad-band); } }
 .ring .sec2 { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--band-ink); }
-.ring.hurry .sec2 { color: var(--bad-band); }
 .ring.done .fgc { stroke: var(--band-line); }
 .ring.done .sec2 { color: var(--band-sub); font-size: 14px; font-family: var(--sans); font-weight: 700; }
 .myscore { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--band-sub); }
@@ -147,8 +153,9 @@
 .verdict-line.ng { color: var(--bad-band); }
 .verdict-line .m { font-family: var(--mono); }
 .tbar { height: 4px; border-radius: 2px; background: var(--band-line); margin-top: 16px; overflow: hidden; }
-.tbar i { display: block; height: 100%; background: var(--sage); transition: width .1s linear; }
-.tbar.hurry i { background: var(--bad-band); }
+.tbar i { display: block; height: 100%; background: var(--sage); transform-origin: left center; }
+.tbar.done i, .next-line .meter.done > i { transform: scaleX(0); }
+.tbar.run i { animation: bt-bar var(--dur) linear var(--dd) forwards, bt-hurry-bg 1ms linear var(--hd) forwards; }
 @media (min-width: 961px) {
   .ring { width: 84px; height: 84px; }
   .ring .sec2 { font-size: 28px; }
@@ -173,7 +180,12 @@
 .sdots i.drop { background: var(--bad-bg); box-shadow: inset 0 0 0 1px #F2B59C; }
 .bt-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--wait-bg); border-top-color: var(--ink); animation: spin 1s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bt-spin { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bt-spin { animation: none; }
+  /* 움직임 줄이기: 줄어드는 원 · 막대는 숨기고 숫자만 (5초 남았을 때 빨강은 그대로) */
+  .ring.run .fgc, .tbar.run i, .next-line .meter.run > i { visibility: hidden; }
+  .bt-cover .cd { animation: none; }
+}
 .lock-note { font-size: 12px; color: var(--sub); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
 
 /* 고른 답 (잠김) */
@@ -205,7 +217,8 @@
 .pick-row .pt.no { color: var(--faint); }
 .next-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--sub); }
 .next-line .meter { flex: 1; max-width: 200px; }
-.next-line .meter > i { background: var(--ink); transition: width .1s linear; }
+.next-line .meter > i { background: var(--ink); transform-origin: left center; }
+.next-line .meter.run > i { animation: bt-bar var(--dur) linear var(--dd) forwards; }
 .next-line b { font-family: var(--mono); color: var(--ink); }
 
 /* 오른쪽 순위 카드 (실시간) */

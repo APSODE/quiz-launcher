@@ -28,15 +28,69 @@ function Av({ nick, cls }: { nick: string; cls?: string }) {
   return <span class={'av' + (cls ? ' ' + cls : '')} aria-hidden="true">{initial(nick)}</span>;
 }
 
-/** 100ms 마다 다시 그리기 (타이머 · 남은 시간) */
-function useTick(on: boolean): number {
-  const [n, setN] = useState(0);
+// ── 시간 표시 ──
+// 큰 화면(GameScreen 등)을 틱마다 다시 그리지 않는다. 숫자는 작은 컴포넌트가 자기 상태로 스스로 다시 그리고,
+// 시간 원 · 막대는 CSS 애니메이션(남은 시간 = 길이, 지난 시간 = 음수 지연)이라 메인 스레드가 바빠도 줄어든다.
+
+/** until 이 지날 때까지 ms 마다 지금 시각으로 다시 그리기 (그 컴포넌트만) */
+function useNowUntil(until: number, ms = 250): number {
+  const [now, setNow] = useState(Date.now);
+  const on = until > now;
   useEffect(() => {
     if (!on) return;
-    const t = setInterval(() => setN((x) => x + 1), 100);
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(t);
-  }, [on]);
-  return n;
+  }, [on, until, ms]);
+  return now;
+}
+/** 남은 초 (올림). min 아래로는 안 내려감 */
+function Secs({ until, min = 0 }: { until: number; min?: number }) {
+  const now = useNowUntil(until);
+  return <>{Math.max(min, Math.ceil((until - now) / 1000))}</>;
+}
+/** 시각 at 이 되면 한 번 다시 그리게 하기 (2초 잠금 풀림 등) */
+function useWakeAt(at: number | null | undefined) {
+  const [, setN] = useState(0);
+  useEffect(() => {
+    if (at == null) return;
+    const d = at - Date.now();
+    if (d <= 0) return;
+    const t = setTimeout(() => setN((x) => x + 1), d + 15);
+    return () => clearTimeout(t);
+  }, [at]);
+}
+/** CSS 애니메이션 변수: --dur 전체 길이, --dd 이미 지난 만큼 음수 지연, --hd 남은 hurryMs 가 되는 시각까지 지연.
+ *  until 이 바뀌면 요소 key 를 바꿔 애니메이션을 처음부터 다시 건다(지연만 바꾸면 시작 시각이 어긋남). */
+function useDrainVars(until: number, dur: number, hurryMs?: number) {
+  return useMemo(() => {
+    const left = Math.max(0, Math.min(dur, until - Date.now()));
+    return { '--dur': dur + 'ms', '--dd': -(dur - left) + 'ms', '--hd': (hurryMs == null ? 864e5 : left - hurryMs) + 'ms' } as Record<string, string>;
+  }, [until, dur, hurryMs]);
+}
+const RING_C = (2 * Math.PI * 26).toFixed(1);
+/** 줄어드는 시간 원. until 이 없으면(공개 등) 멈춘 원 + label */
+function TimerRing({ until, dur, hurryMs, label }: { until: number | null; dur: number; hurryMs?: number; label?: ComponentChildren }) {
+  const vars = useDrainVars(until ?? 0, dur, hurryMs);
+  const run = until != null;
+  return (
+    <div key={run ? 'r' + until : 'stop'} class={'ring' + (run ? ' run' : ' done')} style={run ? vars : undefined}>
+      <svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="26" /><circle class="fgc" cx="30" cy="30" r="26" stroke-dasharray={RING_C} stroke-dashoffset={run ? '0' : RING_C} /></svg>
+      <span class="sec2">{run ? <Secs until={until} /> : label}</span>
+    </div>
+  );
+}
+/** 줄어드는 막대 (transform: scaleX 라 컴포지터에서 그림). until 이 없으면 빈 막대 */
+function TimerBar({ until, dur, hurryMs, cls }: { until: number | null; dur: number; hurryMs?: number; cls: string }) {
+  const vars = useDrainVars(until ?? 0, dur, hurryMs);
+  const run = until != null;
+  return <div key={run ? 'b' + until : 'stop'} class={cls + (run ? ' run' : ' done')} style={run ? vars : undefined}><i /></div>;
+}
+/** 3 · 2 · 1 (숫자가 바뀔 때마다 pop 애니메이션 다시) */
+function Countdown({ until }: { until: number }) {
+  const now = useNowUntil(until, 100);
+  const left = Math.max(1, Math.ceil((until - now) / 1000));
+  return <><div class="cd" key={left}>{left}</div></>;
 }
 
 // ───────── 1. 로비 ─────────
@@ -255,10 +309,8 @@ export function BattleRoomPage({ no }: { no: string }) {
     return () => { const b = battle.value; if (b.room && b.room.state !== 'waiting' && !b.end) detachRoom(); else leaveRoom(); };
   }, [no]);
   const b = battle.value;
-  const ticking = !!(b.q || b.reveal || b.countdownUntil || b.status === 'down' || b.room?.players.some((p) => p.conn === 'drop'));
-  // tick 을 자식에게 꼭 넘긴다: @preact/signals 가 shouldComponentUpdate 를 덮어써서, 훅 상태가 있는 자식은
-  // props(b)가 그대로면 다시 그리지 않는다 → 3·2·1 카운트다운 · 문항 타이머 · "2초 뒤" 잠금이 멈춰 있던 버그
-  const tick = useTick(ticking);
+  // 화면 전체를 틱으로 다시 그리지 않는다. 시간 표시는 Secs · TimerRing · TimerBar · Countdown 이 각자 자기 상태로 갱신
+  // (@preact/signals 가 shouldComponentUpdate 를 덮어써서, 부모가 다시 그려도 props 가 같으면 자식은 안 다시 그린다).
   if (b.out) return (
     <div class="page"><div class="panel battle-msg">
       <h2>{b.out.code === 'no-room' ? '방을 찾을 수 없어요' : '방에 들어갈 수 없어요'}</h2><p>{b.out.text}</p>
@@ -267,8 +319,8 @@ export function BattleRoomPage({ no }: { no: string }) {
   );
   if (!b.room) return <Spinner text={b.status === 'down' ? '연결이 끊겨 다시 연결하는 중…' : '방에 들어가는 중…'} />;
   if (b.end) return <ResultScreen b={b} />;
-  if (b.q || b.reveal) return <><GameScreen b={b} tick={tick} />{b.status === 'down' && <DropCover since={b.downSince ?? Date.now()} tick={tick} />}</>;
-  return <RoomScreen b={b} tick={tick} />;
+  if (b.q || b.reveal) return <><GameScreen b={b} />{b.status === 'down' && <DropCover since={b.downSince ?? Date.now()} />}</>;
+  return <RoomScreen b={b} />;
 }
 
 function ChatPanel({ room, cls }: { room: BattleRoomView; cls?: string }) {
@@ -297,7 +349,7 @@ function ConfChips({ room, onEdit }: { room: BattleRoomView; onEdit?: () => void
   );
 }
 
-function RoomScreen({ b }: { b: BattleUi; tick: number }) {
+function RoomScreen({ b }: { b: BattleUi }) {
   const room = b.room!;
   const [editing, setEditing] = useState(false);
   const meP = room.players.find((p) => p.me);
@@ -308,7 +360,6 @@ function RoomScreen({ b }: { b: BattleUi; tick: number }) {
   const readyN = others.filter((p) => p.ready).length;
   const all = others.length >= 1 && readyN === others.length && active.every((p) => p.conn === 'on');
   const copy = () => { void navigator.clipboard?.writeText(room.no).then(() => toast(`방 번호 ${room.no} 을 복사했어요`, 'ok'), () => toast(`방 번호는 ${room.no} 이에요`)); };
-  const left = b.countdownUntil ? Math.max(1, Math.ceil((b.countdownUntil - Date.now()) / 1000)) : 0;
   // 빈 자리는 8칸까지만 그리고, 최대 인원이 더 크면 "빈 자리 n개 더" 한 칸
   const seats = [];
   const mx = room.config.max;
@@ -349,7 +400,7 @@ function RoomScreen({ b }: { b: BattleUi; tick: number }) {
       </div>
     </div><aside><ChatPanel room={room} /></aside></div></div>
     {editing && <MakeDialog edit initial={room.config} onClose={() => setEditing(false)} onSubmit={(c) => { if (bSend.config(c)) setEditing(false); }} />}
-    {b.countdownUntil && <div class="bt-cover"><div style={{ textAlign: 'center' }}><div class="cd" key={left}>{left}</div>
+    {b.countdownUntil && <div class="bt-cover"><div style={{ textAlign: 'center' }}><Countdown until={b.countdownUntil} />
       <div class="cd-sub">{room.config.subject} · {examShort(room.config.exam)} · {modeName(room.config.mode)} · {total}문제{total < room.config.n ? ` (숨긴 문항 ${room.config.n - total}개 빼고)` : ''} · 문항당 {room.config.sec}초</div></div></div>}
   </>;
 }
@@ -367,7 +418,12 @@ const orderOf = (sc: BattleScore[], ids: number[]) => {
   return ids.slice().sort((a, b) => (pos.get(a) ?? 99) - (pos.get(b) ?? 99));
 };
 
-function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; now: number }) {
+function DropWait({ until }: { until: number }) {
+  const now = useNowUntil(until);
+  return until > now ? <>{` · ${Math.ceil((until - now) / 1000)}초 기다리는 중`}</> : null;
+}
+
+function RankRows({ b, ids, h }: { b: BattleUi; ids: number[]; h: number }) {
   const room = b.room!, rv = b.reveal, q = b.q;
   const mode = room.config.mode;
   const scoreOf = new Map(b.scores.map((s) => [s.userId, s]));
@@ -389,7 +445,7 @@ function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; n
         let st, dl = null, big;
         if (isOut && !outNow) st = <span class="st out">탈락 · {(p.out ?? 0) + 1}번째 문제</span>;
         else if (p.conn === 'gone') st = <span class="st gone">기권</span>;
-        else if (p.conn === 'drop') st = <span class="st drop">연결 끊김{p.dropUntil && p.dropUntil > now ? ` · ${Math.ceil((p.dropUntil - now) / 1000)}초 기다리는 중` : ''}</span>;
+        else if (p.conn === 'drop') st = <span class="st drop">연결 끊김{p.dropUntil ? <DropWait until={p.dropUntil} /> : null}</span>;
         else if (rv && pick) {
           if (mode === 'first') st = rv.winner === id ? <span class="st first">먼저 맞힘{tm}</span> : pick.value != null ? <span class="st">{ansText(q?.type ?? 'short', pick.value)} · 틀림</span> : <span class="st">안 냄</span>;
           else if (mode === 'survive') st = <span class={'st' + (outNow ? ' outnow' : '')}>{ansText(q?.type ?? 'short', pick.value)}{tm}{outNow ? ' · 이번에 탈락' : ''}</span>;
@@ -415,7 +471,7 @@ function RankRows({ b, ids, h, now }: { b: BattleUi; ids: number[]; h: number; n
   );
 }
 
-function GameScreen({ b }: { b: BattleUi; tick: number }) {
+function GameScreen({ b }: { b: BattleUi }) {
   const room = b.room!, rv = b.reveal, q = b.q;
   const mode = room.config.mode;
   const now = Date.now();
@@ -439,10 +495,9 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
   const bLock = mode === 'first' && !rv && mine != null && b.acked === qi;
   const early = mode === 'first' && !!q && !rv && now < q.open;
   const locked = mine != null || !!rv || spect || early;
+  // B 의 2초 잠금이 풀리는 순간 한 번 다시 그리기
+  useWakeAt(early ? q!.open : null);
   const limit = q?.limitMs ?? 1;
-  const leftMs = q ? Math.max(0, q.until - now) : 0;
-  const pct = rv ? 0 : leftMs / limit;
-  const hurry = !rv && leftMs <= 5000;
   const need = room.players.filter((p) => p.conn !== 'gone' && (mode !== 'survive' || p.out == null));
   const activeN = need.length;
   const subN = b.submitted.filter((id) => need.some((p) => p.id === id)).length;
@@ -450,7 +505,7 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
   useEffect(() => { setShort(''); }, [qi]);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (type === 'short' && !locked) inputRef.current?.focus(); }, [qi, type, locked]);
-  const submit = (v: boolean | number | string) => { if (!q || locked || leftMs <= 0) return; bSend.answer(q.qi, v); };
+  const submit = (v: boolean | number | string) => { if (!q || locked || Date.now() >= q.until) return; bSend.answer(q.qi, v); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!q || locked || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -465,7 +520,6 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
   });
   const pickers = (v: Val) => (rv ? rv.picks.filter((p) => p.value === v) : []);
   const mobileIds = useMemo(() => { const o = orderOf(b.scores, ids); const top = o.slice(0, 3); if (!top.includes(meP.id)) top.push(meP.id); return top; }, [b.scores, ids.join(','), meP.id]);
-  const C = 2 * Math.PI * 26;
   const myRank = myScore?.rank ?? 1;
 
   // 머리 숫자 · 휴대폰 알약 · 판정 줄 (방식별)
@@ -535,7 +589,6 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
   const cnt = <span class="cnt2">{sdots}<span class="m">{subN}<small>/{activeN}명</small></span></span>;
   let status;
   if (rv) {
-    const nextLeft = Math.max(0, rv.until - now);
     const pickRow = (id: number, right: ComponentChildren) => {
       const p = room.players.find((x) => x.id === id), pk = rv.picks.find((x) => x.userId === id);
       if (!p || !pk) return null;
@@ -577,8 +630,8 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
       {type !== 'short' && <div class="my-answer" style={{ marginBottom: 6 }}><span class="k">정답</span><b>{symText(rv.display)}</b></div>}
       {rv.explanation && <p class="explain"><RichText text={rv.explanation} /></p>}
       <div class="picks">{picks}</div>
-      <div class="m-rank"><div class="rank-head"><span>순위 변화</span><span class="m m2">1~3위 · 나</span></div><RankRows b={b} ids={mobileIds} h={44} now={now} /></div>
-      <div class="next-line"><span>{rv.last ? '결과 보기까지' : '다음 문제까지'} <b>{Math.ceil(nextLeft / 1000)}</b>초</span><span class="meter"><i style={{ width: (nextLeft / BATTLE_REVEAL_MS) * 100 + '%' }} /></span></div></div>;
+      <div class="m-rank"><div class="rank-head"><span>순위 변화</span><span class="m m2">1~3위 · 나</span></div><RankRows b={b} ids={mobileIds} h={44} /></div>
+      <div class="next-line"><span>{rv.last ? '결과 보기까지' : '다음 문제까지'} <b><Secs until={rv.until} /></b>초</span><TimerBar cls="meter" until={rv.until} dur={BATTLE_REVEAL_MS} /></div></div>;
   } else if (spect) {
     status = <div class="wait-card spect"><span class="eye" aria-hidden="true">구경</span><span><span class="t">구경 중이에요 · 답은 낼 수 없어요</span><span class="s">{(meP.out ?? 0) + 1}번째 문제에서 탈락했어요. 문제와 정답 공개는 끝까지 볼 수 있어요.</span></span>{cnt}</div>;
   } else if (bLock) {
@@ -587,7 +640,7 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
     status = <div class="wait-card"><span class="bt-spin" aria-hidden="true" /><span><span class="t">답을 냈어요 · 다른 사람을 기다리는 중</span><span class="s">{mode === 'survive' ? '남은 사람이 모두 내거나 시간이 끝나면 공개돼요' : '모두 내거나 시간이 끝나면 정답이 공개돼요'}</span></span>{cnt}</div>;
   } else {
     const kb = type === 'ox' ? 'O · X 키로 바로 낼 수 있어요' : type === 'choice' ? '숫자 키로 바로 낼 수 있어요' : '';
-    const tip = early ? <span class="mode-tip early-tip">{Math.max(1, Math.ceil((q!.open - now) / 1000))}초 뒤에 답할 수 있어요</span>
+    const tip = early ? <span class="mode-tip early-tip"><Secs until={q!.open} min={1} />초 뒤에 답할 수 있어요</span>
       : mode === 'first' ? <span class="mode-tip">기회는 한 번 · 먼저 맞히면 바로 공개</span> : mode === 'survive' ? <span class="mode-tip">틀리거나 못 내면 탈락</span> : null;
     status = <div class="lock-note" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px', marginTop: 10 }}><span class="kbd-txt">{kb}</span>{tip}<span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{mode === 'first' ? '틀림' : '제출'} {sdots}<b class="m">{subN}<small>/{activeN}명</small></b></span></div>;
   }
@@ -608,28 +661,26 @@ function GameScreen({ b }: { b: BattleUi; tick: number }) {
       <div class="seg bt-seg">{Array.from({ length: total }, (_, i) => <span key={i} class={segCls(i)} />)}</div>
       <div class="qhead"><span class="big">{String(qi + 1).padStart(2, '0')}</span><span class="qmeta">{TYPE_LABEL[type]}</span>
         <div class="timer-wrap">{head}
-          <div class={'ring' + (rv ? ' done' : hurry ? ' hurry' : '')}><svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="26" /><circle class="fgc" cx="30" cy="30" r="26" stroke-dasharray={C.toFixed(1)} stroke-dashoffset={(C * (1 - pct)).toFixed(1)} /></svg><span class="sec2">{rv ? '공개' : Math.ceil(leftMs / 1000)}</span></div></div></div>
+          <TimerRing until={rv || !q ? null : q.until} dur={limit} hurryMs={5000} label="공개" /></div></div>
       <div class="qtags has-pill"><span>{q?.category ?? ''}</span><button class="g-pill" onClick={() => setSheet(true)}>{pill}</button></div>
       <div class="q">{q ? <RichText text={q.question} /> : '정답 공개 중…'}</div>{verdict}
-      <div class={'tbar' + (hurry ? ' hurry' : '')}><i style={{ width: pct * 100 + '%' }} /></div>
+      <TimerBar cls="tbar" until={rv || !q ? null : q.until} dur={limit} hurryMs={5000} />
     </div></section>
     <div class="pwrap"><div class="pmain"><div class="pbody">{answer}{status}</div></div>
       <aside class="paside"><div class="side-card live-rank"><div class="rank-head"><span>{mode === 'first' ? '순위 · 먼저 맞힌 수' : mode === 'survive' ? '생존 · 순위' : '순위'}</span><span class="m m2">{subCnt}</span></div>
-        <RankRows b={b} ids={ids} h={48} now={now} />
+        <RankRows b={b} ids={ids} h={48} />
         <div class="score-rule">{rule}</div></div></aside></div>
     {quit && <Dialog label="대결에서 나가기" onClose={() => setQuit(false)}><h2>대결에서 나갈까요?</h2><p>나가면 이번 판은 기권으로 남고, 다시 들어올 수 없어요.{mode === 'survive' ? ' 생존전에선 지금 문제에서 탈락한 것으로 쳐요.' : ' 지금까지 점수는 결과에 남아요.'}</p>
       <div class="acts"><button class="primary-btn" onClick={() => setQuit(false)}>계속 풀기</button><button class="primary-btn ghost" onClick={() => { leaveRoom(); navigate('/battle'); }}>나가기</button></div></Dialog>}
     {sheet && <div class="rank-sheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) setSheet(false); }}><div class="rank-sheet"><div class="grab" /><div class="rank-head"><span>지금 순위</span><span class="m m2">{qi + 1}/{total}번째 문제</span></div>
-      <RankRows b={b} ids={ids} h={48} now={now} /><button class="rank-sheet-close" onClick={() => setSheet(false)}>닫기</button></div></div>}
+      <RankRows b={b} ids={ids} h={48} /><button class="rank-sheet-close" onClick={() => setSheet(false)}>닫기</button></div></div>}
   </>;
 }
 
-function DropCover({ since }: { since: number; tick: number }) {
-  const left = Math.max(0, since + BATTLE_DROP_MS - Date.now());
-  const C = 163.4;
+function DropCover({ since }: { since: number }) {
   return (
     <div class="bt-cover" role="alertdialog" aria-label="연결 끊김"><div class="drop-card">
-      <div class="ring"><svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="26" /><circle class="fgc" cx="30" cy="30" r="26" stroke-dasharray="163.4" stroke-dashoffset={(C * (1 - left / BATTLE_DROP_MS)).toFixed(1)} /></svg><span class="sec2">{Math.ceil(left / 1000)}</span></div>
+      <TimerRing until={since + BATTLE_DROP_MS} dur={BATTLE_DROP_MS} />
       <h2>연결이 끊겼어요</h2><p>다시 연결하는 중이에요. 와이파이 · 데이터를 확인해 주세요.</p>
       <div class="rules2">· <b>30초 안에</b> 돌아오면 그대로 이어서 풀어요. 지금까지 점수는 그대로예요.<br />· 끊긴 동안 지나간 문항은 0점이에요.<br />· 30초가 넘으면 결과에 <b>중도 퇴장</b>으로 남지만, 경기가 끝나기 전에 돌아오면 남은 문항부터 이어서 풀 수 있어요.</div>
       <div class="acts"><button class="primary-btn" onClick={reconnectNow}>지금 다시 연결</button><button class="primary-btn ghost" onClick={() => { detachRoom(); navigate('/battle'); }}>로비로 나가기</button></div>
