@@ -135,7 +135,7 @@ export const FORMULA_CARDS: FormulaCard[] = [
 
   // ── ARP · 스위치 ──
   { t: 'arp', h: '홉마다 바뀌는 것', f: ['IP 주소(출발 · 목적)는 끝까지 그대로', 'MAC 주소는 링크(홉)마다 바뀜', '다른 LAN 으로 갈 때 목적지 MAC = 게이트웨이(라우터) MAC'],
-    ex: '', src: ['ch6', 'p.57~62'] },
+    ex: '', src: ['ch6', 'p.57~62 · 추가 데이터 흐름 s.14~16'] },
   { t: 'arp', h: 'ARP', f: ['ARP 테이블 = <IP, MAC, TTL>', 'Request = 브로드캐스트 (FF-FF-FF-FF-FF-FF)', 'Reply = 요청한 쪽에 유니캐스트'],
     ex: '', src: ['ch6', 'p.53~56'] },
   { t: 'arp', h: '스위치 자가 학습', f: ['출발지 MAC + 들어온 포트를 테이블에 기록', '목적지 MAC 조회: 없음 → 플러딩 · 같은 포트 → 버림 · 다른 포트 → 그쪽으로'],
@@ -149,7 +149,7 @@ export const FORMULA_CARDS: FormulaCard[] = [
 ];
 
 // ───────── A5 연습장 표 ─────────
-export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'blank';
+export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'blank';
 /** 틀: 이름 · 열 · 처음 줄 수 · 도움말 (도움말은 강의 근거가 있는 규칙만) */
 export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; cols: string[]; tip: string }> = {
   vlsm: { name: 'VLSM', rows: 4, cols: ['서브넷', '필요 호스트', '네트워크 주소', '마스크', '사용 범위', '브로드캐스트'],
@@ -160,11 +160,13 @@ export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; co
     tip: '받은 비용에 1을 더해 기존과 비교합니다. 같은 Next Hop 이면 커져도 교체, 다른 Next Hop 이면 작을 때만 교체 (추가6 p.14~16).' },
   frag: { name: '단편화', rows: 3, cols: ['단편', 'Length', 'ID', 'MF', 'Offset'],
     tip: '데이터 = MTU − 20 (마지막이 아니면 8의 배수로 내림 — 보충, 슬라이드 밖), Length = 데이터 + 20, Offset = 시작 바이트 ÷ 8, 마지막만 MF = 0 (Chapter 4 p.4-9~4-11).' },
+  arp: { name: 'ARP · 스위치', rows: 4, cols: ['장치', 'IP', 'MAC', '스위치 포트'],
+    tip: '같은 LAN 상대 + 게이트웨이만 ARP 에, 스위치는 출발지 MAC · 들어온 포트, IP 는 끝까지 · MAC 은 구간마다 (Chapter 6 p.6-53~60, 6-75~76, 데이터 흐름 s.14~16).' },
   blank: { name: '빈 표', rows: 3, cols: ['', '', ''], tip: '칸 이름도 고쳐 쓸 수 있습니다.' },
 };
-export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'blank'];
+export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'blank'];
 /** 연습 메뉴 주제 → 처음 보여 줄 틀 */
-export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag' };
+export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp' };
 
 // ───────── A6 용어 · 번호 빠른 찾기 ─────────
 /** n = 이름들(첫째가 대표), d = 뜻, u = 단원, t = 단어집 주제. 시안 _tools/extract_terms.py 가 레포 컴퓨터네트워크/단어집/*.jsx 기말고사분에서 뽑음(범위 밖 제외) */
