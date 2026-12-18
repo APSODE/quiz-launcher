@@ -4,12 +4,12 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { serve } from '@hono/node-server';
 import { WebSocket } from 'ws';
-import { battleRanks, battleRanksFor, battlePoints, gradeAnswer, type BattleServerMsg, type Item } from '@quiz/core';
+import { battleMixLabel, battleQuota, battleRanks, battleRanksFor, battlePoints, gradeAnswer, type BattleServerMsg, type Item } from '@quiz/core';
 import { makeTestApp, ORIGIN, login } from './helpers.ts';
 import { createUser } from '../src/auth.ts';
 import { createReport } from '../src/social.ts';
 import { all, get, run } from '../src/db.ts';
-import { attachBattle, battleItems, battleUsable, BattleHub, setBattleHub, type Client } from '../src/battle.ts';
+import { attachBattle, battleItems, battleMixData, battleMixPrio, battlePool, battleUsable, BattleHub, orderBattleItems, pickBattleItems, setBattleHub, type Client } from '../src/battle.ts';
 import { attachShell } from '../src/shell.ts';
 import { liveSummary } from '../src/live.ts';
 
@@ -278,6 +278,122 @@ describe('2차 설정 검증', () => {
     expect(battleRanksFor('first', ps).map((x) => [x.id, x.rank])).toEqual([['c', 1], ['b', 2], ['e', 3], ['a', 4], ['d', 5]]);
     const tie = battleRanksFor('survive', [{ id: 'x', score: 0, okMs: 100, correct: 1, out: null }, { id: 'y', score: 0, okMs: 100, correct: 1, out: null }]);
     expect(tie.map((x) => x.rank)).toEqual([1, 1]);
+  });
+});
+
+describe('출제 성향 (12-19)', () => {
+  const mk = (k: number, unit = '1장') => ({ id: 'i' + k, unit });
+  const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+  it('몫 = round(n × share%) (적어도 1, n 이하), 골고루는 0', () => {
+    expect(battleQuota(10, { kind: 'wrong', share: 30 })).toBe(3);
+    expect(battleQuota(10, { kind: 'hard', share: 70 })).toBe(7);
+    expect(battleQuota(3, { kind: 'new', share: 50 })).toBe(2);
+    expect(battleQuota(1, { kind: 'wrong', share: 30 })).toBe(1);
+    expect(battleQuota(10, { kind: 'even', share: 70 })).toBe(0);
+  });
+  it('우선 문제에서 몫만큼(점수 높은 순) + 나머지는 무작위, 중복 없음', () => {
+    const pool = Array.from({ length: 30 }, (_, k) => mk(k));
+    const prio = new Map([['i1', 6], ['i2', 5], ['i3', 4], ['i4', 3], ['i5', 2], ['i6', 1], ['i7', 1]]);
+    for (let rep = 0; rep < 20; rep++) {
+      const got = ids(pickBattleItems(pool, 10, { kind: 'wrong', share: 50 }, 'shuffle', prio, new Map()));
+      expect(got.length).toBe(10);
+      expect(new Set(got).size).toBe(10);
+      for (const id of ['i1', 'i2', 'i3', 'i4', 'i5']) expect(got).toContain(id);   // 위 5개는 반드시
+    }
+  });
+  it('우선 문제가 몫보다 적으면 다 넣고 모자란 자리는 무작위로 채움 · 범위보다 n 이 크면 있는 만큼', () => {
+    const pool = Array.from({ length: 12 }, (_, k) => mk(k));
+    const prio = new Map([['i3', 1], ['i9', 2]]);
+    const got = ids(pickBattleItems(pool, 10, { kind: 'wrong', share: 70 }, 'shuffle', prio, new Map()));
+    expect(got.length).toBe(10); expect(new Set(got).size).toBe(10);
+    expect(got).toEqual(expect.arrayContaining(['i3', 'i9']));
+    expect(pickBattleItems(pool, 50, { kind: 'new', share: 30 }, 'shuffle', prio, new Map()).length).toBe(12);
+    // 골고루면 우선 점수를 보지 않는다
+    const even = ids(pickBattleItems(pool, 5, { kind: 'even', share: 50 }, 'shuffle', prio, new Map()));
+    expect(even.length).toBe(5); expect(new Set(even).size).toBe(5);
+  });
+  it('순서: 쉬운 것부터 · 어려운 것부터(오답률 모르면 중간) · 장 순서(같은 장 안은 섞기)', () => {
+    const items = [mk(1), mk(2), mk(3), mk(4), mk(5)];
+    const rates = new Map([['i1', 0.9], ['i2', 0.1], ['i3', 0.5], ['i5', 0.3]]);   // i4 모름 → 중간값(0.3)
+    const easy = ids(orderBattleItems(items, 'easy', rates));
+    expect(easy[0]).toBe('i2'); expect(easy[4]).toBe('i1'); expect(easy.indexOf('i3')).toBe(3);
+    expect(easy.slice(1, 3).sort()).toEqual(['i4', 'i5']);
+    const hard = ids(orderBattleItems(items, 'hard', rates));
+    expect(hard[0]).toBe('i1'); expect(hard[1]).toBe('i3'); expect(hard[4]).toBe('i2');
+    const us = [mk(1, '10장'), mk(2, '2장'), mk(3, '1장'), mk(4, '2장'), mk(5, '10장')];
+    const byUnit = orderBattleItems(us, 'unit', new Map()).map((x) => x.unit);
+    expect(byUnit).toEqual(['1장', '2장', '2장', '10장', '10장']);
+    expect(ids(orderBattleItems(items, 'shuffle', rates)).sort()).toEqual(['i1', 'i2', 'i3', 'i4', 'i5']);
+  });
+  it('참가자 기록 합치기: 마지막 답 틀림 · 찍어서 맞힘 · 다시 풀 목록, 맞혀서 끝난 건 빼기 · 오답률은 풀이 5회 이상만', () => {
+    const pool = battleItems(t.ctx, subject, exam, { kind: 'set', paths: [setPath] }, new Set());
+    const [A, B, C, D, E, F] = pool.map((x) => x.id);
+    let sid = 0;
+    const sess = (u: number, at: number, ans: [string, number, number][]) => {
+      sid = run(t.ctx.db, `INSERT INTO quiz_sessions (user_id, client_session_id, kind, subject, exam, set_path, started_at, finished_at, score, total, counted, created_at)
+        VALUES (?, ?, 'set', ?, ?, ?, ?, ?, 0, ?, 1, ?)`, u, 'mix-' + u + '-' + at, subject, exam, setPath, at, at, ans.length, at).id;
+      ans.forEach(([id, ok, g], i) => run(t.ctx.db, 'INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct, elapsed_ms, guessed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', sid, u, id, i, '""', ok, 1000, g));
+    };
+    sess(u2, 1000, [[A, 0, 0], [B, 1, 1], [C, 0, 0]]);
+    sess(u2, 2000, [[C, 1, 0]]);                 // C 는 나중에 맞힘 → 틀린 문제 아님
+    sess(u3, 1500, [[A, 0, 0]]);
+    run(t.ctx.db, 'INSERT INTO pinned_items (user_id, item_id, subject, created_at) VALUES (?, ?, ?, 0)', u3, D, subject);
+    for (let k = 0; k < 5; k++) run(t.ctx.db, 'INSERT INTO item_first_attempts (item_id, user_id, correct, at) VALUES (?, ?, ?, 0)', E, 9000 + k, k === 0 ? 1 : 0);
+    for (let k = 0; k < 4; k++) run(t.ctx.db, 'INSERT INTO item_first_attempts (item_id, user_id, correct, at) VALUES (?, ?, 0, 0)', F, 9000 + k);
+    t.ctx.markStatsDirty();
+    try {
+      const both = battleMixData(t.ctx, [u2, u3], subject, exam);
+      expect(both.wrong.get(A)).toBe(2);
+      expect(both.wrong.get(B)).toBe(1);
+      expect(both.wrong.has(C)).toBe(false);
+      expect(both.wrong.get(D)).toBe(1);
+      expect([...both.seen].sort()).toEqual([A, B, C].sort());
+      expect(both.rates.get(E)).toBeCloseTo(0.8); expect(both.rates.has(F)).toBe(false);
+      const only2 = battleMixData(t.ctx, [u2], subject, exam);
+      expect(only2.wrong.get(A)).toBe(1); expect(only2.wrong.has(D)).toBe(false);
+      expect([...battleMixPrio('wrong', pool, both).keys()].sort()).toEqual([A, B, D].sort());
+      expect(battleMixPrio('new', pool, both).size).toBe(pool.length - 3);
+      expect([...battleMixPrio('hard', pool, both).keys()]).toEqual([E]);
+      expect(battleMixPrio('even', pool, both).size).toBe(0);
+      // 방 만들기 창 미리보기: 세트별 개수만, 센 사람 수
+      const pl = battlePool(t.ctx, u2, subject, exam, [u2, u3]);
+      const si = pl.sets.findIndex((s) => s.path === setPath);
+      expect(pl.mix!.people).toBe(2);
+      expect(pl.mix!.sets[si]).toEqual({ wrong: 3, new: pool.length - 3, hard: 1 });
+
+      // 방: 설정 기본값 호환 · 틀린 값은 기본 · 바꾸면 채팅 줄 · 로비 꼬리표 · 대기실 개수 · 시작 때 우선 문제가 들어감
+      const base = { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 4, sec: 15, max: 3, mode: 'score', visible: true };
+      const r0 = hub.rooms.get(hub.create(t.admin.id, '운영자', base))!;
+      expect(r0.config).toMatchObject({ mix: { kind: 'even', share: 50 }, order: 'shuffle' });
+      const r1 = hub.rooms.get(hub.create(t.admin.id, '운영자', { ...base, mix: { kind: 'zzz', share: 40 }, order: 'up' }))!;
+      expect(r1.config).toMatchObject({ mix: { kind: 'even', share: 50 }, order: 'shuffle' });
+      expect(hub.summary(r1).mix).toBeUndefined();
+      const no = hub.create(t.admin.id, '운영자', base);
+      const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지'), c = fake(u3, '준호');
+      for (const x of [a, b, c]) { hub.open(x); hub.message(x, { t: 'join', no }); }
+      expect(a.last('room')!.room.mixCount).toEqual({ wrong: 3, new: pool.length - 3, hard: 1, people: 3 });
+      hub.message(a, { t: 'config', config: { mix: { kind: 'wrong', share: 70 }, order: 'easy' } });
+      const v = a.last('room')!.room;
+      expect(v.config).toMatchObject({ mix: { kind: 'wrong', share: 70 }, order: 'easy', n: 4 });
+      expect(battleMixLabel(v.config)).toBe('틀린 문제 많이 · 많이 · 쉬운 것부터');
+      expect(v.chat.map((m) => m.text)).toContain('방장이 설정을 바꿨어요 — 출제 성향: 틀린 문제 많이 · 많이 · 쉬운 것부터. 다시 준비해 주세요.');
+      expect(hub.summary(hub.rooms.get(no)!).mix).toEqual({ kind: 'wrong', share: 70 });
+      hub.message(a, { t: 'config', config: { sec: 30 } });   // 출제 성향을 안 보내면 그대로
+      expect(a.last('room')!.room.config.mix).toEqual({ kind: 'wrong', share: 70 });
+      expect(a.last('room')!.room.chat.at(-1)!.text).toBe('방장이 설정을 바꿨어요. 다시 준비해 주세요.');
+      hub.message(b, { t: 'ready', on: true }); hub.message(c, { t: 'ready', on: true });
+      hub.message(a, { t: 'start' });
+      const got = ((hub.rooms.get(no) as any).items as { id: string }[]).map((x) => x.id);
+      expect(got.length).toBe(4);
+      expect(got).toEqual(expect.arrayContaining([A, B, D]));   // 몫 3 = 우선 문제 3개 전부
+      for (const x of [a, b, c]) hub.message(x, { t: 'leave' });
+    } finally {
+      run(t.ctx.db, "DELETE FROM session_answers WHERE session_id IN (SELECT id FROM quiz_sessions WHERE client_session_id LIKE 'mix-%')");
+      run(t.ctx.db, "DELETE FROM quiz_sessions WHERE client_session_id LIKE 'mix-%'");
+      run(t.ctx.db, 'DELETE FROM pinned_items'); run(t.ctx.db, 'DELETE FROM item_first_attempts WHERE user_id >= 9000');
+      t.ctx.markStatsDirty();
+      for (const [k] of [...hub.rooms]) if (!hub.rooms.get(k)!.players.size) hub.rooms.delete(k);
+    }
   });
 });
 

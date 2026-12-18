@@ -65,10 +65,68 @@ export function battleRanksFor<T extends { score: number; okMs: number; correct:
 }
 
 export type BattleScope = { kind: 'all' } | { kind: 'unit'; units: string[] } | { kind: 'set'; paths: string[] };
+
+// ── 출제 성향 (12-19, 시안 battle-mix-2026-12-19) ──
+//   무엇을 더 많이(kind) · 얼마나(share %) · 순서(order). 없거나 모르는 값이면 기본(골고루 · 50 · 섞기) — 예전 방 · 클라이언트 호환.
+export const BATTLE_MIX_KINDS = ['even', 'wrong', 'new', 'hard'] as const;
+export type BattleMixKind = typeof BATTLE_MIX_KINDS[number];
+export const BATTLE_MIX_SHARES = [30, 50, 70] as const;
+export type BattleMixShare = typeof BATTLE_MIX_SHARES[number];
+export const BATTLE_ORDERS = ['shuffle', 'easy', 'hard', 'unit'] as const;
+export type BattleOrder = typeof BATTLE_ORDERS[number];
+export interface BattleMix { kind: BattleMixKind; share: BattleMixShare }
+export const BATTLE_MIX_DEFAULT: BattleMix = { kind: 'even', share: 50 };
+export const BATTLE_ORDER_DEFAULT: BattleOrder = 'shuffle';
+/** 어려운 문제 · 쉬운/어려운 순서: 첫 풀이가 이만큼 미만인 문항은 오답률을 믿지 않는다(어려운 후보 제외 · 순서는 중간) */
+export const BATTLE_HARD_MIN_N = 5;
+export const BATTLE_MIX_INFO: Record<BattleMixKind, { name: string; d: string }> = {
+  even: { name: '골고루', d: '범위 안에서 고르게 무작위로' },
+  wrong: { name: '틀린 문제', d: '방 사람 중 누군가 틀렸거나 찍어서 맞혔거나 다시 풀 목록에 담은 문제 · 틀린 사람이 많을수록 먼저' },
+  new: { name: '안 푼 문제', d: '방 사람 아무도 안 풀어 본 문제' },
+  hard: { name: '어려운 문제', d: '전체 오답률이 높은 문제 (모든 사용자 기준)' },
+};
+export const BATTLE_SHARE_LABEL: Record<BattleMixShare, string> = { 30: '조금', 50: '보통', 70: '많이' };
+export const BATTLE_ORDER_INFO: Record<BattleOrder, { name: string; d: string; adv: string }> = {
+  shuffle: { name: '섞기', d: '나오는 순서를 무작위로 섞어요', adv: '섞어서' },
+  easy: { name: '쉬운 것부터', d: '전체 오답률이 낮은 문제부터 나와요', adv: '쉬운 것부터' },
+  hard: { name: '어려운 것부터', d: '전체 오답률이 높은 문제부터 나와요', adv: '어려운 것부터' },
+  unit: { name: '장 순서대로', d: '장 번호 순서대로 나와요 (같은 장 안은 섞어요)', adv: '장 순서대로' },
+};
+/** 설정에서 출제 성향 · 순서를 꺼낸다(없거나 틀린 값이면 기본) */
+export function battleMixOf(c: { mix?: unknown; order?: unknown } | null | undefined): { mix: BattleMix; order: BattleOrder } {
+  const m = (c?.mix ?? null) as Partial<BattleMix> | null;
+  const kind = m && (BATTLE_MIX_KINDS as readonly unknown[]).includes(m.kind) ? m.kind! : BATTLE_MIX_DEFAULT.kind;
+  const share = m && (BATTLE_MIX_SHARES as readonly unknown[]).includes(m.share) ? m.share! : BATTLE_MIX_DEFAULT.share;
+  const order = (BATTLE_ORDERS as readonly unknown[]).includes(c?.order) ? c!.order as BattleOrder : BATTLE_ORDER_DEFAULT;
+  return { mix: { kind, share }, order };
+}
+/** 출제 성향 칩 글자. 기본(골고루 · 섞기)이면 '' */
+export function battleMixLabel(c: { mix?: unknown; order?: unknown }): string {
+  const { mix, order } = battleMixOf(c);
+  if (mix.kind === 'even' && order === 'shuffle') return '';
+  return (mix.kind === 'even' ? '골고루' : `${BATTLE_MIX_INFO[mix.kind].name} 많이 · ${BATTLE_SHARE_LABEL[mix.share]}`) + ' · ' + BATTLE_ORDER_INFO[order].name;
+}
+/** 대기실 한 줄 요약 */
+export function battleMixSummary(c: { mix?: unknown; order?: unknown }): string {
+  const { mix, order } = battleMixOf(c);
+  const o = BATTLE_ORDER_INFO[order].adv;
+  if (mix.kind === 'even') return `이번 판은 범위 안에서 고르게 골라 ${o} 내요.`;
+  const what = { wrong: '방 사람들이 틀린 문제', new: '방 사람 아무도 안 푼 문제', hard: '전체 오답률이 높은 문제' }[mix.kind];
+  return `이번 판은 ${what}를 약 ${mix.share}% 넣고 ${o} 내요.` + (mix.kind === 'hard' ? '' : ' 누가 무엇을 틀렸는지는 안 보여요.');
+}
+/** 우선 문제 몫: round(n × share%), 적어도 1, n 넘지 않게. 골고루면 0 */
+export const battleQuota = (n: number, mix: BattleMix) => (mix.kind === 'even' ? 0 : Math.min(n, Math.max(1, Math.round(n * mix.share / 100))));
+
 export interface BattleConfig {
   subject: string; exam: Exam; scope: BattleScope;
   n: number; sec: number; max: number; mode: BattleMode; visible: boolean;
+  /** 출제 성향 (없으면 골고루 · 50) */
+  mix: BattleMix;
+  /** 나오는 순서 (없으면 섞기) */
+  order: BattleOrder;
 }
+/** 범위 안 우선 문제 수 (누구 것인지는 없음). people = 센 사람 수 */
+export interface BattleMixCount { wrong: number; new: number; hard: number; people: number }
 export type BattleState = 'waiting' | 'countdown' | 'question' | 'reveal' | 'ended';
 
 /** 열린 방 목록 한 줄 */
@@ -78,6 +136,8 @@ export interface BattleRoomSummary {
   qi: number; total: number; visible: boolean; mode: BattleMode;
   /** C 생존전 경기 중: 남은 사람 수 */
   alive: number | null;
+  /** 로비 꼬리표용 출제 성향(골고루면 없음) */
+  mix?: BattleMix;
 }
 /** 방 만들기 창: 고를 수 있는 범위와 쓸 수 있는 문항 수(내가 숨긴 · 신고 대기 문항 뺀 수) */
 export interface BattlePool {
@@ -86,6 +146,8 @@ export interface BattlePool {
   sets: { path: string; title: string; unit: string; n: number }[];
   /** 최대 인원 상한 = 활성 가입자 수(정지 · 삭제 제외) */
   users: number;
+  /** 출제 성향 미리보기: 세트별 우선 문제 수(sets 와 같은 순서) · 센 사람 수. 개수만 */
+  mix?: { sets: Omit<BattleMixCount, 'people'>[]; people: number };
 }
 
 export interface BattlePlayerView {
@@ -140,6 +202,8 @@ export interface BattleRoomView {
   players: BattlePlayerView[]; chat: BattleChatMsg[];
   /** 대기실: 참가자 숨김 · 신고 대기까지 빼고 세니 정한 문제 수보다 모자랄 때 */
   short: { want: number; have: number; hidden: number } | null;
+  /** 대기실: 지금 범위에서 방 사람들 기준 우선 문제 수(개수만, 누가 틀렸는지 없음). 경기 중엔 null */
+  mixCount: BattleMixCount | null;
   /** 경기 중(또는 다시 연결)일 때 */
   game: null | { qi: number; total: number; scores: BattleScore[]; mine: BattleMine[]; submitted: number[] };
 }

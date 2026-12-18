@@ -91,7 +91,7 @@ export const api = {
   battleRooms: () => req<BattleRoomSummary[]>('GET', '/battle/rooms'),
   battleRoom: (no: string) => req<BattleRoomSummary>('GET', `/battle/rooms/${enc(no)}`),
   battleCreate: (c: BattleConfig) => req<{ no: string }>('POST', '/battle/rooms', c),
-  battlePool: (subject: string, exam: Exam) => req<BattlePool>('GET', '/battle/pool' + q({ subject, exam })),
+  battlePool: (subject: string, exam: Exam, room?: string) => req<BattlePool>('GET', '/battle/pool' + q({ subject, exam, room })),
   livePing: (b: { setPath: string } | { subject: string; exam: Exam }) => req<unknown>('POST', '/live/ping', b),
   liveLeave: () => req<unknown>('POST', '/live/leave'),
   // 서술형 AI 채점

@@ -19,7 +19,8 @@ import { Hono } from 'hono';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
   BATTLE_CHAT_MAX, BATTLE_COUNTDOWN_MS, BATTLE_DROP_MS, BATTLE_FIRST_LOCK_MS, BATTLE_FIRST_POINTS, BATTLE_MAX_MIN, BATTLE_MODES, BATTLE_REVEAL_MS, BATTLE_TYPES, EXAMS,
-  battleClip, battlePoints, battleRanksFor, battleSecOk, gradeAnswer, type BattleMode,
+  BATTLE_HARD_MIN_N, battleClip, battleMixLabel, battleMixOf, battlePoints, battleQuota, battleRanksFor, battleSecOk, gradeAnswer, type BattleMode,
+  type BattleMix, type BattleMixCount, type BattleOrder,
   type BattleChatMsg, type BattleConfig, type BattleEnd, type BattleMine, type BattlePool, type BattleQuestion, type BattleReveal,
   type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type BattleServerMsg, type BattleState, type BattleType,
   type Exam, type Item, type LiveBattleRoom,
@@ -65,7 +66,8 @@ interface Player {
 }
 /** 문항마다 공개 때 정해진 것 (결과 화면용) */
 interface QLog { winner: number | null; winnerMs: number | null; why: 'first' | 'allwrong' | 'time'; out: number[]; tie: boolean; aliveBefore: number }
-interface QItem { item: Item; setTitle: string; subject: string }
+/** id = 별칭을 따라간 최종 ID, unit = 세트의 장(없으면 '기타') */
+interface QItem { item: Item; setTitle: string; subject: string; id: string; unit: string }
 interface Room {
   no: string; name: string; hostId: number; config: BattleConfig; state: BattleState;
   players: Map<number, Player>; chat: BattleChatMsg[]; kicked: Set<number>;
@@ -76,6 +78,8 @@ interface Room {
   qlog: QLog[];
   /** 대기실: 참가자 숨김까지 빼고 센 쓸 수 있는 문항 수 (have) · 숨김 빼기 전 (base) */
   have: number; base: number;
+  /** 대기실: 지금 범위에서 방 사람들 기준 우선 문제 수 (개수만) */
+  mixCount: BattleMixCount | null;
 }
 
 /** 연결 하나 (웹소켓 또는 테스트용 가짜) */
@@ -111,30 +115,117 @@ export function battleItems(app: AppContext, subject: string, exam: Exam, scope:
       const id = app.resolve(it.itemId);
       if (seen.has(id) || exclude.has(id) || !battleUsable(it)) continue;
       seen.add(id);
-      out.push({ item: it, setTitle: sm.title, subject });
+      out.push({ item: it, setTitle: sm.title, subject, id, unit: sm.unit || '기타' });
     }
   }
   return out;
 }
 
-/** 방 만들기 창: 장 · 세트별 쓸 수 있는 문항 수 */
-export function battlePool(app: AppContext, userId: number, subject: string, exam: Exam): BattlePool {
+/**
+ * 방 만들기 창: 장 · 세트별 쓸 수 있는 문항 수.
+ * people = 출제 성향 미리보기에서 기록을 합칠 사람들(방 만들 때는 나만, 설정 바꾸기 창은 방 사람들). 세트별 개수만 돌려준다.
+ */
+export function battlePool(app: AppContext, userId: number, subject: string, exam: Exam, people: number[] = [userId]): BattlePool {
   const ex = new Set([...hiddenIds(app, userId), ...reportedIds(app)]);
+  const md = battleMixData(app, people, subject, exam);
   const units = new Map<string, number>();
-  const sets: BattlePool['sets'] = [];
+  const sets: { s: BattlePool['sets'][number]; mx: Omit<BattleMixCount, 'people'> }[] = [];
   let total = 0;
   for (const s of app.content.data.sets.values()) {
     const sm = s.summary;
     if (sm.subject.normalize('NFC') !== subject || sm.exam !== exam || sm.kind === '단어집') continue;
-    const n = battleItems(app, subject, exam, { kind: 'set', paths: [sm.path] }, ex).length;
+    const its = battleItems(app, subject, exam, { kind: 'set', paths: [sm.path] }, ex);
+    const n = its.length;
     if (!n) continue;
     total += n;
     const u = sm.unit || '기타';
     units.set(u, (units.get(u) ?? 0) + n);
-    sets.push({ path: sm.path, title: sm.title, unit: u, n });
+    sets.push({ s: { path: sm.path, title: sm.title, unit: u, n }, mx: mixCountOf(its, md) });
   }
-  sets.sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true }) || a.title.localeCompare(b.title, 'ko', { numeric: true }));
-  return { total, units: [...units].map(([unit, n]) => ({ unit, n })).sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true })), sets, users: battleUserCap(app) };
+  sets.sort(({ s: a }, { s: b }) => a.unit.localeCompare(b.unit, 'ko', { numeric: true }) || a.title.localeCompare(b.title, 'ko', { numeric: true }));
+  return {
+    total, units: [...units].map(([unit, n]) => ({ unit, n })).sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true })),
+    sets: sets.map((x) => x.s), users: battleUserCap(app),
+    mix: { sets: sets.map((x) => x.mx), people: people.length },
+  };
+}
+
+// ── 출제 성향 (12-19) ──
+/** 우선 문제를 고르는 데 쓰는 기록. wrong = 문항별 틀린 사람 수, seen = 누군가 푼 문항, rates = 첫 풀이 오답률(풀이 5회 이상만) */
+export interface BattleMixData { wrong: Map<string, number>; seen: Set<string>; rates: Map<string, number> }
+/**
+ * 사람들의 기록을 합친다 (대결 기록 battle_answers 는 넣지 않음).
+ *  - 틀린 문제: 사람마다 일반 풀이의 마지막 답이 틀림 · 찍어서 맞힘(끝없이 풀기와 같은 방식) 이거나 다시 풀 목록에 담은 문제. 문항별로 그런 사람 수
+ *  - 푼 문제: 누구든 일반 풀이 기록이 있는 문제
+ *  - 오답률: 모든 사용자 첫 풀이(item_first_attempts) 기준, 풀이 5회 미만은 뺀다
+ */
+export function battleMixData(app: AppContext, userIds: number[], subject: string, exam: Exam): BattleMixData {
+  const ids = [...new Set(userIds)].filter((x) => Number.isInteger(x));
+  const wrong = new Map<string, number>(), seen = new Set<string>(), rates = new Map<string, number>();
+  for (const [id, s] of app.firstAttemptStats()) if (s.n >= BATTLE_HARD_MIN_N) rates.set(id, (s.n - s.correct) / s.n);
+  if (!ids.length) return { wrong, seen, rates };
+  const ph = ids.map(() => '?').join(', ');
+  const last = new Map<number, Map<string, boolean>>();   // 사람 → 문항 → 마지막 답이 '틀림(찍어서 맞힘 포함)'
+  for (const r of all<{ user_id: number; item_id: string; correct: number; guessed: number }>(app.db,
+    `SELECT s.user_id, a.item_id, a.correct, a.guessed FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+     WHERE s.user_id IN (${ph}) AND s.subject = ? AND s.exam = ? ORDER BY s.finished_at, a.session_id, a.seq`, ...ids, subject, exam)) {
+    const id = app.resolve(r.item_id);
+    seen.add(id);
+    let m = last.get(r.user_id);
+    if (!m) { m = new Map(); last.set(r.user_id, m); }
+    m.set(id, !r.correct || !!r.guessed);
+  }
+  const bad = new Map<number, Set<string>>(ids.map((u) => [u, new Set<string>()]));
+  for (const [u, m] of last) for (const [id, b] of m) if (b) bad.get(u)!.add(id);
+  for (const r of all<{ user_id: number; item_id: string }>(app.db, `SELECT user_id, item_id FROM pinned_items WHERE user_id IN (${ph}) AND subject = ?`, ...ids, subject)) {
+    bad.get(r.user_id)?.add(app.resolve(r.item_id));
+  }
+  for (const set of bad.values()) for (const id of set) wrong.set(id, (wrong.get(id) ?? 0) + 1);
+  return { wrong, seen, rates };
+}
+/** 문항별 우선 점수(높을수록 먼저). 후보가 아닌 문항은 없음 */
+export function battleMixPrio(kind: BattleMix['kind'], pool: { id: string }[], d: BattleMixData): Map<string, number> {
+  const m = new Map<string, number>();
+  if (kind === 'even') return m;
+  for (const x of pool) {
+    if (kind === 'wrong') { const w = d.wrong.get(x.id); if (w) m.set(x.id, w); }
+    else if (kind === 'new') { if (!d.seen.has(x.id)) m.set(x.id, 1); }
+    else { const r = d.rates.get(x.id); if (r != null && r > 0) m.set(x.id, r); }   // 어려운 문제: 풀이 5회 이상 · 틀린 사람이 있는 것
+  }
+  return m;
+}
+function mixCountOf(pool: { id: string }[], d: BattleMixData): Omit<BattleMixCount, 'people'> {
+  return { wrong: battleMixPrio('wrong', pool, d).size, new: battleMixPrio('new', pool, d).size, hard: battleMixPrio('hard', pool, d).size };
+}
+
+/**
+ * 이번 판 문항 고르기 (중복 없이 최대 n개).
+ *  - 골고루: 범위에서 무작위
+ *  - 그 밖: 몫 = round(n × share%)(적어도 1)만큼 우선 문제에서 점수 높은 순(같으면 무작위), 남은 자리는 나머지 전체에서 무작위
+ *  - 순서: shuffle 섞기 · easy 오답률 낮은 → 높은 · hard 그 반대(오답률 모르는 문항은 중간) · unit 장 순서(같은 장 안은 섞기)
+ */
+export function pickBattleItems<T extends { id: string; unit: string }>(pool: T[], n: number, mix: BattleMix, order: BattleOrder, prio: Map<string, number>, rates: Map<string, number>): T[] {
+  const mixed = shuffle(pool.slice());
+  let chosen: T[];
+  const quota = battleQuota(n, mix);
+  if (!quota) chosen = mixed.slice(0, n);
+  else {
+    const take = mixed.filter((x) => prio.has(x.id)).sort((a, b) => prio.get(b.id)! - prio.get(a.id)!).slice(0, quota);   // 섞은 뒤 안정 정렬 = 같은 점수는 무작위
+    const used = new Set(take);
+    chosen = [...take, ...mixed.filter((x) => !used.has(x)).slice(0, n - take.length)];
+  }
+  return orderBattleItems(chosen, order, rates);
+}
+export function orderBattleItems<T extends { id: string; unit: string }>(items: T[], order: BattleOrder, rates: Map<string, number>): T[] {
+  const a = shuffle(items.slice());
+  if (order === 'unit') return a.sort((x, y) => x.unit.localeCompare(y.unit, 'ko', { numeric: true }));
+  if (order === 'easy' || order === 'hard') {
+    const known = a.map((x) => rates.get(x.id)).filter((r): r is number => r != null).sort((x, y) => x - y);
+    const mid = known.length ? known[Math.floor((known.length - 1) / 2)] : 0;
+    const r = (x: T) => rates.get(x.id) ?? mid;
+    return a.sort((x, y) => (order === 'easy' ? r(x) - r(y) : r(y) - r(x)));
+  }
+  return a;
 }
 
 /** 최대 인원 상한 = 활성 가입자 수(정지 · 삭제 제외), 적어도 2 */
@@ -174,7 +265,9 @@ export function cleanConfig(app: AppContext, b: Record<string, unknown>, base?: 
   if (max > cap) { notes.push(`최대 ${cap}명이라 ${cap}명으로 맞췄어요.`); max = cap; }
   const mode = pick<BattleMode>('mode', (v) => (BATTLE_MODES as readonly string[]).includes(v as string), base?.mode ?? 'score', '방식은 점수전 · 먼저 맞히기 · 생존전 중 하나예요.');
   const visible = pick<boolean>('visible', (v) => typeof v === 'boolean', base?.visible ?? true, 'visible 은 참 · 거짓이에요.');
-  return { subject, exam, scope: cleanScope, n, sec, max, mode, visible };
+  // 출제 성향 · 순서: 보낸 값이 틀리면 기본값(예전 클라이언트는 안 보냄 → 지금 값 유지)
+  const { mix, order } = battleMixOf({ mix: 'mix' in b ? b.mix : base?.mix, order: 'order' in b ? b.order : base?.order });
+  return { subject, exam, scope: cleanScope, n, sec, max, mode, visible, mix, order };
 }
 
 /** 문제 수를 범위의 쓸 수 있는 문항 수(avail)로 줄인다. 0 이면 문구를 던진다 */
@@ -192,7 +285,7 @@ export function scopeLabel(app: AppContext, s: BattleScope): string {
   return more(s.paths.map((p) => app.content.data.sets.get(p)?.summary.title ?? p.split('/').pop() ?? p));
 }
 
-function shuffle<T>(a: T[]): T[] {
+export function shuffle<T>(a: T[]): T[] {
   for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
@@ -244,7 +337,7 @@ export class BattleHub {
       no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(),
       chat: [{ from: null, nick: '', text: `방을 만들었어요. 방 번호 ${no} 을 친구에게 알려 주세요.`, at: t }, ...notes.map((text) => ({ from: null, nick: '', text, at: t }))],
       kicked: new Set(), items: [], qi: 0, qStart: 0, deadline: 0, limitMs: 0, phaseEnd: 0, timer: null, lastActive: t, startedAt: 0, lastReveal: null,
-      winner: null, openAt: 0, qlog: [], have: config.n, base: config.n,
+      winner: null, openAt: 0, qlog: [], have: config.n, base: config.n, mixCount: null,
     });
     return no;
   }
@@ -256,6 +349,7 @@ export class BattleHub {
       n: r.config.n, sec: r.config.sec, max: r.config.max, state: r.state, count: ps.length, faces: ps.map((p) => p.nick).slice(0, 8),
       qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible, mode: r.config.mode,
       alive: r.config.mode === 'survive' && r.state !== 'waiting' ? this.alive(r).length : null,
+      ...(r.config.mix.kind !== 'even' ? { mix: { ...r.config.mix } } : {}),
     };
   }
   list(): BattleRoomSummary[] {
@@ -381,7 +475,11 @@ export class BattleHub {
     const c = r.config;
     const had = r.have;
     r.base = battleItems(this.app, c.subject, c.exam, c.scope, reportedIds(this.app)).length;
-    r.have = battleItems(this.app, c.subject, c.exam, c.scope, this.excluded(r)).length;
+    const pool = battleItems(this.app, c.subject, c.exam, c.scope, this.excluded(r));
+    r.have = pool.length;
+    // 출제 성향 미리보기: 지금 방 사람들 기록을 합친 우선 문제 수 (개수만)
+    const people = this.active(r).map((p) => p.id);
+    r.mixCount = { ...mixCountOf(pool, battleMixData(this.app, people, c.subject, c.exam)), people: people.length };
     if (r.have < c.n && r.have > 0 && (had >= c.n || had !== r.have)) {
       const hid = Math.max(0, r.base - r.have);
       this.sysWarn(r, hid ? `참가자가 숨긴 문항 ${hid}개를 빼면 이 범위는 ${r.have}문항이에요. 시작하면 ${r.have}문제만 나와요.` : `이 범위는 ${r.have}문항이라 시작하면 ${r.have}문제만 나와요.`);
@@ -469,9 +567,10 @@ export class BattleHub {
       next = fitN(next, battleItems(this.app, next.subject, next.exam, next.scope, new Set([...hiddenIds(this.app, p.id), ...reportedIds(this.app)])).length, notes);
     } catch (e) { c.send(err('bad-config', (e as Error).message)); return; }
     if (next.max < this.active(r).length) { c.send(err('bad-config', `지금 ${this.active(r).length}명이 있어서 최대 인원을 더 줄일 수 없어요.`)); return; }
+    const mixBefore = battleMixLabel(r.config), mixNow = battleMixLabel(next);
     r.config = next;
     for (const x of r.players.values()) x.ready = false;
-    this.sys(r, '방장이 설정을 바꿨어요. 다시 준비해 주세요.', false);
+    this.sys(r, `방장이 설정을 바꿨어요${mixNow !== mixBefore ? ` — 출제 성향: ${mixNow || '골고루 · 섞기'}` : ''}. 다시 준비해 주세요.`, false);
     for (const t of notes) this.sys(r, t, false);
     r.have = next.n;
     this.recount(r);
@@ -507,7 +606,9 @@ export class BattleHub {
     if (ps.some((x) => x.id !== r.hostId && !x.ready)) { c.send(err('not-ready', '모두 준비하면 시작할 수 있어요.')); return; }
     const pool = battleItems(this.app, r.config.subject, r.config.exam, r.config.scope, this.excluded(r));
     if (!pool.length) { c.send(err('no-items', '이 범위에 낼 수 있는 문항이 없어요(참가자가 숨긴 · 신고 대기 문항 제외).')); return; }
-    r.items = shuffle(pool).slice(0, r.config.n);
+    // 출제 성향: 시작하는 지금 참가자(연결된 사람) 기록을 합쳐 우선 문제를 고른다
+    const md = battleMixData(this.app, ps.map((x) => x.id), r.config.subject, r.config.exam);
+    r.items = pickBattleItems(pool, r.config.n, r.config.mix, r.config.order, battleMixPrio(r.config.mix.kind, pool, md), md.rates);
     if (r.items.length < r.config.n) {
       const hid = Math.max(0, battleItems(this.app, r.config.subject, r.config.exam, r.config.scope, reportedIds(this.app)).length - pool.length);
       this.sysWarn(r, hid ? `숨긴 문항을 빼니 ${pool.length}문항뿐이라 ${pool.length}문제만 나와요.` : `이 범위는 ${pool.length}문항뿐이라 ${pool.length}문제만 나와요.`);
@@ -720,6 +821,7 @@ export class BattleHub {
       })),
       chat: r.chat.slice(-CHAT_KEEP),
       short: r.state === 'waiting' && r.have < r.config.n && r.have > 0 ? { want: r.config.n, have: r.have, hidden: Math.max(0, r.base - r.have) } : null,
+      mixCount: r.state === 'waiting' ? r.mixCount : null,
       game: inGame ? {
         qi: r.qi, total: r.items.length, scores: r.state === 'reveal' && r.lastReveal ? r.lastReveal.scores : this.scores(r),
         mine: p ? this.mine(r, p).filter((a) => a.qi < r.qi || r.state === 'reveal') : [], submitted: r.state === 'question' ? this.submitted(r) : [],
@@ -810,7 +912,11 @@ export function battleRoutes(): Hono<Env> {
     const u = requireUser(c);
     const subject = (c.req.query('subject') ?? '').normalize('NFC'), exam = c.req.query('exam') as Exam;
     if (!subject || !EXAMS.includes(exam)) fail(400, 'subject · exam 이 필요합니다.');
-    return c.json(battlePool(c.get('app'), u.id, subject, exam));
+    // 설정 바꾸기 창: 내가 들어가 있는 방이면 방 사람들 기록을 합쳐 센다 (개수만)
+    const room = battleHub(c.get('app')).rooms.get(c.req.query('room') ?? '');
+    const people = room && room.players.get(u.id) && room.players.get(u.id)!.conn !== 'gone'
+      ? [...room.players.values()].filter((p) => p.conn !== 'gone').map((p) => p.id) : [u.id];
+    return c.json(battlePool(c.get('app'), u.id, subject, exam, people));
   });
   return r;
 }

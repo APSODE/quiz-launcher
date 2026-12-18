@@ -458,3 +458,46 @@
 .mkdlg .lab2 .muted { text-align: right; }
 @media (max-width: 600px) { .mkdlg .mk-lab { display: none; } .mkdlg .primary-btn.split { justify-content: center; } }
 .mode-tip.early-tip { color: var(--bad-tag); }
+
+/* ───────── 12-19 보강: 출제 성향 · 틀린 문제 한 번에 담기 ───────── */
+/* 방 설정 창 · 출제 성향 */
+.mixg .mix-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; font-weight: 700; color: var(--sub); margin: 12px 0 6px; }
+.mixg .mix-sub:first-of-type { margin-top: 0; }
+.mixg .mix-sub .muted { font-weight: 500; color: var(--faint); }
+.mix-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mix-opt { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--off-line); background: var(--card); text-align: left; font: inherit; cursor: pointer; color: var(--ink); }
+.mix-opt .t { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.mix-opt .t i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--sub); background: var(--wait-bg); border-radius: 6px; padding: 1px 6px 0; }
+.mix-opt .d { font-size: 12px; color: var(--sub); line-height: 1.5; word-break: keep-all; }
+.mix-opt.on { border: 2px solid var(--ink); padding: 9px 11px; }
+.mix-opt.on .t i { background: var(--band); color: var(--band-ink); }
+.mixg .pick-chips button .pct { font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--faint); }
+.mixg .pick-chips button.on .pct { color: var(--band-sub); }
+.mix-prev { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--sage-bg); font-size: 13px; line-height: 1.6; display: flex; flex-direction: column; gap: 3px; word-break: keep-all; }
+.mix-prev b { font-family: var(--mono); font-weight: 600; }
+.mix-prev b.t { font-family: var(--sans); }
+.mix-prev .short { color: var(--bad-tag); font-size: 12.5px; }
+.mix-prev .ord, .mix-prev .who-n { font-size: 12px; color: var(--sub); }
+@media (max-width: 420px) { .mix-opt { padding: 9px 10px; } .mix-opt.on { padding: 8px 9px; } .mixg .pick-chips button { padding: 0 10px; } }
+
+/* 대기실 · 로비 꼬리표 */
+.conf-chips > span.mixc { color: #16281d; background: var(--sage); border-color: var(--sage); font-weight: 700; }
+.mix-sum { margin: 10px 0 0; font-size: 13px; color: var(--band-sub); line-height: 1.6; word-break: keep-all; }
+.room-row .rinfo .meta .mixtag { font-size: 11.5px; font-weight: 700; color: var(--ok-ink); background: var(--sage-bg); border-radius: 6px; padding: 1px 7px 0; }
+
+/* 결과 · 틀린 문제 상자 */
+.wrong-box .side-head { align-items: center; }
+.wrong-box .wb-all { font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--off-line); border-radius: 9px; min-height: 32px; padding: 0 10px; cursor: pointer; letter-spacing: 0; }
+.wrong-box .wb-all:hover { background: var(--bg); }
+.wrong-box.sent .wb-all { display: none; }
+.wrong-box .wb-note { margin: 0 0 4px; font-size: 12px; color: var(--faint); }
+.wrong-box .wq.dup { cursor: default; color: var(--faint); }
+.wrong-box .wq.dup b.m { color: var(--faint); }
+.wrong-box .ck-dup { flex: none; width: 13px; height: 13px; margin-top: 4px; border-radius: 3px; background: var(--off-line); color: var(--card); font-size: 10px; line-height: 13px; text-align: center; font-weight: 700; }
+.wrong-box .dup-tag, .wrong-box .new-tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px 0; margin-left: 2px; white-space: nowrap; vertical-align: 1px; }
+.wrong-box .dup-tag { color: var(--wait-ink); background: var(--wait-bg); }
+.wrong-box .new-tag { display: none; color: var(--ok-ink); background: var(--ok-bg); }
+.wrong-box .wq.in .new-tag { display: inline-block; }
+.wrong-box.sent .wq { cursor: default; }
+.wrong-box.sent .wq:not(.in):not(.dup) { color: var(--sub); }
+.wrong-box.sent .wb-note { display: none; }

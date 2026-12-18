@@ -4,7 +4,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   BATTLE_BASE, BATTLE_BONUS, BATTLE_CHAT_MAX, BATTLE_MAX_MIN, BATTLE_MODE_INFO, BATTLE_MODES, BATTLE_REVEAL_MS, BATTLE_SEC, BATTLE_DROP_MS, battleEstMin,
-  type BattleConfig, type BattleMode, type BattlePool, type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type Exam,
+  BATTLE_MIX_INFO, BATTLE_MIX_KINDS, BATTLE_MIX_SHARES, BATTLE_ORDER_INFO, BATTLE_ORDERS, BATTLE_SHARE_LABEL, battleMixLabel, battleMixOf, battleMixSummary, battleQuota,
+  type BattleConfig, type BattleMixKind, type BattleMixShare, type BattleOrder, type BattleMode, type BattlePool, type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type Exam,
 } from '@quiz/core';
 import { api, ApiError } from '../api.ts';
 import { manifest, me, toast } from '../state.ts';
@@ -140,7 +141,7 @@ export function BattleLobby() {
             <div key={r.no} class={'room-row' + (play ? ' playing' : '')}>
               <div class="rno">{r.no}<small>방 번호</small></div>
               <div class="rinfo"><b>{r.name}</b><span class="d">{r.subject} · {examShort(r.exam)} · {r.scopeLabel}</span>
-                <span class="meta"><ModeTag m={r.mode} /><span><span class="m">{r.n}</span>문제</span><span>문항당 <span class="m">{r.sec}</span>초</span>{play && <span class="pill">경기 중 {r.qi}/{r.total}{r.alive != null ? ` · 남은 ${r.alive}명` : ''}</span>}</span></div>
+                <span class="meta"><ModeTag m={r.mode} />{r.mix && BATTLE_MIX_INFO[r.mix.kind] && <span class="mixtag">{BATTLE_MIX_INFO[r.mix.kind].name} 많이</span>}<span><span class="m">{r.n}</span>문제</span><span>문항당 <span class="m">{r.sec}</span>초</span>{play && <span class="pill">경기 중 {r.qi}/{r.total}{r.alive != null ? ` · 남은 ${r.alive}명` : ''}</span>}</span></div>
               <div class="rppl"><span class="avs">{r.faces.slice(0, 4).map((n) => <Av key={n} nick={n} cls="s" />)}</span><span><span class="m">{r.count}</span>/{r.max}명</span></div>
               {play ? <button class="btn ghost sm" disabled>경기 중</button> : full ? <button class="btn ghost sm" disabled>꽉 찼어요</button> : <a class="btn sm" href={'/battle/' + r.no}>들어가기</a>}
             </div>
@@ -214,8 +215,49 @@ function NumField({ label, unit, value, min, max, disabled, note, onChange }: {
 }
 
 // 방 만들기 · 설정 바꾸기 창
-type Draft = { subject: string; exam: Exam; kind: BattleScope['kind']; units: string[]; paths: string[]; n: number; sec: number; max: number; mode: BattleMode; visible: boolean };
-function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: BattleConfig; edit?: boolean; onClose: () => void; onSubmit: (c: BattleConfig) => void | Promise<void> }) {
+type Draft = {
+  subject: string; exam: Exam; kind: BattleScope['kind']; units: string[]; paths: string[]; n: number; sec: number; max: number; mode: BattleMode; visible: boolean;
+  mix: BattleMixKind; share: BattleMixShare; order: BattleOrder;
+};
+type MixCnt = { wrong: number; new: number; hard: number };
+
+// 출제 성향 묶음 (시안 battle-mix-2026-12-19): 무엇을 더 많이 · 얼마나 · 순서 + 미리보기 (개수만)
+function MixGroup({ d, up, avail, cnt, people }: { d: Draft; up: (p: Partial<Draft>) => void; avail: number | null; cnt: MixCnt | null; people: number }) {
+  const even = d.mix === 'even';
+  const many = people > 1;
+  const word = d.mix === 'wrong' ? (many ? '방 사람들이' : '내가') + ' 틀린 문제' : d.mix === 'new' ? (many ? '방 사람 아무도' : '내가') + ' 안 푼 문제' : '전체 오답률이 높은 문제';
+  const ord = <span class="ord">순서: <b class="t">{BATTLE_ORDER_INFO[d.order].name}</b> — {BATTLE_ORDER_INFO[d.order].d}</span>;
+  let prev;
+  if (!avail) prev = <span>범위를 먼저 골라 주세요</span>;
+  else if (even) prev = <><span>범위 안 <b>{fmt(avail)}</b>문항에서 <b>{fmt(d.n)}</b>문제를 고르게 무작위로 골라요.</span>{ord}</>;
+  else if (!cnt) prev = <><span>세는 중…</span>{ord}</>;
+  else {
+    const k = cnt[d.mix as Exclude<BattleMixKind, 'even'>], quota = battleQuota(d.n, { kind: d.mix, share: d.share }), take = Math.min(k, quota);
+    prev = <>
+      {k === 0 ? <span>이 범위에서 {word}가 아직 없어요 → <b>{fmt(d.n)}</b>문제 모두 무작위로 골라요.</span>
+        : <span>이 범위에서 {word} <b>{fmt(k)}</b>개 → 이번 판 <b>{fmt(d.n)}</b>문제 중 약 <b>{fmt(take)}</b>문제</span>}
+      {k > 0 && k < quota && <span class="short">{word}가 몫(약 {fmt(quota)}문제)보다 적어요. {fmt(k)}문제를 다 넣고, 모자란 {fmt(quota - k)}자리는 무작위로 채워요.</span>}
+      {ord}
+      {d.mix !== 'hard' && <span class="who-n">{many ? `지금 방에 있는 ${people}명 기록을 합쳐 셌어요. 시작할 때 다시 세요.` : '지금은 나만 있어서 내 기록으로 셌어요. 사람이 들어오면 시작할 때 다시 세요.'}</span>}
+    </>;
+  }
+  return (
+    <div class="egrp mixg"><div class="lab2">출제 성향<span class="muted">누가 무엇을 틀렸는지는 보이지 않아요</span></div>
+      <div class="mix-sub">무엇을 더 많이</div>
+      <div class="mix-kinds">{BATTLE_MIX_KINDS.map((k) => (
+        <button type="button" key={k} class={'mix-opt' + (d.mix === k ? ' on' : '')} aria-pressed={d.mix === k} onClick={() => up({ mix: k })}>
+          <span class="t">{BATTLE_MIX_INFO[k].name}{k === 'even' && <i>기본</i>}</span><span class="d">{BATTLE_MIX_INFO[k].d}</span></button>
+      ))}</div>
+      <div class="mix-sub">얼마나<span class="muted">{even ? '골고루일 땐 고르지 않아요' : `이번 판 문제 중 ${BATTLE_MIX_INFO[d.mix].name} 비율`}</span></div>
+      <div class="pick-chips">{BATTLE_MIX_SHARES.map((v) => <button type="button" key={v} class={d.share === v ? 'on' : ''} disabled={even} onClick={() => up({ share: v })}>{BATTLE_SHARE_LABEL[v]} <span class="pct">약 {v}%</span></button>)}</div>
+      <div class="mix-sub">순서</div>
+      <div class="pick-chips">{BATTLE_ORDERS.map((v) => <button type="button" key={v} class={d.order === v ? 'on' : ''} onClick={() => up({ order: v })}>{BATTLE_ORDER_INFO[v].name}</button>)}</div>
+      <div class="mix-prev">{prev}</div>
+    </div>
+  );
+}
+
+function MakeDialog({ initial: init, edit, roomNo, onClose, onSubmit }: { initial?: BattleConfig; edit?: boolean; roomNo?: string; onClose: () => void; onSubmit: (c: BattleConfig) => void | Promise<void> }) {
   const m = manifest.value;
   const subjects = (m?.subjects ?? []).filter((s) => s.exams.length);
   const first = subjects[0];
@@ -223,6 +265,7 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
     subject: init?.subject ?? first?.subject ?? '', exam: init?.exam ?? first?.exams[first.exams.length - 1] ?? '기말고사',
     kind: init?.scope.kind ?? 'all', units: init?.scope.kind === 'unit' ? init.scope.units : [], paths: init?.scope.kind === 'set' ? init.scope.paths : [],
     n: init?.n ?? 10, sec: init?.sec ?? 15, max: init?.max ?? 8, mode: init?.mode ?? 'score', visible: init?.visible ?? true,
+    ...(() => { const x = battleMixOf(init); return { mix: x.mix.kind, share: x.mix.share, order: x.order }; })(),
   }));
   const [notes, setNotes] = useState<{ n?: string; max?: string }>({});
   const [pool, setPool] = useState<BattlePool | null>(null);
@@ -232,7 +275,7 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
     if (!d.subject) return;
     setPool(null);
     let alive = true;
-    api.battlePool(d.subject, d.exam).then((p) => { if (alive) setPool(p); }).catch(() => { if (alive) setPool({ total: 0, units: [], sets: [], users: BATTLE_MAX_MIN }); });
+    api.battlePool(d.subject, d.exam, roomNo).then((p) => { if (alive) setPool(p); }).catch(() => { if (alive) setPool({ total: 0, units: [], sets: [], users: BATTLE_MAX_MIN }); });
     return () => { alive = false; };
   }, [d.subject, d.exam]);
   const up = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setNotes({}); };
@@ -242,6 +285,12 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
   const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const avail = !pool ? null : d.kind === 'all' ? pool.total : d.kind === 'unit' ? pool.units.filter((u) => d.units.includes(u.unit)).reduce((a, u) => a + u.n, 0) : pool.sets.filter((s) => d.paths.includes(s.path)).reduce((a, s) => a + s.n, 0);
   const users = Math.max(BATTLE_MAX_MIN, pool?.users ?? d.max);
+  // 출제 성향 미리보기: 고른 범위의 세트별 우선 문제 수를 더한다 (개수만)
+  const mixCnt: MixCnt | null = !pool?.mix ? null : pool.sets.reduce((a, s, i) => {
+    const on = d.kind === 'all' || (d.kind === 'unit' ? d.units.includes(s.unit) : d.paths.includes(s.path));
+    const c = pool.mix!.sets[i];
+    return on && c ? { wrong: a.wrong + c.wrong, new: a.new + c.new, hard: a.hard + c.hard } : a;
+  }, { wrong: 0, new: 0, hard: 0 });
   // 범위를 바꿔 최대가 줄면 넘는 값은 최댓값으로 (가입자 수도 같음)
   useEffect(() => {
     if (avail && d.n > avail) { setD((x) => ({ ...x, n: avail })); setNotes((x) => ({ ...x, n: `범위에 ${fmt(avail)}문항뿐이라 ${fmt(avail)}문제로 맞췄어요` })); }
@@ -254,7 +303,7 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
   const submit = async () => {
     if (!ok) return;
     setBusy(true);
-    try { await onSubmit({ subject: d.subject, exam: d.exam, scope, n: Math.min(d.n, avail!), sec: d.sec, max: Math.min(d.max, users), mode: d.mode, visible: d.visible }); }
+    try { await onSubmit({ subject: d.subject, exam: d.exam, scope, n: Math.min(d.n, avail!), sec: d.sec, max: Math.min(d.max, users), mode: d.mode, visible: d.visible, mix: { kind: d.mix, share: d.share }, order: d.order }); }
     finally { setBusy(false); }
   };
   const est = battleEstMin(d.n, d.sec);
@@ -282,6 +331,7 @@ function MakeDialog({ initial: init, edit, onClose, onSubmit }: { initial?: Batt
           <button type="button" key={k} class={'mode-opt' + (d.mode === k ? ' on' : '')} onClick={() => up({ mode: k })}><span class="dot" /><span><span class="t">{BATTLE_MODE_INFO[k].letter} · {modeName(k)}</span><span class="d">{BATTLE_MODE_INFO[k].d}</span></span>{d.mode === k ? <span class="pill ok">고름</span> : <span />}</button>
         ))}
       </div></div>
+      <MixGroup d={d} up={up} avail={avail} cnt={mixCnt} people={pool?.mix?.people ?? 1} />
       <div class="egrp"><div class="lab2">문제 수<span class="muted">1 ~ 고른 범위의 문항 수</span></div>
         <NumField label="문제 수" unit="문제" value={d.n} min={1} max={Math.max(1, avail ?? d.n)} disabled={avail === 0} note={notes.n}
           onChange={(v, why) => { setD((x) => ({ ...x, n: v })); setNotes(why ? { n: why } : {}); }} /></div>
@@ -343,10 +393,12 @@ function ChatPanel({ room, cls }: { room: BattleRoomView; cls?: string }) {
 
 function ConfChips({ room, onEdit }: { room: BattleRoomView; onEdit?: () => void }) {
   const c = room.config;
-  return (
-    <div class="conf-chips"><span>{c.subject} · {examShort(c.exam)}</span><span>{room.scopeLabel}</span><span><span class="m">{c.n}</span>문제{room.short && <> → <span class="m">{room.short.have}</span></>}</span><span>문항당 <span class="m">{c.sec}</span>초</span><span>방식 {BATTLE_MODE_INFO[c.mode].letter} · {modeName(c.mode)}</span><span>최대 <span class="m">{c.max}</span>명</span>{!c.visible && <span>목록에 안 보임</span>}
+  const mixL = battleMixLabel(c);
+  return (<>
+    <div class="conf-chips"><span>{c.subject} · {examShort(c.exam)}</span><span>{room.scopeLabel}</span><span><span class="m">{c.n}</span>문제{room.short && <> → <span class="m">{room.short.have}</span></>}</span><span>문항당 <span class="m">{c.sec}</span>초</span><span>방식 {BATTLE_MODE_INFO[c.mode].letter} · {modeName(c.mode)}</span><span>최대 <span class="m">{c.max}</span>명</span>{!c.visible && <span>목록에 안 보임</span>}{mixL && <span class="mixc">{mixL}</span>}
       {onEdit && <button class="edit" onClick={onEdit}>설정 바꾸기</button>}</div>
-  );
+    {mixL && <p class="mix-sum">{battleMixSummary(c)}</p>}
+  </>);
 }
 
 function RoomScreen({ b }: { b: BattleUi }) {
@@ -399,7 +451,7 @@ function RoomScreen({ b }: { b: BattleUi }) {
         </>}
       </div>
     </div><aside><ChatPanel room={room} /></aside></div></div>
-    {editing && <MakeDialog edit initial={room.config} onClose={() => setEditing(false)} onSubmit={(c) => { if (bSend.config(c)) setEditing(false); }} />}
+    {editing && <MakeDialog edit initial={room.config} roomNo={room.no} onClose={() => setEditing(false)} onSubmit={(c) => { if (bSend.config(c)) setEditing(false); }} />}
     {b.countdownUntil && <div class="bt-cover"><div style={{ textAlign: 'center' }}><Countdown until={b.countdownUntil} />
       <div class="cd-sub">{room.config.subject} · {examShort(room.config.exam)} · {modeName(room.config.mode)} · {total}문제{total < room.config.n ? ` (숨긴 문항 ${room.config.n - total}개 빼고)` : ''} · 문항당 {room.config.sec}초</div></div></div>}
   </>;
@@ -698,12 +750,28 @@ function ResultScreen({ b }: { b: BattleUi }) {
   const myRow = end.ranking.find((r) => r.userId === meId);
   const okOf = (qi: number) => { const h = mineBy.get(qi); return mode === 'first' ? (h?.points ?? 0) > 0 : !!h?.correct; };
   const wrong = end.questions.filter((q) => !okOf(q.qi));
-  // A 는 틀린 문제 전부, B · C 는 내가 틀린 것만 체크(안 냄 · 구경은 체크 없이)
-  const preChecked = (qi: number) => mode === 'score' || mineBy.get(qi)?.value != null;
+  // 모든 방식에서 답 낸(틀린) 문제만 미리 체크(안 냄 · 구경은 체크 없이). 이미 다시 풀 목록에 있는 문제는 고를 수 없게
+  const preChecked = (qi: number) => mineBy.get(qi)?.value != null;
   const [picked, setPicked] = useState<Set<string>>(() => new Set(wrong.filter((q) => preChecked(q.qi)).map((q) => q.itemId)));
-  const [sent, setSent] = useState(false);
+  const [pinned, setPinned] = useState<Set<string>>(() => new Set());
+  const [sent, setSent] = useState(0);   // 넣은 개수 (0 = 아직)
   const [busy, setBusy] = useState(false);
   const c = room.config;
+  const pinSubject = end.questions[0]?.subject ?? c.subject;
+  useEffect(() => {
+    let alive = true;
+    api.pins(pinSubject).then((ids) => {
+      if (!alive) return;
+      const s = new Set(ids);
+      setPinned(s);
+      setPicked((p) => new Set([...p].filter((id) => !s.has(id))));
+    }).catch(() => { /* 못 불러오면 모두 고를 수 있게 둔다 */ });
+    return () => { alive = false; };
+  }, [end.battleId, pinSubject]);
+  const choosable = wrong.filter((q) => !pinned.has(q.itemId));
+  const dupN = wrong.length - choosable.length;
+  const allOn = choosable.length > 0 && choosable.every((q) => picked.has(q.itemId));
+  const toggleAll = () => setPicked(allOn ? new Set() : new Set(choosable.map((q) => q.itemId)));
   const myOk = end.mine.filter((x) => okOf(x.qi)).length;
   const myMs = end.mine.filter((x) => x.ms != null);
   const avg = myMs.length ? (myMs.reduce((a, x) => a + x.ms!, 0) / myMs.length / 1000).toFixed(1) : '-';
@@ -714,10 +782,10 @@ function ResultScreen({ b }: { b: BattleUi }) {
     ? <div class={'pod p' + k + (r.userId === meId ? ' me' : '')}><Av nick={r.nick} /><span class="nm">{r.nick}</span><span class="sc">{podSc(r)}</span><div class="blk">{r.rank}</div></div>
     : <div />;
   const send = async () => {
-    const ids = [...picked];
+    const ids = [...picked].filter((id) => !pinned.has(id));
     if (!ids.length) return;
     setBusy(true);
-    try { await api.setPins(end.questions[0]?.subject ?? c.subject, ids, true); setSent(true); toast(`다시 풀 목록에 ${ids.length}개를 넣었어요`, 'ok'); }
+    try { await api.setPins(pinSubject, ids, true); setSent(ids.length); toast(`다시 풀 목록에 ${ids.length}개를 넣었어요`, 'ok'); }
     catch (e) { toast(e instanceof ApiError ? e.message : '넣지 못했어요.', 'err'); }
     finally { setBusy(false); }
   };
@@ -786,10 +854,17 @@ function ResultScreen({ b }: { b: BattleUi }) {
       })}</div>
     </div><aside>
       {wrong.length > 0 ? (
-        <div class={'panel side-card wrong-box' + (sent ? ' sent' : '')}><div class="side-head">{mode === 'score' ? '틀린 문제' : '틀리거나 못 낸 문제'} {wrong.length}개<span class="m m2">다시 풀 목록으로</span></div>
-          {wrong.map((q) => { const h = mineBy.get(q.qi); return <label key={q.qi} class="wq"><input type="checkbox" disabled={sent} checked={picked.has(q.itemId)} onChange={() => { const s = new Set(picked); if (s.has(q.itemId)) s.delete(q.itemId); else s.add(q.itemId); setPicked(s); }} /><span><b class="m">{q.qi + 1}</b> {q.question}{!preChecked(q.qi) && <span class="muted"> ({h?.spect ? '구경' : '안 냄'})</span>}</span></label>; })}
-          <button class="primary-btn split" disabled={sent || busy || !picked.size} onClick={() => void send()}>{sent ? '넣었어요' : '다시 풀 목록에 넣기'}<span class="m m2">{picked.size}개 {sent ? '✓' : '→'}</span></button>
-          <div class="banner ok done-line" style={{ margin: '10px 0 0', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><span>넣었어요. 오답 분석 화면의 다시 풀 목록에 있어요.</span><a href={'/analysis' + qs({ subject: c.subject, exam: c.exam })}>바로 보기</a></div>
+        <div class={'panel side-card wrong-box' + (sent ? ' sent' : '')}><div class="side-head"><span>{mode === 'score' ? '틀린 문제' : '틀리거나 못 낸 문제'} {wrong.length}개</span>
+            {choosable.length > 0 && <button type="button" class="wb-all" onClick={toggleAll}>{allOn ? '모두 해제' : '모두 선택'}</button>}</div>
+          <p class="wb-note">답 낸 문제만 골라 뒀어요.{dupN ? ` 이미 다시 풀 목록에 있는 ${dupN}개는 빼요.` : ''}</p>
+          {wrong.map((q) => {
+            const h = mineBy.get(q.qi);
+            const tail = !preChecked(q.qi) && <span class="muted"> ({h?.spect ? '구경' : '안 냄'})</span>;
+            if (pinned.has(q.itemId)) return <div key={q.qi} class="wq dup"><span class="ck-dup" aria-hidden="true">✓</span><span><b class="m">{q.qi + 1}</b> {q.question}{tail} <span class="dup-tag">이미 담음</span></span></div>;
+            return <label key={q.qi} class={'wq' + (sent && picked.has(q.itemId) ? ' in' : '')}><input type="checkbox" disabled={!!sent} checked={picked.has(q.itemId)} onChange={() => { const s = new Set(picked); if (s.has(q.itemId)) s.delete(q.itemId); else s.add(q.itemId); setPicked(s); }} /><span><b class="m">{q.qi + 1}</b> {q.question}{tail} <span class="new-tag">담음</span></span></label>;
+          })}
+          <button class="primary-btn split" disabled={!!sent || busy || !picked.size} onClick={() => void send()}>{sent ? '넣었어요' : picked.size ? '다시 풀 목록에 넣기' : '넣을 문제를 골라 주세요'}<span class="m m2">{sent ? `${sent}개 ✓` : `${picked.size}개 →`}</span></button>
+          <div class="banner ok done-line" style={{ margin: '10px 0 0', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><span>{sent}개를 넣었어요. 오답 분석 화면의 다시 풀 목록에 있어요.</span><a href={'/analysis' + qs({ subject: c.subject, exam: c.exam })}>바로 보기</a></div>
         </div>
       ) : <div class="panel side-card"><div class="side-head">틀린 문제 없음</div><p class="note">모두 맞혔어요!</p></div>}
       <div class="panel side-card res-acts"><button class="primary-btn sage" onClick={bSend.dismissEnd}>같은 방에서 한 판 더</button><a class="primary-btn ghost" href="/battle">로비로</a>
