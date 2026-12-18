@@ -10,6 +10,7 @@ import type {
   ProgressState, ProgressSummary, SetProgress,
   AskAdminView, AskItemView, AskJobView, AskKind, AskStatus, PracticeAskInput, RawAnswer, EndlessPool, EndlessSummary,
   HiddenItemView, HideInput, HideResult, HotHiddenItem,
+  BattleConfig, BattlePool, BattleRoomSummary,
 } from '@quiz/core';
 import { lsGet, lsSet } from './lib/util.ts';
 
@@ -86,6 +87,11 @@ export const api = {
   rank: (itemIds: string[]) => req<RankInfo>('POST', '/me/rank', { itemIds }),
   // 지금 공부 중 · 이번 주 열공
   live: () => req<LiveSummary>('GET', '/live'),
+  // 실시간 대결 (방 · 경기는 웹소켓 lib/battle.ts)
+  battleRooms: () => req<BattleRoomSummary[]>('GET', '/battle/rooms'),
+  battleRoom: (no: string) => req<BattleRoomSummary>('GET', `/battle/rooms/${enc(no)}`),
+  battleCreate: (c: BattleConfig) => req<{ no: string }>('POST', '/battle/rooms', c),
+  battlePool: (subject: string, exam: Exam) => req<BattlePool>('GET', '/battle/pool' + q({ subject, exam })),
   livePing: (b: { setPath: string } | { subject: string; exam: Exam }) => req<unknown>('POST', '/live/ping', b),
   liveLeave: () => req<unknown>('POST', '/live/leave'),
   // 서술형 AI 채점

@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { me, toasts, updateNotice } from '../state.ts';
 import { api } from '../api.ts';
 import { route, navigate, segments } from '../lib/router.ts';
+import { battle, battlePlaying } from '../lib/battle.ts';
 
 const MenuIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
 const CloseIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
@@ -21,14 +22,15 @@ export function Layout({ children }: { children: ComponentChildren }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-  const isOn = (href: string) => href === '/' ? !['leaderboard', 'upload', 'uploads', 'my', 'settings', 'admin'].includes(segments(path)[0] ?? '') : (path === href || path.startsWith(href + '/'));
+  const isOn = (href: string) => href === '/' ? !['battle', 'leaderboard', 'upload', 'uploads', 'my', 'settings', 'admin'].includes(segments(path)[0] ?? '') : (path === href || path.startsWith(href + '/'));
   const items: [string, string][] = [
-    ['/', '홈'], ['/leaderboard', '리더보드'], ['/upload', '업로드'], ['/uploads/review', '검수 대기'],
+    ['/', '홈'], ['/battle', '대결'], ['/leaderboard', '리더보드'], ['/upload', '업로드'], ['/uploads/review', '검수 대기'],
     ['/my/uploads', '내 제출'], ['/my/reports', '내 신고'], ['/settings', '설정'],
     ...(user?.role === 'admin' ? [['/admin', '관리자'] as [string, string]] : []),
   ];
   const logout = async () => { try { await api.logout(); } catch { /* 무시 */ } me.value = null; navigate('/login'); };
-  const hideBar = PLAY_ROUTES.has(segments(path)[0] ?? '') && !!user;
+  // 대결 경기 화면(문항 · 정답 공개)도 자기 띠를 그린다
+  const hideBar = !!user && (PLAY_ROUTES.has(segments(path)[0] ?? '') || (segments(path)[0] === 'battle' && !!segments(path)[1] && battlePlaying(battle.value)));
   return (
     <>
       {!hideBar && (
@@ -36,7 +38,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
           <div class="topbar-in">
             <a class="brand" href="/">문제 실행기</a>
             {user && <>
-              <nav class="navtabs">{items.map(([h, l]) => <a key={h} href={h} class={isOn(h) ? 'on' : ''}>{l}</a>)}</nav>
+              <nav class="navtabs">{items.map(([h, l]) => <a key={h} href={h} class={isOn(h) ? 'on' : ''}>{l}{h === '/battle' && <span class="new">새</span>}</a>)}</nav>
               <span class="who">{user.nickname}</span>
               <a class="logout" href="#" onClick={(e) => { e.preventDefault(); void logout(); }}>로그아웃</a>
               <button class="menu-btn" aria-label="메뉴 열기" aria-expanded={open} onClick={() => setOpen(true)}><MenuIcon /></button>
@@ -49,7 +51,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
           <div class="head"><a class="brand" href="/">문제 실행기</a><button class="menu-btn" aria-label="메뉴 닫기" onClick={() => setOpen(false)}><CloseIcon /></button></div>
           <nav>
             {items.map(([h, l], i) => (
-              <a key={h} href={h} class={isOn(h) ? 'on' : ''}><span class="n">{String(i + 1).padStart(2, '0')}</span><span class="t">{l}</span></a>
+              <a key={h} href={h} class={isOn(h) ? 'on' : ''}><span class="n">{String(i + 1).padStart(2, '0')}</span><span class="t">{l}{h === '/battle' && <span class="new">새</span>}</span></a>
             ))}
           </nav>
           <div class="foot">

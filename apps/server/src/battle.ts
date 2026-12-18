@@ -1,0 +1,694 @@
+// 실시간 대결 (2026-12-18, 시안 battle-2026-12-18 · 방식 A 동시 답 점수전)
+//
+// 브라우저 ⇄ 웹소켓 /api/battle/ws ⇄ 이 서버. 방 목록 · 만들기는 HTTP(/api/battle/rooms).
+//   - 방 상태는 서버 메모리(BattleHub)에만 둔다. 재배포하면 열린 방은 사라지고, 끝난 판만 DB(battles · battle_players · battle_answers)에 남는다.
+//   - 연결: 로그인 쿠키 + Origin = PUBLIC_ORIGIN 확인(shell.ts 와 같은 방식). 사람마다 연결 하나(새 탭이 열리면 앞 연결을 닫는다).
+//   - 시간은 서버가 잰다(받은 시각 기준). 정답 · 인정 답 · 해설은 reveal 전까지 보내지 않고, 힌트는 아예 보내지 않는다.
+//   - 대결 답은 session_answers · 열공 점수 · 리더보드 · 첫 풀이 기록 · 복습 카드에 넣지 않는다.
+//   - 상태: waiting → countdown(3초) → question(제한 시간) → reveal(5초) → … → 끝(결과 저장 뒤 바로 waiting 으로 돌아감)
+//   - 끊김: 30초 동안 '연결 끊김'으로 기다리고, 넘으면 중도 퇴장 표시. 경기 끝나기 전엔 다시 들어오면 받아 준다(지나간 문항 0점).
+//     직접 '나가기'는 기권(그 판엔 다시 못 들어옴).
+import type { IncomingMessage, Server } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { randomInt } from 'node:crypto';
+import { Hono } from 'hono';
+import { WebSocketServer, WebSocket } from 'ws';
+import {
+  BATTLE_CHAT_MAX, BATTLE_COUNTDOWN_MS, BATTLE_DROP_MS, BATTLE_MAX, BATTLE_N, BATTLE_REVEAL_MS, BATTLE_SEC, BATTLE_TYPES, EXAMS,
+  battleClip, battlePoints, battleRanks, gradeAnswer,
+  type BattleChatMsg, type BattleConfig, type BattleEnd, type BattleMine, type BattlePool, type BattleQuestion, type BattleReveal,
+  type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type BattleServerMsg, type BattleState, type BattleType,
+  type Exam, type Item, type LiveBattleRoom,
+} from '@quiz/core';
+import type { AppContext } from './context.ts';
+import { all, run, tx } from './db.ts';
+import { hiddenIds } from './hidden.ts';
+import { requireUser, userFromCookieHeader, type Env } from './auth.ts';
+import { body, fail, now } from './util.ts';
+
+const MAX_MSG = 4 * 1024;
+const PING_MS = 25_000;
+const CHAT_KEEP = 50;
+const MAX_ROOMS = 100;
+
+export interface BattleOpts {
+  secMs: number;        // 설정의 '1초'가 실제로 몇 ms 인지 (테스트에서 줄임)
+  countdownMs: number;
+  revealMs: number;
+  dropMs: number;       // 경기 중 끊긴 사람을 '연결 끊김'으로 기다리는 시간
+  waitDropMs: number;   // 대기실에서 끊긴 사람 자리를 비우기까지
+  idleMs: number;       // 대기실 무활동이면 닫기
+  emptyMs: number;      // 아무도 없는 방(만들고 안 들어옴)을 지우기까지
+  chatGapMs: number;    // 채팅 1초 1회
+  sweepMs: number;
+}
+export const DEFAULT_BATTLE_OPTS: BattleOpts = {
+  secMs: 1000, countdownMs: BATTLE_COUNTDOWN_MS, revealMs: BATTLE_REVEAL_MS, dropMs: BATTLE_DROP_MS,
+  waitDropMs: 30_000, idleMs: 10 * 60_000, emptyMs: 60_000, chatGapMs: 1000, sweepMs: 15_000,
+};
+
+type Send = (m: BattleServerMsg) => void;
+type Value = boolean | number | string;
+interface Ans { value: Value | null; ms: number | null; correct: boolean; points: number }
+interface Player {
+  id: number; nick: string; joinedAt: number; ready: boolean;
+  conn: 'on' | 'drop' | 'gone'; dropAt: number | null; leftEarly: boolean;
+  client: Client | null; score: number; okMs: number; correct: number; answers: Map<number, Ans>;
+  lastChat: number; timer: ReturnType<typeof setTimeout> | null;
+}
+interface QItem { item: Item; setTitle: string; subject: string }
+interface Room {
+  no: string; name: string; hostId: number; config: BattleConfig; state: BattleState;
+  players: Map<number, Player>; chat: BattleChatMsg[]; kicked: Set<number>;
+  items: QItem[]; qi: number; qStart: number; deadline: number; limitMs: number; phaseEnd: number;
+  timer: ReturnType<typeof setTimeout> | null; lastActive: number; startedAt: number; lastReveal: BattleReveal | null;
+}
+
+/** 연결 하나 (웹소켓 또는 테스트용 가짜) */
+export interface Client { userId: number; nick: string; send: Send; close: () => void; roomNo: string | null }
+
+const err = (code: string, text: string): BattleServerMsg => ({ t: 'error', code, text });
+
+/** 문항이 대결에 쓸 수 있는 모양인지 (ox · choice · short, 정답이 제대로 있는 것) */
+export function battleUsable(q: Item): q is Item & { type: BattleType } {
+  if (!(BATTLE_TYPES as readonly string[]).includes(q.type)) return false;
+  if (q.type === 'ox') return typeof q.answer === 'boolean';
+  if (q.type === 'choice') return !!q.choices && q.choices.length >= 2 && Number.isInteger(q.answerIndex) && q.answerIndex! >= 0 && q.answerIndex! < q.choices.length;
+  return !!q.answers && q.answers.some((a) => typeof a === 'string' && a.trim() !== '');
+}
+
+/** 신고 대기(처리 전) 문항 ID (별칭 해소) */
+function reportedIds(app: AppContext): Set<string> {
+  return new Set(all<{ item_id: string }>(app.db, "SELECT item_id FROM reports WHERE status = 'open'").map((r) => app.resolve(r.item_id)));
+}
+
+const inScope = (s: BattleScope, set: { path: string; unit: string }) =>
+  s.kind === 'all' || (s.kind === 'unit' && s.units.includes(set.unit || '기타')) || (s.kind === 'set' && s.paths.includes(set.path));
+
+/** 범위 안에서 쓸 수 있는 문항 (숨김 · 신고 대기 · 서술형 · 계산형 · 단어집 제외) */
+export function battleItems(app: AppContext, subject: string, exam: Exam, scope: BattleScope, exclude: Set<string>): QItem[] {
+  const out: QItem[] = [];
+  const seen = new Set<string>();
+  for (const s of app.content.data.sets.values()) {
+    const sm = s.summary;
+    if (sm.subject.normalize('NFC') !== subject || sm.exam !== exam || sm.kind === '단어집') continue;
+    if (!inScope(scope, sm)) continue;
+    for (const it of s.items) {
+      const id = app.resolve(it.itemId);
+      if (seen.has(id) || exclude.has(id) || !battleUsable(it)) continue;
+      seen.add(id);
+      out.push({ item: it, setTitle: sm.title, subject });
+    }
+  }
+  return out;
+}
+
+/** 방 만들기 창: 장 · 세트별 쓸 수 있는 문항 수 */
+export function battlePool(app: AppContext, userId: number, subject: string, exam: Exam): BattlePool {
+  const ex = new Set([...hiddenIds(app, userId), ...reportedIds(app)]);
+  const units = new Map<string, number>();
+  const sets: BattlePool['sets'] = [];
+  let total = 0;
+  for (const s of app.content.data.sets.values()) {
+    const sm = s.summary;
+    if (sm.subject.normalize('NFC') !== subject || sm.exam !== exam || sm.kind === '단어집') continue;
+    const n = battleItems(app, subject, exam, { kind: 'set', paths: [sm.path] }, ex).length;
+    if (!n) continue;
+    total += n;
+    const u = sm.unit || '기타';
+    units.set(u, (units.get(u) ?? 0) + n);
+    sets.push({ path: sm.path, title: sm.title, unit: u, n });
+  }
+  sets.sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true }) || a.title.localeCompare(b.title, 'ko', { numeric: true }));
+  return { total, units: [...units].map(([unit, n]) => ({ unit, n })).sort((a, b) => a.unit.localeCompare(b.unit, 'ko', { numeric: true })), sets };
+}
+
+/** 설정 검사 (base 가 있으면 바꾼 것만 덮어쓴다). 틀리면 문구를 던진다 */
+export function cleanConfig(app: AppContext, b: Record<string, unknown>, base?: BattleConfig): BattleConfig {
+  const pick = <T>(k: string, ok: (v: unknown) => boolean, def: T | undefined, msg: string): T => {
+    const v = k in b ? b[k] : def;
+    if (v === undefined || !ok(v)) throw new Error(msg);
+    return v as T;
+  };
+  const subject = (pick<string>('subject', (v) => typeof v === 'string' && v.length <= 100, base?.subject, '과목을 골라 주세요.')).normalize('NFC');
+  const exam = pick<Exam>('exam', (v) => EXAMS.includes(v as Exam), base?.exam, '시험을 골라 주세요.');
+  const hasSets = [...app.content.data.sets.values()].some((s) => s.summary.subject.normalize('NFC') === subject && s.summary.exam === exam && s.summary.kind !== '단어집');
+  if (!hasSets) throw new Error('이 과목 · 시험에는 문제 세트가 없어요.');
+  const strs = (v: unknown) => Array.isArray(v) && v.length >= 1 && v.length <= 60 && v.every((x) => typeof x === 'string' && x.length <= 400);
+  const scope = pick<BattleScope>('scope', (v) => {
+    const s = v as BattleScope;
+    if (!s || typeof s !== 'object') return false;
+    if (s.kind === 'all') return true;
+    if (s.kind === 'unit') return strs(s.units);
+    if (s.kind === 'set') return strs(s.paths);
+    return false;
+  }, base?.scope, '범위를 골라 주세요.');
+  const cleanScope: BattleScope = scope.kind === 'all' ? { kind: 'all' } : scope.kind === 'unit' ? { kind: 'unit', units: [...new Set(scope.units.map((u) => u.normalize('NFC')))] } : { kind: 'set', paths: [...new Set(scope.paths.map((p) => p.normalize('NFC')))] };
+  const n = pick<number>('n', (v) => (BATTLE_N as readonly number[]).includes(v as number), base?.n ?? 10, '문제 수는 10 · 15 · 20 중 하나예요.');
+  const sec = pick<number>('sec', (v) => (BATTLE_SEC as readonly number[]).includes(v as number), base?.sec ?? 15, '제한 시간은 10 · 15 · 20초 중 하나예요.');
+  const max = pick<number>('max', (v) => (BATTLE_MAX as readonly number[]).includes(v as number), base?.max ?? 8, '최대 인원은 2 · 4 · 6 · 8명 중 하나예요.');
+  const mode = pick<'score'>('mode', (v) => v === 'score', base?.mode ?? 'score', '지금은 동시 답 점수전만 열 수 있어요.');
+  const visible = pick<boolean>('visible', (v) => typeof v === 'boolean', base?.visible ?? true, 'visible 은 참 · 거짓이에요.');
+  return { subject, exam, scope: cleanScope, n, sec, max, mode, visible };
+}
+
+export function scopeLabel(app: AppContext, s: BattleScope): string {
+  const more = (xs: string[]) => (xs.length <= 2 ? xs.join(' · ') : `${xs.slice(0, 2).join(' · ')} 외 ${xs.length - 2}개`);
+  if (s.kind === 'all') return '과목 전체 무작위';
+  if (s.kind === 'unit') return more(s.units);
+  return more(s.paths.map((p) => app.content.data.sets.get(p)?.summary.title ?? p.split('/').pop() ?? p));
+}
+
+function shuffle<T>(a: T[]): T[] {
+  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/** 답 형식 검사: OX = 참/거짓, 객관식 = 0-기반 번호, 단답 = 1~200자 글. 아니면 null */
+function cleanValue(q: Item, v: unknown): Value | null {
+  if (q.type === 'ox') return typeof v === 'boolean' ? v : null;
+  if (q.type === 'choice') return Number.isInteger(v) && (v as number) >= 0 && (v as number) < (q.choices?.length ?? 0) ? (v as number) : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  return s && s.length <= 200 ? s : null;
+}
+const answerOf = (q: Item): Value => (q.type === 'ox' ? q.answer as boolean : q.type === 'choice' ? q.answerIndex! : (q.displayAnswer || q.answers![0]));
+const displayOf = (q: Item): string => (q.type === 'ox' ? (q.answer ? 'O' : 'X') : q.type === 'choice' ? `${q.answerIndex! + 1}번 · ${q.choices![q.answerIndex!]}` : (q.displayAnswer || q.answers![0]));
+
+export class BattleHub {
+  rooms = new Map<string, Room>();
+  clients = new Map<number, Client>();
+  opts: BattleOpts;
+  private app: AppContext;
+  private sweeper: ReturnType<typeof setInterval>;
+
+  constructor(app: AppContext, opts: Partial<BattleOpts> = {}) {
+    this.app = app;
+    this.opts = { ...DEFAULT_BATTLE_OPTS, ...opts };
+    this.sweeper = setInterval(() => this.sweep(), this.opts.sweepMs);
+    this.sweeper.unref?.();
+  }
+  stop(): void {
+    clearInterval(this.sweeper);
+    for (const r of this.rooms.values()) { if (r.timer) clearTimeout(r.timer); for (const p of r.players.values()) if (p.timer) clearTimeout(p.timer); }
+  }
+
+  // ── 방 만들기 · 목록 ──
+  create(userId: number, nick: string, b: Record<string, unknown>): string {
+    let config: BattleConfig;
+    try { config = cleanConfig(this.app, b); } catch (e) { fail(400, (e as Error).message); }
+    const ex = new Set([...hiddenIds(this.app, userId), ...reportedIds(this.app)]);
+    if (!battleItems(this.app, config.subject, config.exam, config.scope, ex).length) fail(400, '이 범위에는 대결에 쓸 수 있는 문항(OX · 객관식 · 단답)이 없어요.');
+    if (this.rooms.size >= MAX_ROOMS) fail(503, '열린 방이 너무 많아요. 잠시 뒤에 다시 해 주세요.');
+    let no = '';
+    for (let i = 0; i < 200 && (!no || this.rooms.has(no)); i++) no = String(randomInt(1000, 10000));
+    if (this.rooms.has(no)) fail(503, '방 번호를 만들지 못했어요. 다시 해 주세요.');
+    const t = now();
+    this.rooms.set(no, {
+      no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(), chat: [{ from: null, nick: '', text: `방을 만들었어요. 방 번호 ${no} 을 친구에게 알려 주세요.`, at: t }],
+      kicked: new Set(), items: [], qi: 0, qStart: 0, deadline: 0, limitMs: 0, phaseEnd: 0, timer: null, lastActive: t, startedAt: 0, lastReveal: null,
+    });
+    return no;
+  }
+
+  summary(r: Room): BattleRoomSummary {
+    const ps = [...r.players.values()].filter((p) => p.conn !== 'gone');
+    return {
+      no: r.no, name: r.name, host: r.players.get(r.hostId)?.nick ?? '', subject: r.config.subject, exam: r.config.exam, scopeLabel: scopeLabel(this.app, r.config.scope),
+      n: r.config.n, sec: r.config.sec, max: r.config.max, state: r.state, count: ps.length, faces: ps.map((p) => p.nick).slice(0, 8),
+      qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible,
+    };
+  }
+  list(): BattleRoomSummary[] {
+    return [...this.rooms.values()].filter((r) => r.config.visible && r.players.size > 0).map((r) => this.summary(r))
+      .sort((a, b) => Number(a.state !== 'waiting') - Number(b.state !== 'waiting') || b.count - a.count || a.no.localeCompare(b.no));
+  }
+  liveRooms(): LiveBattleRoom[] {
+    return this.list().map((r) => ({ no: r.no, subject: r.subject, exam: r.exam, playing: r.state !== 'waiting', count: r.count, max: r.max }));
+  }
+  /** 지금 공부 중: 대결 방에 있는 사람(끊긴 사람 포함, 기권한 사람 제외) */
+  presence(): Map<number, { subject: string; exam: Exam; since: number; battle: { roomNo: string; qi: number; total: number; players: number } }> {
+    const m = new Map<number, { subject: string; exam: Exam; since: number; battle: { roomNo: string; qi: number; total: number; players: number } }>();
+    for (const r of this.rooms.values()) {
+      const ps = [...r.players.values()].filter((p) => p.conn !== 'gone');
+      for (const p of ps) m.set(p.id, { subject: r.config.subject, exam: r.config.exam, since: p.joinedAt, battle: { roomNo: r.no, qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, players: ps.length } });
+    }
+    return m;
+  }
+
+  // ── 연결 ──
+  /** 새 연결. 같은 사람의 앞 연결은 닫는다(방 자리는 그대로 이어받음) */
+  open(c: Client): void {
+    const prev = this.clients.get(c.userId);
+    if (prev && prev !== c) {
+      try { prev.send({ t: 'left', reason: 'other-tab' }); prev.close(); } catch { /* 무시 */ }
+      this.clients.delete(c.userId);
+      this.drop(prev);
+    }
+    this.clients.set(c.userId, c);
+  }
+
+  closed(c: Client): void {
+    if (this.clients.get(c.userId) !== c) return;   // 새 탭이 이미 자리를 차지했다
+    this.clients.delete(c.userId);
+    this.drop(c);
+  }
+
+  /** 연결이 끊긴 사람: 대기실이면 30초 뒤 자리 비움, 경기 중이면 '연결 끊김'(30초 넘으면 중도 퇴장 표시) */
+  private drop(c: Client): void {
+    const r = c.roomNo ? this.rooms.get(c.roomNo) : undefined;
+    const p = r?.players.get(c.userId);
+    c.roomNo = null;
+    if (!r || !p || p.client !== c) return;
+    p.client = null;
+    if (p.conn === 'gone') return;
+    p.conn = 'drop'; p.dropAt = now();
+    if (p.timer) clearTimeout(p.timer);
+    if (r.state === 'waiting') {
+      p.timer = setTimeout(() => { p.timer = null; if (p.conn === 'drop' && r.state === 'waiting' && this.rooms.get(r.no) === r) this.removePlayer(r, p, `${p.nick} 님의 연결이 끊겨 자리를 비웠어요.`); }, this.opts.waitDropMs);
+    } else {
+      p.timer = setTimeout(() => { p.timer = null; if (p.conn === 'drop') { p.leftEarly = true; this.broadcastRoom(r); } }, this.opts.dropMs);
+      if (r.state === 'question') this.maybeAllIn(r);
+    }
+    this.broadcastRoom(r);
+  }
+
+  message(c: Client, raw: unknown): void {
+    if (this.clients.get(c.userId) !== c) return;
+    const m = raw as Record<string, unknown>;
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'join') { if (typeof m.no === 'string' && /^\d{4}$/.test(m.no)) this.join(c, m.no); else c.send(err('bad', '방 번호 4자리를 넣어 주세요.')); return; }
+    const r = c.roomNo ? this.rooms.get(c.roomNo) : undefined;
+    const p = r?.players.get(c.userId);
+    if (!r || !p || p.client !== c) { c.send(err('no-room', '방에 들어가 있지 않아요.')); return; }
+    r.lastActive = now();
+    switch (m.t) {
+      case 'leave': return this.leave(r, p);
+      case 'ready':
+        if (r.state !== 'waiting' || p.id === r.hostId) return;
+        p.ready = m.on === true; this.broadcastRoom(r); return;
+      case 'chat': return this.chat(r, p, m.text);
+      case 'config': return this.configure(r, p, m.config);
+      case 'kick': return this.kick(r, p, m.userId);
+      case 'start': return this.start(r, p);
+      case 'answer': return this.answer(r, p, m.qi, m.value);
+      default: c.send(err('bad', '알 수 없는 요청이에요.'));
+    }
+  }
+
+  // ── 방 안 ──
+  private join(c: Client, no: string): void {
+    const r = this.rooms.get(no);
+    if (!r) { c.send(err('no-room', '없는 방이에요. 방이 닫혔거나 번호가 틀렸어요.')); return; }
+    if (c.roomNo && c.roomNo !== no) {
+      const old = this.rooms.get(c.roomNo), op = old?.players.get(c.userId);
+      if (old && op) this.leave(old, op, true);
+      c.roomNo = null;
+    }
+    const p = r.players.get(c.userId);
+    if (p) {
+      if (p.conn === 'gone') { c.send(err('forfeit', '이번 판은 기권했어요. 경기가 끝나면 다시 들어올 수 있어요.')); return; }
+      if (p.client && p.client !== c) { try { p.client.send({ t: 'left', reason: 'other-tab' }); p.client.close(); } catch { /* 무시 */ } }
+      const wasDrop = p.conn === 'drop';
+      p.client = c; p.conn = 'on'; p.dropAt = null; p.leftEarly = false;
+      if (p.timer) { clearTimeout(p.timer); p.timer = null; }
+      c.roomNo = no; r.lastActive = now();
+      if (wasDrop && r.state !== 'waiting') this.sys(r, `${p.nick} 님이 다시 연결됐어요.`, false);
+      this.broadcastRoom(r);
+      this.catchUp(r, p);
+      return;
+    }
+    if (r.state !== 'waiting') { c.send(err('playing', '경기 중인 방이에요. 끝나고 대기실로 돌아오면 들어갈 수 있어요.')); return; }
+    if (r.kicked.has(c.userId)) { c.send(err('kicked', '방장이 내보낸 방에는 다시 들어갈 수 없어요.')); return; }
+    if (this.active(r).length >= r.config.max) { c.send(err('full', '방이 꽉 찼어요.')); return; }
+    const t = now();
+    r.players.set(c.userId, { id: c.userId, nick: c.nick, joinedAt: t, ready: false, conn: 'on', dropAt: null, leftEarly: false, client: c, score: 0, okMs: 0, correct: 0, answers: new Map(), lastChat: 0, timer: null });
+    c.roomNo = no; r.lastActive = t;
+    if (!r.players.has(r.hostId)) r.hostId = c.userId;   // 만든 사람이 아직 안 들어왔거나 나갔으면 처음 들어온 사람이 방장
+    this.sys(r, `${c.nick} 님이 들어왔어요.`, false);
+    this.broadcastRoom(r);
+  }
+
+  private active(r: Room): Player[] { return [...r.players.values()].filter((p) => p.conn !== 'gone'); }
+
+  /** 나가기: 대기실이면 자리 비우기, 경기 중이면 기권 */
+  private leave(r: Room, p: Player, quiet = false): void {
+    const c = p.client;
+    if (c) { c.roomNo = null; if (!quiet) c.send({ t: 'left', reason: 'leave' }); }
+    p.client = null;
+    if (r.state === 'waiting') { this.removePlayer(r, p, `${p.nick} 님이 나갔어요.`); return; }
+    if (p.timer) { clearTimeout(p.timer); p.timer = null; }
+    p.conn = 'gone'; p.leftEarly = true;
+    this.sys(r, `${p.nick} 님이 기권했어요.`, false);
+    if (p.id === r.hostId) this.passHost(r);
+    if (!this.active(r).length) { this.finish(r); return; }
+    this.broadcastRoom(r);
+    if (r.state === 'question') this.maybeAllIn(r);
+  }
+
+  private removePlayer(r: Room, p: Player, text: string): void {
+    if (p.timer) { clearTimeout(p.timer); p.timer = null; }
+    if (p.client) p.client.roomNo = null;
+    r.players.delete(p.id);
+    if (!r.players.size) { this.close(r, null); return; }
+    if (p.id === r.hostId) this.passHost(r);
+    this.sys(r, text, false);
+    this.broadcastRoom(r);
+  }
+
+  private passHost(r: Room): void {
+    const next = this.active(r).sort((a, b) => a.joinedAt - b.joinedAt)[0];
+    if (!next) return;
+    r.hostId = next.id; next.ready = false;
+    this.sys(r, `${next.nick} 님이 새 방장이에요.`, false);
+  }
+
+  private close(r: Room, reason: 'closed' | 'restart' | null): void {
+    if (r.timer) clearTimeout(r.timer);
+    for (const p of r.players.values()) {
+      if (p.timer) clearTimeout(p.timer);
+      if (p.client) { p.client.roomNo = null; if (reason) p.client.send({ t: 'left', reason }); }
+    }
+    this.rooms.delete(r.no);
+  }
+
+  private sys(r: Room, text: string, send = true): void {
+    const msg: BattleChatMsg = { from: null, nick: '', text, at: now() };
+    r.chat.push(msg); if (r.chat.length > CHAT_KEEP) r.chat.splice(0, r.chat.length - CHAT_KEEP);
+    if (send) this.broadcast(r, { t: 'chat', msg });
+  }
+
+  private chat(r: Room, p: Player, text: unknown): void {
+    const c = p.client!;
+    if (r.state !== 'waiting') { c.send(err('chat-closed', '경기 중에는 채팅을 할 수 없어요.')); return; }
+    if (typeof text !== 'string' || !text.trim()) return;
+    const s = text.trim();
+    if ([...s].length > BATTLE_CHAT_MAX) { c.send(err('chat-long', `채팅은 ${BATTLE_CHAT_MAX}자까지예요.`)); return; }
+    const t = now();
+    if (t - p.lastChat < this.opts.chatGapMs) { c.send(err('chat-fast', '조금 천천히 보내 주세요.')); return; }
+    p.lastChat = t;
+    const msg: BattleChatMsg = { from: p.id, nick: p.nick, text: s, at: t };
+    r.chat.push(msg); if (r.chat.length > CHAT_KEEP) r.chat.splice(0, r.chat.length - CHAT_KEEP);
+    this.broadcast(r, { t: 'chat', msg });
+  }
+
+  private configure(r: Room, p: Player, cfg: unknown): void {
+    const c = p.client!;
+    if (p.id !== r.hostId) { c.send(err('not-host', '방장만 설정을 바꿀 수 있어요.')); return; }
+    if (r.state !== 'waiting') { c.send(err('playing', '경기 중에는 설정을 바꿀 수 없어요.')); return; }
+    if (!cfg || typeof cfg !== 'object') return;
+    let next: BattleConfig;
+    try { next = cleanConfig(this.app, cfg as Record<string, unknown>, r.config); } catch (e) { c.send(err('bad-config', (e as Error).message)); return; }
+    if (next.max < this.active(r).length) { c.send(err('bad-config', `지금 ${this.active(r).length}명이 있어서 최대 인원을 더 줄일 수 없어요.`)); return; }
+    if (!battleItems(this.app, next.subject, next.exam, next.scope, this.excluded(r)).length) { c.send(err('bad-config', '이 범위에는 대결에 쓸 수 있는 문항이 없어요.')); return; }
+    r.config = next;
+    for (const x of r.players.values()) x.ready = false;
+    this.sys(r, '방장이 설정을 바꿨어요. 다시 준비해 주세요.', false);
+    this.broadcastRoom(r);
+  }
+
+  private kick(r: Room, p: Player, userId: unknown): void {
+    const c = p.client!;
+    if (p.id !== r.hostId || r.state !== 'waiting') { c.send(err('not-host', '대기실에서 방장만 내보낼 수 있어요.')); return; }
+    const target = typeof userId === 'number' ? r.players.get(userId) : undefined;
+    if (!target || target.id === p.id) return;
+    r.kicked.add(target.id);
+    const tc = target.client;
+    if (tc) { tc.roomNo = null; tc.send({ t: 'left', reason: 'kick' }); }
+    target.client = null;
+    this.removePlayer(r, target, `${target.nick} 님을 내보냈어요.`);
+  }
+
+  private excluded(r: Room): Set<string> {
+    const ex = reportedIds(this.app);
+    for (const p of r.players.values()) for (const id of hiddenIds(this.app, p.id)) ex.add(id);
+    return ex;
+  }
+
+  private start(r: Room, p: Player): void {
+    const c = p.client!;
+    if (p.id !== r.hostId) { c.send(err('not-host', '방장만 시작할 수 있어요.')); return; }
+    if (r.state !== 'waiting') return;
+    for (const x of [...r.players.values()]) if (x.conn !== 'on') this.removePlayer(r, x, `${x.nick} 님의 연결이 끊겨 자리를 비웠어요.`);
+    if (!this.rooms.has(r.no)) return;
+    const ps = this.active(r);
+    if (ps.length < 2) { c.send(err('few', '2명 이상이면 시작할 수 있어요.')); return; }
+    if (ps.some((x) => x.id !== r.hostId && !x.ready)) { c.send(err('not-ready', '모두 준비하면 시작할 수 있어요.')); return; }
+    const pool = battleItems(this.app, r.config.subject, r.config.exam, r.config.scope, this.excluded(r));
+    if (!pool.length) { c.send(err('no-items', '이 범위에 낼 수 있는 문항이 없어요(참가자가 숨긴 · 신고 대기 문항 제외).')); return; }
+    r.items = shuffle(pool).slice(0, r.config.n);
+    for (const x of ps) { x.score = 0; x.okMs = 0; x.correct = 0; x.answers = new Map(); x.leftEarly = false; }
+    r.state = 'countdown'; r.qi = 0; r.startedAt = now(); r.lastReveal = null;
+    r.phaseEnd = now() + this.opts.countdownMs;
+    this.broadcastRoom(r);
+    this.broadcast(r, { t: 'countdown', ms: this.opts.countdownMs });
+    r.timer = setTimeout(() => this.ask(r, 0), this.opts.countdownMs);
+  }
+
+  private questionMsg(r: Room, p: Player): BattleServerMsg {
+    const q = r.items[r.qi];
+    const it = q.item;
+    const bq: BattleQuestion = {
+      qi: r.qi, total: r.items.length, type: it.type as BattleType, question: it.question, category: it.category,
+      ...(it.type === 'choice' ? { choices: it.choices!.slice() } : {}),
+      limitMs: r.limitMs, leftMs: Math.max(0, r.deadline - now()), setTitle: q.setTitle,
+    };
+    const a = p.answers.get(r.qi);
+    return { t: 'question', q: bq, mine: a ? { qi: r.qi, ...a } : null };
+  }
+
+  private ask(r: Room, i: number): void {
+    if (this.rooms.get(r.no) !== r) return;
+    r.timer = null;
+    r.state = 'question'; r.qi = i; r.lastReveal = null;
+    r.limitMs = r.config.sec * this.opts.secMs;
+    r.qStart = now(); r.deadline = r.qStart + r.limitMs; r.phaseEnd = r.deadline;
+    for (const p of r.players.values()) if (p.client && p.conn === 'on') p.client.send(this.questionMsg(r, p));
+    r.timer = setTimeout(() => this.reveal(r), r.limitMs);
+  }
+
+  private answer(r: Room, p: Player, qi: unknown, value: unknown): void {
+    const c = p.client!;
+    if (r.state !== 'question' || qi !== r.qi) { c.send(err('late', '이미 마감된 문제예요.')); return; }
+    if (p.answers.has(r.qi)) { c.send(err('twice', '답은 한 번만 낼 수 있어요.')); return; }
+    const t = now();
+    if (t > r.deadline) { c.send(err('late', '시간이 끝났어요.')); return; }
+    const it = r.items[r.qi].item;
+    const v = cleanValue(it, value);
+    if (v === null) { c.send(err('bad', '답 형식이 맞지 않아요.')); return; }
+    const correct = gradeAnswer(it, v);
+    const ms = t - r.qStart;
+    p.answers.set(r.qi, { value: v, ms, correct, points: battlePoints(correct, r.deadline - t, r.limitMs) });
+    c.send({ t: 'ack', qi: r.qi });
+    this.broadcast(r, { t: 'progress', qi: r.qi, submitted: this.submitted(r) });
+    this.maybeAllIn(r);
+  }
+
+  private submitted(r: Room): number[] { return [...r.players.values()].filter((p) => p.answers.has(r.qi)).map((p) => p.id); }
+
+  /** 연결된 사람(끊김 · 기권 제외)이 모두 냈으면 바로 공개 */
+  private maybeAllIn(r: Room): void {
+    if (r.state !== 'question') return;
+    const on = [...r.players.values()].filter((p) => p.conn === 'on');
+    if (on.length && on.every((p) => p.answers.has(r.qi))) this.reveal(r);
+  }
+
+  private scores(r: Room, delta?: Map<number, number>): BattleScore[] {
+    return battleRanks([...r.players.values()].map((p) => ({ userId: p.id, score: p.score, okMs: p.okMs, delta: delta?.get(p.id) ?? 0 })));
+  }
+
+  private reveal(r: Room): void {
+    if (r.state !== 'question' || this.rooms.get(r.no) !== r) return;
+    if (r.timer) { clearTimeout(r.timer); r.timer = null; }
+    const it = r.items[r.qi].item;
+    const delta = new Map<number, number>();
+    const picks: BattleReveal['picks'] = [];
+    for (const p of r.players.values()) {
+      let a = p.answers.get(r.qi);
+      if (!a) { a = { value: null, ms: null, correct: false, points: 0 }; p.answers.set(r.qi, a); }
+      p.score += a.points;
+      if (a.correct) { p.correct++; p.okMs += a.ms ?? 0; }
+      delta.set(p.id, a.points);
+      picks.push({ userId: p.id, value: typeof a.value === 'string' ? battleClip(a.value) : a.value, ms: a.ms, correct: a.correct, points: a.points });
+    }
+    const last = r.qi + 1 >= r.items.length;
+    r.state = 'reveal'; r.phaseEnd = now() + this.opts.revealMs;
+    r.lastReveal = {
+      qi: r.qi, itemId: this.app.resolve(it.itemId), answer: answerOf(it), display: displayOf(it), explanation: it.explanation ?? '', source: it.source ?? '',
+      picks, scores: this.scores(r, delta), nextMs: this.opts.revealMs, last,
+    };
+    this.broadcast(r, { t: 'reveal', r: r.lastReveal });
+    r.timer = setTimeout(() => (last ? this.finish(r) : this.ask(r, r.qi + 1)), this.opts.revealMs);
+  }
+
+  /** 다시 연결한 사람에게 지금 상황 보내기 */
+  private catchUp(r: Room, p: Player): void {
+    const c = p.client!;
+    if (r.state === 'countdown') c.send({ t: 'countdown', ms: Math.max(0, r.phaseEnd - now()) });
+    else if (r.state === 'question') c.send(this.questionMsg(r, p));
+    else if (r.state === 'reveal' && r.lastReveal) { c.send(this.questionMsg(r, p)); c.send({ t: 'reveal', r: { ...r.lastReveal, nextMs: Math.max(0, r.phaseEnd - now()) } }); }   // 문제 글도 같이
+  }
+
+  private mine(r: Room, p: Player): BattleMine[] {
+    return [...p.answers].map(([qi, a]) => ({ qi, ...a }));
+  }
+
+  private finish(r: Room): void {
+    if (this.rooms.get(r.no) !== r) return;
+    if (r.timer) { clearTimeout(r.timer); r.timer = null; }
+    const asked = r.state === 'question' || r.state === 'reveal' ? (r.state === 'reveal' ? r.qi + 1 : r.qi) : r.state === 'countdown' ? 0 : r.items.length;
+    const items = r.items.slice(0, Math.max(asked, 0));
+    r.state = 'ended';
+    const players = [...r.players.values()];
+    const ranks = battleRanks(players.map((p) => ({ p, score: p.score, okMs: p.okMs })));
+    const t = now();
+    let battleId: number | null = null;
+    if (items.length) {
+      battleId = tx(this.app.db, () => {
+        const id = run(this.app.db, `INSERT INTO battles (room_no, host_id, subject, exam, scope, mode, n, sec, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          r.no, r.hostId, r.config.subject, r.config.exam, JSON.stringify(r.config.scope), r.config.mode, items.length, r.config.sec, r.startedAt, t).id;
+        for (const x of ranks) {
+          run(this.app.db, 'INSERT INTO battle_players (battle_id, user_id, rank, score, correct, left_early) VALUES (?, ?, ?, ?, ?, ?)', id, x.p.id, x.rank, x.p.score, x.p.correct, x.p.leftEarly ? 1 : 0);
+          items.forEach((q, qi) => {
+            const a = x.p.answers.get(qi);
+            run(this.app.db, 'INSERT INTO battle_answers (battle_id, qi, item_id, user_id, value, correct, ms, points) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              id, qi, this.app.resolve(q.item.itemId), x.p.id, a && a.value !== null ? JSON.stringify(a.value) : null, a?.correct ? 1 : 0, a?.ms ?? null, a?.points ?? 0);
+          });
+        }
+        return id;
+      });
+    }
+    const end: Omit<BattleEnd, 'mine'> = {
+      battleId,
+      ranking: ranks.map((x) => {
+        const ms = [...x.p.answers.values()].filter((a) => a.ms != null).map((a) => a.ms!);
+        return { userId: x.p.id, nick: x.p.nick, rank: x.rank, score: x.p.score, correct: x.p.correct, avgMs: ms.length ? Math.round(ms.reduce((s, v) => s + v, 0) / ms.length) : null, leftEarly: x.p.leftEarly };
+      }),
+      questions: items.map((q, qi) => ({
+        qi, itemId: this.app.resolve(q.item.itemId), subject: q.subject, type: q.item.type as BattleType, question: q.item.question,
+        ...(q.item.type === 'choice' ? { choices: q.item.choices!.slice() } : {}),
+        answer: answerOf(q.item), display: displayOf(q.item), rightN: players.filter((p) => p.answers.get(qi)?.correct).length,
+      })),
+      total: items.length, players: players.length,
+    };
+    for (const p of players) if (p.client && p.conn === 'on') p.client.send({ t: 'end', end: { ...end, mine: this.mine(r, p) } });
+    // 결과를 보낸 뒤 바로 대기실로. 기권한 사람은 빠지고, 끊긴 사람은 대기실 규칙(30초 뒤 자리 비움)으로
+    for (const p of players) {
+      if (p.conn === 'gone') { r.players.delete(p.id); continue; }
+      p.ready = false; p.leftEarly = false; p.score = 0; p.okMs = 0; p.correct = 0; p.answers = new Map();
+      if (p.conn === 'drop') {
+        if (p.timer) clearTimeout(p.timer);
+        p.timer = setTimeout(() => { p.timer = null; if (p.conn === 'drop' && r.state === 'waiting' && this.rooms.get(r.no) === r) this.removePlayer(r, p, `${p.nick} 님의 연결이 끊겨 자리를 비웠어요.`); }, this.opts.waitDropMs);
+      }
+    }
+    r.state = 'waiting'; r.items = []; r.qi = 0; r.lastReveal = null; r.lastActive = t;
+    if (!this.active(r).some((p) => p.conn === 'on')) { this.close(r, null); return; }
+    if (!r.players.has(r.hostId)) this.passHost(r);
+    this.broadcastRoom(r);
+  }
+
+  // ── 보내기 ──
+  view(r: Room, me: number): BattleRoomView {
+    const inGame = r.state !== 'waiting';
+    const p = r.players.get(me);
+    return {
+      no: r.no, name: r.name, state: r.state, config: r.config, scopeLabel: scopeLabel(this.app, r.config.scope), hostId: r.hostId,
+      players: [...r.players.values()].map((x) => ({
+        id: x.id, nick: x.nick, host: x.id === r.hostId, ready: x.ready, conn: x.conn,
+        dropUntil: x.conn === 'drop' && x.dropAt != null ? x.dropAt + (inGame ? this.opts.dropMs : this.opts.waitDropMs) : null, leftEarly: x.leftEarly, me: x.id === me,
+      })),
+      chat: r.chat.slice(-CHAT_KEEP),
+      game: inGame ? {
+        qi: r.qi, total: r.items.length, scores: r.state === 'reveal' && r.lastReveal ? r.lastReveal.scores : this.scores(r),
+        mine: p ? this.mine(r, p).filter((a) => a.qi < r.qi || r.state === 'reveal') : [], submitted: r.state === 'question' ? this.submitted(r) : [],
+      } : null,
+    };
+  }
+  private broadcastRoom(r: Room): void {
+    for (const p of r.players.values()) if (p.client) p.client.send({ t: 'room', room: this.view(r, p.id) });
+  }
+  private broadcast(r: Room, m: BattleServerMsg): void {
+    for (const p of r.players.values()) if (p.client) p.client.send(m);
+  }
+
+  private sweep(): void {
+    const t = now();
+    for (const r of [...this.rooms.values()]) {
+      if (r.state !== 'waiting') continue;
+      if (!r.players.size && t - r.lastActive > this.opts.emptyMs) { this.rooms.delete(r.no); continue; }
+      if (r.players.size && t - r.lastActive > this.opts.idleMs) { this.sys(r, '10분 동안 움직임이 없어 방을 닫았어요.'); this.close(r, 'closed'); }
+    }
+  }
+}
+
+const hubs = new WeakMap<AppContext, BattleHub>();
+export function battleHub(app: AppContext): BattleHub {
+  let h = hubs.get(app);
+  if (!h) { h = new BattleHub(app); hubs.set(app, h); }
+  return h;
+}
+/** 테스트: 짧은 시간으로 바꾼 허브 */
+export function setBattleHub(app: AppContext, h: BattleHub): void { hubs.get(app)?.stop(); hubs.set(app, h); }
+
+/** node http 서버의 upgrade 에서 /api/battle/ws 를 받는다 (index.ts 에서 한 번). 다른 경로는 건드리지 않는다(shell.ts 가 처리) */
+export function attachBattle(server: Server, app: AppContext): void {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MSG, perMessageDeflate: false });
+  const alive = new WeakMap<WebSocket, boolean>();
+  const timer = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.get(ws)) { ws.terminate(); continue; }
+      alive.set(ws, false);
+      try { ws.ping(); } catch { /* 무시 */ }
+    }
+  }, PING_MS);
+  timer.unref();
+  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const path = (req.url || '').split('?')[0];
+    if (path !== '/api/battle/ws') return;
+    const deny = (code: number, msg: string) => { socket.write(`HTTP/1.1 ${code} ${msg}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); socket.destroy(); };
+    if (req.headers.origin !== app.config.publicOrigin) return deny(403, 'Forbidden');      // 다른 사이트에서 쿠키로 여는 것 차단
+    const u = userFromCookieHeader(app, req.headers.cookie);
+    if (!u) return deny(401, 'Unauthorized');
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      alive.set(ws, true); ws.on('pong', () => alive.set(ws, true));
+      const hub = battleHub(app);
+      const c: Client = {
+        userId: u.id, nick: u.nickname, roomNo: null,
+        send: (m) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); },
+        close: () => { try { ws.close(1000, 'closed'); } catch { /* 무시 */ } },
+      };
+      hub.open(c);
+      ws.on('message', (raw, isBinary) => {
+        if (isBinary) return;
+        let m: unknown;
+        try { m = JSON.parse(raw.toString()); } catch { return; }
+        try { hub.message(c, m); } catch (e) { console.error('[battle]', e); c.send(err('server', '서버 오류가 났어요.')); }
+      });
+      ws.on('close', () => hub.closed(c));
+    });
+  });
+}
+
+export function battleRoutes(): Hono<Env> {
+  const r = new Hono<Env>();
+  r.get('/battle/rooms', (c) => { requireUser(c); return c.json(battleHub(c.get('app')).list()); });
+  r.get('/battle/rooms/:no', (c) => {
+    requireUser(c);
+    const hub = battleHub(c.get('app'));
+    const room = hub.rooms.get(c.req.param('no'));
+    if (!room) fail(404, '없는 방이에요.');
+    return c.json(hub.summary(room));
+  });
+  r.post('/battle/rooms', async (c) => {
+    const u = requireUser(c);
+    const no = battleHub(c.get('app')).create(u.id, u.nickname, await body(c));
+    return c.json({ no });
+  });
+  r.get('/battle/pool', (c) => {
+    const u = requireUser(c);
+    const subject = (c.req.query('subject') ?? '').normalize('NFC'), exam = c.req.query('exam') as Exam;
+    if (!subject || !EXAMS.includes(exam)) fail(400, 'subject · exam 이 필요합니다.');
+    return c.json(battlePool(c.get('app'), u.id, subject, exam));
+  });
+  return r;
+}

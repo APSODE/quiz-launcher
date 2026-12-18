@@ -12,7 +12,7 @@ import { RulesDownload } from '../components/RulesDownload.tsx';
 import { ensureLegacyLoaded, legacyLoadFailed, practicesFor, type PracticeModule } from '../legacy/runtime.ts';
 import { DeskSubject } from './DeskSubject.tsx';
 import { useLive } from '../lib/live.ts';
-import { LiveInline, LiveLine, StudyingPanel, WeekPanel, WeekTopLine, nowIn } from '../components/Live.tsx';
+import { BattleRoomsCard, LiveInline, LiveLine, StudyingPanel, WeekPanel, WeekTopLine, nowIn } from '../components/Live.tsx';
 import { loadSetStats, lowScore, setStats, solvedCount, statOf } from '../lib/setStats.ts';
 import { loadProgressList, progressList, progressOf } from '../lib/progress.ts';
 import { GoingMeta, GoingMeter, ResumeCard, ReviewBox, Unfinished } from '../components/Resume.tsx';
@@ -409,6 +409,7 @@ function MobileSubject({ m, pos }: { m: Manifest; pos: NavPos }) {
       <ReviewBox subject={subject} exam={exam} due={review.data?.due ?? null} error={review.error} wide={false} />
       {quizSets.length > 0 && <EndlessButton subject={subject} exam={exam} />}
       <StudyingPanel live={live} m={m} subject={subject} exam={exam} fold />
+      {quizSets.length > 0 && <BattleRoomsCard live={live} subject={subject} exam={exam} />}
       <div class="rows">
         <a class="rowlink" href={'/analysis' + ctx}><div><span class="t">오답 분석</span><span class="d">장별 · 범위별 오답률, 자주 틀린 문제, 다시 풀 목록</span></div><span class="arr">→</span></a>
         <a class="rowlink" href={'/vocab' + ctx}><div><span class="t">단어 암기 테스트</span><span class="d">용어집으로 객관식 · 주관식 · 나열하기</span></div><span class="arr">→</span></a>

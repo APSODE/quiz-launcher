@@ -151,6 +151,7 @@ export function attachShell(server: Server, app: AppContext): void {
       wss.handleUpgrade(req, socket, head, (ws) => { track(ws); hub.attachClient(ws, u.id); });
       return;
     }
+    if (path.startsWith('/api/battle/')) return;   // 실시간 대결 웹소켓은 battle.ts 의 upgrade 처리가 맡는다
     socket.destroy();
   });
 }

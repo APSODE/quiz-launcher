@@ -22,6 +22,7 @@ import { askRoutes } from './ask.ts';
 import { liveRoutes } from './live.ts';
 import { shellRoutes } from './shell.ts';
 import { hiddenRoutes } from './hidden.ts';
+import { battleRoutes } from './battle.ts';
 
 export function createApp(app: AppContext): Hono<Env> {
   const root = new Hono<Env>();
@@ -74,6 +75,7 @@ export function createApp(app: AppContext): Hono<Env> {
   api.route('/', liveRoutes());
   api.route('/', shellRoutes());
   api.route('/', hiddenRoutes());
+  api.route('/', battleRoutes());
   api.notFound((c) => c.json({ error: '없는 API 입니다.' }, 404));
   root.route('/api', api);
 

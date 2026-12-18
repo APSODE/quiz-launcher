@@ -160,6 +160,17 @@ const MIGRATIONS: (string | ((db: DB) => void))[] = [
     const cols = new Set((db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name));
     if (!cols.has('former_username')) db.exec('ALTER TABLE users ADD COLUMN former_username TEXT');
   },
+  // 13: 실시간 대결(battle.ts). 방 상태는 서버 메모리, 끝난 판만 남긴다. session_answers · 열공 · 리더보드 · 첫 풀이 · 복습에는 넣지 않는다
+  `
+  CREATE TABLE IF NOT EXISTS battles (id INTEGER PRIMARY KEY, room_no TEXT NOT NULL, host_id INTEGER NOT NULL,
+    subject TEXT NOT NULL, exam TEXT NOT NULL, scope TEXT NOT NULL, mode TEXT NOT NULL,
+    n INTEGER NOT NULL, sec INTEGER NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER);
+  CREATE TABLE IF NOT EXISTS battle_players (battle_id INTEGER NOT NULL, user_id INTEGER NOT NULL, rank INTEGER, score INTEGER NOT NULL,
+    correct INTEGER NOT NULL, left_early INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (battle_id, user_id));
+  CREATE TABLE IF NOT EXISTS battle_answers (battle_id INTEGER NOT NULL, qi INTEGER NOT NULL, item_id TEXT NOT NULL, user_id INTEGER NOT NULL,
+    value TEXT, correct INTEGER NOT NULL, ms INTEGER, points INTEGER NOT NULL, PRIMARY KEY (battle_id, qi, user_id));
+  CREATE INDEX IF NOT EXISTS battle_players_user ON battle_players (user_id);
+  `,
 ];
 
 /** 활동 판정 기간 (UPLOAD_ACTIVE_DAYS 와 같음) */

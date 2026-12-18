@@ -88,7 +88,55 @@ const setLabel = (m: Manifest, p: LivePresence) => {
   if (!s) return '문제 세트';
   return s.unit && !s.title.startsWith(s.unit) ? `${s.unit} · ${s.title}` : s.title;
 };
-const hrefOf = (p: LivePresence) => p.setPath ? '/q' + qs({ path: p.setPath }) : '/review' + qs({ subject: p.subject, exam: p.exam });
+const hrefOf = (p: LivePresence) => p.battle ? '/battle/' + p.battle.roomNo : p.setPath ? '/q' + qs({ path: p.setPath }) : '/review' + qs({ subject: p.subject, exam: p.exam });
+const examShort = (e: Exam) => e.replace('고사', '');
+
+/** 지금 공부 중 한 줄. 대결 방에 있으면 '대결 중' 꼬리표 + 방 번호 · 진행 */
+function PresenceRow({ p, m, all }: { p: LivePresence; m: Manifest; all?: boolean }) {
+  if (p.battle) {
+    const b = p.battle;
+    return (
+      <a class="side-row live-row duel" href={hrefOf(p)}>
+        <span class="who"><Av nick={p.nickname} on /><span class="tt"><span><span class="n">{p.nickname}</span><span class="duel-tag">대결 중</span></span>
+          <span class="s"><b>방 {b.roomNo}</b>{all ? ` · ${p.subject} ${examShort(p.exam)}` : ''} · {b.players}명</span></span></span>
+        <span class="tm m">{b.qi ? `${b.qi}/${b.total}` : '대기실'}</span>
+      </a>
+    );
+  }
+  return (
+    <a class="side-row live-row" href={hrefOf(p)}>
+      <span class="who"><Av nick={p.nickname} on /><span class="tt"><span class="n">{p.nickname}</span><span class="s">{all ? `${p.subject} · ` : ''}{setLabel(m, p)}</span></span></span>
+      <span class="tm m">{sinceText(p.since)}</span>
+    </a>
+  );
+}
+
+/** 대결 로비 오른쪽 칸: 모든 과목의 지금 공부 중 (대결 중 표시) */
+export function StudyingAll({ live, m }: { live: LiveSummary | null; m: Manifest | null }) {
+  if (!live || !m) return null;
+  const ps = [...live.now].sort((a, b) => Number(!!b.battle) - Number(!!a.battle) || a.since - b.since);
+  return (
+    <div class="panel side-card studying">
+      <div class="sec">{ps.length ? <span class="live"><span class="pulse" aria-hidden="true" />지금 공부 중</span> : <span>지금 공부 중</span>}<span class="m">{ps.length}명</span></div>
+      {ps.map((p) => <PresenceRow key={p.nickname} p={p} m={m} all />)}
+      {!ps.length && <p class="note">지금 공부 중인 친구가 없어요.</p>}
+      <p class="note ex">대결 중인 줄을 누르면 그 방으로 가요(경기 중이면 끝날 때까지 기다려야 해요). 대결로 푼 문항은 열공 점수에 들어가지 않아요.</p>
+    </div>
+  );
+}
+
+/** 과목 화면 오른쪽 칸: 이 과목 · 시험의 열린 대결 방 수 */
+export function BattleRoomsCard({ live, subject, exam }: { live: LiveSummary | null; subject: string; exam: Exam }) {
+  const rooms = live?.battles?.filter((r) => r.subject === subject && r.exam === exam) ?? [];
+  const open = rooms.filter((r) => !r.playing && r.count < r.max).length;
+  return (
+    <a class="panel side-card battle-card" href="/battle" style={{ textDecoration: 'none', color: 'inherit' }}>
+      <span><span class="t">{rooms.length ? <>대결 방 <span class="m">{rooms.length}</span>개 열림</> : '실시간 대결'}</span>
+        <span class="d">{rooms.length ? (open ? `${open}개는 지금 들어갈 수 있어요` : '모두 경기 중이거나 꽉 찼어요') : '친구와 같은 문제를 동시에 풀고 점수로 겨뤄요'}</span></span>
+      <span class="m">→</span>
+    </a>
+  );
+}
 
 /** 과목 화면: 지금 공부 중(이름 · 푸는 세트 · 몇 분째) + 오늘 풀었지만 지금은 나간 사람 */
 export function StudyingPanel({ live, m, subject, exam, fold }: { live: LiveSummary | null; m: Manifest; subject: string; exam: Exam; fold?: boolean }) {
@@ -96,12 +144,7 @@ export function StudyingPanel({ live, m, subject, exam, fold }: { live: LiveSumm
   const ps = nowIn(live, subject, exam);
   const today = live.today.filter((x) => x.subject === subject && x.exam === exam);
   const rows = <>
-    {ps.map((p) => (
-      <a key={p.nickname} class="side-row live-row" href={hrefOf(p)}>
-        <span class="who"><Av nick={p.nickname} on /><span class="tt"><span class="n">{p.nickname}</span><span class="s">{setLabel(m, p)}</span></span></span>
-        <span class="tm m">{sinceText(p.since)}</span>
-      </a>
-    ))}
+    {ps.map((p) => <PresenceRow key={p.nickname} p={p} m={m} />)}
     {today.map((x) => (
       <div key={'t' + x.nickname} class="side-row live-row idle">
         <span class="who"><Av nick={x.nickname} idle /><span class="tt"><span class="n">{x.nickname}</span><span class="s">오늘 풀었음 · {agoText(x.at)}</span></span></span>

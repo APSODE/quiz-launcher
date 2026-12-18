@@ -4,6 +4,7 @@ import { ENDLESS_STREAK_MIN, EXAMS, type Exam, type LivePresence, type LiveSumma
 import type { AppContext } from './context.ts';
 import { all } from './db.ts';
 import { requireUser, type Env } from './auth.ts';
+import { battleHub } from './battle.ts';
 import { body, fail, now } from './util.ts';
 
 /** 신호가 이보다 오래 없으면 '지금 공부 중'에서 뺀다 (화면은 30초마다 보냄) */
@@ -53,9 +54,16 @@ export function liveSummary(app: AppContext, me: number, t = now()): LiveSummary
   const users = new Map(all<{ id: number; nickname: string; created_at: number }>(app.db, "SELECT id, nickname, created_at FROM users WHERE status = 'active'").map((u) => [u.id, u]));
   const pres = alive(app, t);
   const nowList: LivePresence[] = [];
+  // 대결 방에 있는 사람은 '대결 중'으로 (풀이 화면 신호보다 먼저). 대결로 푼 문항은 아래 열공 점수에 들어가지 않는다
+  const hub = battleHub(app);
+  const duel = hub.presence();
+  for (const [id, b] of duel) {
+    const u = users.get(id);
+    if (u && id !== me) nowList.push({ nickname: u.nickname, subject: b.subject, exam: b.exam, setPath: null, since: b.since, battle: b.battle });
+  }
   for (const [id, p] of pres) {
     const u = users.get(id);
-    if (u && id !== me) nowList.push({ nickname: u.nickname, subject: p.subject, exam: p.exam, setPath: p.setPath, since: p.since });
+    if (u && id !== me && !duel.has(id)) nowList.push({ nickname: u.nickname, subject: p.subject, exam: p.exam, setPath: p.setPath, since: p.since });
   }
   nowList.sort((a, b) => a.since - b.since);
 
@@ -118,6 +126,7 @@ export function liveSummary(app: AppContext, me: number, t = now()): LiveSummary
       .sort((a, b) => b.at - a.at).map(({ uid: _u, ...x }) => x),
     week: rows.map(({ _c, ...r }) => r),
     weekStart: dayStart(wk),
+    battles: hub.liveRooms(),
   };
 }
 

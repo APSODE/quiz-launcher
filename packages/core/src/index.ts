@@ -17,3 +17,4 @@ export * from './endless.ts';
 export * from './askmd.ts';
 export * from './cncalc.ts';
 export * from './ipbits.ts';
+export * from './battle.ts';

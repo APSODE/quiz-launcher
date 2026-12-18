@@ -1,0 +1,307 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { rmSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { serve } from '@hono/node-server';
+import { WebSocket } from 'ws';
+import { battleRanks, battlePoints, gradeAnswer, type BattleServerMsg, type Item } from '@quiz/core';
+import { makeTestApp, ORIGIN, login } from './helpers.ts';
+import { createUser } from '../src/auth.ts';
+import { createReport } from '../src/social.ts';
+import { all, get, run } from '../src/db.ts';
+import { attachBattle, battleItems, battleUsable, BattleHub, setBattleHub, type Client } from '../src/battle.ts';
+import { attachShell } from '../src/shell.ts';
+import { liveSummary } from '../src/live.ts';
+
+let t: Awaited<ReturnType<typeof makeTestApp>>;
+let hub: BattleHub;
+let setPath = '', subject = '', exam: '중간고사' | '기말고사' = '기말고사';
+let u2 = 0, u3 = 0;
+
+const OPTS = { secMs: 40, countdownMs: 20, revealMs: 40, dropMs: 120, waitDropMs: 120, chatGapMs: 0, sweepMs: 1e9 };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const until = async (f: () => boolean, ms = 3000) => { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) throw new Error('시간 초과'); await sleep(5); } };
+
+function fake(userId: number, nick: string): Client & { msgs: BattleServerMsg[]; closedN: number; last: <T extends BattleServerMsg['t']>(t: T) => Extract<BattleServerMsg, { t: T }> | undefined } {
+  const msgs: BattleServerMsg[] = [];
+  const c = {
+    userId, nick, roomNo: null as string | null, msgs, closedN: 0,
+    send: (m: BattleServerMsg) => { msgs.push(JSON.parse(JSON.stringify(m))); },
+    close: () => { c.closedN++; },
+    last: <T extends BattleServerMsg['t']>(tt: T) => [...msgs].reverse().find((m) => m.t === tt) as Extract<BattleServerMsg, { t: T }> | undefined,
+  };
+  return c;
+}
+const itemAt = (no: string, qi: number) => (hub.rooms.get(no) as any).items[qi].item as Item;
+const right = (q: Item) => (q.type === 'ox' ? q.answer : q.type === 'choice' ? q.answerIndex : q.answers![0]);
+const wrong = (q: Item) => (q.type === 'ox' ? !q.answer : q.type === 'choice' ? (q.answerIndex! + 1) % q.choices!.length : '틀린답xyz');
+
+beforeAll(async () => {
+  t = await makeTestApp();
+  hub = new BattleHub(t.ctx, OPTS);
+  setBattleHub(t.ctx, hub);
+  u2 = createUser(t.ctx, { username: 'minji', nickname: '민지', password: 'password1' }).id;
+  u3 = createUser(t.ctx, { username: 'junho', nickname: '준호', password: 'password1' }).id;
+  // 대결에 쓸 수 있는 문항이 10~20개인 세트 하나 (서술형 · 계산형 없는 곳)
+  for (const s of t.ctx.content.data.sets.values()) {
+    if (s.summary.kind === '단어집') continue;
+    const n = s.items.filter(battleUsable).length;
+    if (n >= 10 && n <= 20 && n === s.items.length) { setPath = s.summary.path; subject = s.summary.subject; exam = s.summary.exam; break; }
+  }
+  if (!setPath) throw new Error('시험용 세트를 찾지 못함');
+}, 60000);
+afterAll(() => { hub?.stop(); if (t) rmSync(t.base, { recursive: true, force: true }); });
+
+describe('점수 · 순위 공식', () => {
+  it('맞힘 100 + round(50 × 남은/제한), 틀림 0', () => {
+    expect(battlePoints(true, 15000, 15000)).toBe(150);
+    expect(battlePoints(true, 0, 15000)).toBe(100);
+    expect(battlePoints(true, 9400, 15000)).toBe(131);
+    expect(battlePoints(false, 15000, 15000)).toBe(0);
+    expect(battlePoints(true, 20000, 15000)).toBe(150);   // 넘쳐도 최대 150
+  });
+  it('동점은 맞힌 문항 답 시간 합이 짧은 쪽, 그래도 같으면 같은 순위', () => {
+    const r = battleRanks([
+      { id: 'a', score: 300, okMs: 9000 }, { id: 'b', score: 300, okMs: 7000 }, { id: 'c', score: 400, okMs: 20000 },
+      { id: 'd', score: 300, okMs: 9000 }, { id: 'e', score: 0, okMs: 0 },
+    ]);
+    expect(r.map((x) => [x.id, x.rank])).toEqual([['c', 1], ['b', 2], ['a', 3], ['d', 3], ['e', 5]]);
+  });
+});
+
+describe('문항 고르기', () => {
+  it('ox · choice · short 만, 서술형 · 계산형 제외', () => {
+    const base = { itemId: 'x', category: 'c', question: 'q' };
+    expect(battleUsable({ ...base, type: 'ox', answer: true } as Item)).toBe(true);
+    expect(battleUsable({ ...base, type: 'choice', choices: ['a', 'b'], answerIndex: 1 } as Item)).toBe(true);
+    expect(battleUsable({ ...base, type: 'choice', choices: ['a', 'b'], answerIndex: -1 } as Item)).toBe(false);
+    expect(battleUsable({ ...base, type: 'short', answers: ['답'] } as Item)).toBe(true);
+    expect(battleUsable({ ...base, type: 'essay', rubric: [] } as unknown as Item)).toBe(false);
+    expect(battleUsable({ ...base, type: 'numeric', fields: [] } as unknown as Item)).toBe(false);
+  });
+  it('참가자 누구든 숨긴 문항 · 신고 대기 문항은 빠진다', async () => {
+    const pool = battleItems(t.ctx, subject, exam, { kind: 'set', paths: [setPath] }, new Set());
+    const [hid, rep] = [pool[0].item.itemId, pool[1].item.itemId];
+    run(t.ctx.db, `INSERT INTO hidden_items (user_id, item_id, subject, exam, set_path, question, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?, '그냥 싫음', '', 0)`, u2, hid, subject, exam, setPath, 'q');
+    const repId = createReport(t.ctx, t.admin.id, rep, '오타', '시험');
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 20, sec: 10, max: 4, mode: 'score', visible: true });
+    const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지');
+    hub.open(a); hub.open(b);
+    hub.message(a, { t: 'join', no }); hub.message(b, { t: 'join', no });
+    hub.message(b, { t: 'ready', on: true });
+    hub.message(a, { t: 'start' });
+    const ids = ((hub.rooms.get(no) as any).items as { item: Item }[]).map((x) => x.item.itemId);
+    expect(ids.length).toBe(pool.length - 2);
+    expect(ids).not.toContain(hid);
+    expect(ids).not.toContain(rep);
+    hub.message(a, { t: 'leave' }); hub.message(b, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+    run(t.ctx.db, 'DELETE FROM hidden_items'); run(t.ctx.db, "UPDATE reports SET status = 'resolved' WHERE id = ?", repId);
+  });
+});
+
+describe('방 엔진', () => {
+  it('한 판: 공개 전 정답 비노출 · 모두 내면 바로 공개 · 경기 중 채팅 거부 · 끊김/복귀 · 결과 저장', async () => {
+    const before = get<{ n: number }>(t.ctx.db, 'SELECT COUNT(*) AS n FROM session_answers')!.n;
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 10, max: 4, mode: 'score', visible: true });
+    const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지');
+    hub.open(a); hub.open(b);
+    hub.message(a, { t: 'join', no }); hub.message(b, { t: 'join', no });
+    expect(a.last('room')!.room.players.map((p) => p.nick)).toEqual(['운영자', '민지']);
+    expect(a.last('room')!.room.hostId).toBe(t.admin.id);
+    // 대기실 채팅은 된다
+    hub.message(b, { t: 'chat', text: '안녕' });
+    expect(a.last('chat')!.msg).toMatchObject({ nick: '민지', text: '안녕' });
+    // 준비 전엔 시작 못 함, 방장 아닌 사람도 못 함
+    hub.message(a, { t: 'start' }); expect(a.last('error')!.code).toBe('not-ready');
+    hub.message(b, { t: 'start' }); expect(b.last('error')!.code).toBe('not-host');
+    hub.message(b, { t: 'ready', on: true });
+    hub.message(a, { t: 'start' });
+    expect(a.last('countdown')).toBeTruthy();
+    await until(() => !!a.last('question'));
+    // 문항에 정답 · 인정 답 · 해설 · 힌트가 없다
+    const q0 = a.last('question')!.q;
+    const raw = JSON.stringify(a.msgs) + JSON.stringify(b.msgs);
+    for (const k of ['"answerIndex"', '"answers"', '"explanation"', '"hint"', '"displayAnswer"', '"answer"']) expect(raw).not.toContain(k);
+    expect(q0.qi).toBe(0); expect(q0.total).toBe(10);
+    // 경기 중 채팅은 서버가 거부
+    hub.message(b, { t: 'chat', text: '정답 1번' });
+    expect(b.last('error')!.code).toBe('chat-closed');
+    expect(a.msgs.filter((m) => m.t === 'chat').length).toBe(1);
+    // 1번: 운영자 맞힘, 민지 틀림 → 둘 다 내면 마감 전에 바로 공개
+    const it0 = itemAt(no, 0);
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    expect(a.last('ack')).toEqual({ t: 'ack', qi: 0 });
+    expect(b.last('progress')).toEqual({ t: 'progress', qi: 0, submitted: [t.admin.id] });
+    expect(b.last('reveal')).toBeUndefined();
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    expect(a.last('error')!.code).toBe('twice');
+    hub.message(b, { t: 'answer', qi: 0, value: wrong(it0) });
+    const rv = b.last('reveal')!.r;
+    expect(rv.qi).toBe(0);
+    const pa = rv.picks.find((p) => p.userId === t.admin.id)!, pb = rv.picks.find((p) => p.userId === u2)!;
+    expect(pa.correct).toBe(true); expect(pa.points).toBeGreaterThanOrEqual(100); expect(pa.points).toBeLessThanOrEqual(150);
+    expect(pb).toMatchObject({ correct: false, points: 0 });
+    expect(rv.scores[0]).toMatchObject({ userId: t.admin.id, rank: 1, delta: pa.points });
+    expect(gradeAnswer(it0, rv.answer as any)).toBe(true);
+    // 2번: 민지 연결 끊김 → 운영자만 내면 바로 공개, 민지는 0점
+    await until(() => a.last('question')?.q.qi === 1);
+    hub.closed(b);
+    expect(a.last('room')!.room.players.find((p) => p.id === u2)!.conn).toBe('drop');
+    hub.message(a, { t: 'answer', qi: 1, value: wrong(itemAt(no, 1)) });
+    await until(() => a.last('reveal')?.r.qi === 1);
+    expect(a.last('reveal')!.r.picks.find((p) => p.userId === u2)).toMatchObject({ value: null, points: 0 });
+    // 30초(여기선 120ms)가 넘어도 경기 끝나기 전엔 다시 받아 준다 (지나간 문항 0점, 남은 문항부터)
+    await sleep(OPTS.dropMs + 30);
+    expect(a.last('room')!.room.players.find((p) => p.id === u2)!.leftEarly).toBe(true);
+    const b2 = fake(u2, '민지');
+    hub.open(b2); hub.message(b2, { t: 'join', no });
+    const view = b2.last('room')!.room;
+    expect(view.players.find((p) => p.id === u2)).toMatchObject({ conn: 'on', leftEarly: false });
+    expect(view.game).toBeTruthy();
+    await until(() => b2.msgs.some((m) => m.t === 'question' || m.t === 'reveal'));
+    // 나머지는 둘 다 맞힘
+    for (let qi = 2; qi < 10; qi++) {
+      await until(() => a.last('question')?.q.qi === qi && b2.last('question')?.q.qi === qi);
+      const it = itemAt(no, qi);
+      hub.message(a, { t: 'answer', qi, value: right(it) });
+      hub.message(b2, { t: 'answer', qi, value: right(it) });
+    }
+    await until(() => !!a.last('end') && !!b2.last('end'));
+    const end = a.last('end')!.end;
+    expect(end.total).toBe(10);
+    expect(end.ranking.map((r) => r.userId)).toEqual([t.admin.id, u2]);
+    expect(end.ranking[0].correct).toBe(9); expect(end.ranking[1].correct).toBe(8);
+    expect(end.mine.length).toBe(10);
+    expect(end.questions[0].rightN).toBe(1);
+    // 끝나면 대기실로 돌아가고 준비가 풀린다, 채팅이 다시 된다
+    const back = a.last('room')!.room;
+    expect(back.state).toBe('waiting');
+    expect(back.players.every((p) => !p.ready)).toBe(true);
+    hub.message(b2, { t: 'chat', text: 'gg' });
+    expect(a.last('chat')!.msg.text).toBe('gg');
+    // DB: 끝난 판만, 대결 답은 session_answers 에 안 들어간다
+    const bt = get<any>(t.ctx.db, 'SELECT * FROM battles WHERE id = ?', end.battleId)!;
+    expect(bt).toMatchObject({ room_no: no, subject, n: 10, sec: 10, mode: 'score' });
+    const bp = all<any>(t.ctx.db, 'SELECT * FROM battle_players WHERE battle_id = ? ORDER BY rank', end.battleId);
+    expect(bp.map((x) => [x.user_id, x.rank, x.correct])).toEqual([[t.admin.id, 1, 9], [u2, 2, 8]]);
+    expect(get<{ n: number }>(t.ctx.db, 'SELECT COUNT(*) AS n FROM battle_answers WHERE battle_id = ?', end.battleId)!.n).toBe(20);
+    expect(get<{ n: number }>(t.ctx.db, 'SELECT COUNT(*) AS n FROM session_answers')!.n).toBe(before);
+    hub.message(a, { t: 'leave' }); hub.message(b2, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+  }, 20000);
+
+  it('시간이 끝나면 못 낸 사람 0점으로 공개, 나가기는 기권(다시 못 들어옴), 지금 공부 중에 대결 표시', async () => {
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'all' }, n: 10, sec: 10, max: 2, mode: 'score', visible: true });
+    const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지'), c = fake(u3, '준호');
+    hub.open(a); hub.open(b); hub.open(c);
+    hub.message(a, { t: 'join', no }); hub.message(b, { t: 'join', no });
+    hub.message(c, { t: 'join', no }); expect(c.last('error')!.code).toBe('full');
+    // 목록 · 지금 공부 중
+    expect(hub.list().find((r) => r.no === no)).toMatchObject({ count: 2, max: 2, state: 'waiting' });
+    hub.message(b, { t: 'ready', on: true });
+    hub.message(a, { t: 'start' });
+    await until(() => !!a.last('question'));
+    const live = liveSummary(t.ctx, u3);
+    expect(live.now.find((p) => p.nickname === '민지')!.battle).toMatchObject({ roomNo: no, qi: 1, total: 10, players: 2 });
+    expect(live.battles!.find((r) => r.no === no)).toMatchObject({ playing: true, count: 2 });
+    // 들어오려 해도 경기 중
+    hub.message(c, { t: 'join', no }); expect(c.last('error')!.code).toBe('playing');
+    // 아무도 안 내면 제한 시간(10 × 40ms) 뒤 공개
+    const t0 = Date.now();
+    await until(() => !!a.last('reveal'), 2000);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(300);
+    expect(a.last('reveal')!.r.picks.every((p) => p.points === 0 && p.value === null)).toBe(true);
+    // 민지 기권 → 다시 못 들어옴
+    hub.message(b, { t: 'leave' });
+    expect(b.last('left')).toEqual({ t: 'left', reason: 'leave' });
+    expect(a.last('room')!.room.players.find((p) => p.id === u2)!.conn).toBe('gone');
+    hub.message(b, { t: 'join', no }); expect(b.last('error')!.code).toBe('forfeit');
+    hub.message(a, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+    // 둘 다 기권하면 그때까지 판을 남기고 방은 닫힌다
+    const last = get<any>(t.ctx.db, "SELECT * FROM battles WHERE room_no = ? ORDER BY id DESC LIMIT 1", no);
+    expect(last).toBeTruthy();
+    expect(all<any>(t.ctx.db, 'SELECT left_early FROM battle_players WHERE battle_id = ?', last.id).every((x) => x.left_early === 1)).toBe(true);
+  }, 20000);
+
+  it('방장만 설정 · 내보내기, 내보낸 사람은 다시 못 들어옴, 방장이 나가면 다음 사람이 방장', () => {
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'all' }, n: 10, sec: 15, max: 8, mode: 'score', visible: false });
+    expect(hub.list().some((r) => r.no === no)).toBe(false);   // 목록에 안 보이는 방
+    const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지'), c = fake(u3, '준호');
+    for (const x of [a, b, c]) { hub.open(x); hub.message(x, { t: 'join', no }); }
+    hub.message(b, { t: 'config', config: { n: 20 } }); expect(b.last('error')!.code).toBe('not-host');
+    hub.message(a, { t: 'config', config: { n: 20, max: 2 } }); expect(a.last('error')!.code).toBe('bad-config');
+    hub.message(a, { t: 'config', config: { n: 20, sec: 20 } });
+    expect(c.last('room')!.room.config).toMatchObject({ n: 20, sec: 20 });
+    hub.message(a, { t: 'kick', userId: u3 });
+    expect(c.last('left')).toEqual({ t: 'left', reason: 'kick' });
+    hub.message(c, { t: 'join', no }); expect(c.last('error')!.code).toBe('kicked');
+    hub.message(a, { t: 'leave' });
+    expect(b.last('room')!.room.hostId).toBe(u2);
+    hub.message(b, { t: 'leave' });
+    expect(hub.rooms.has(no)).toBe(false);
+  });
+});
+
+describe('웹소켓', () => {
+  let server: Server;
+  let base = '';
+  beforeAll(async () => {
+    server = serve({ fetch: t.app.fetch, port: 0 }) as Server;
+    await new Promise<void>((r) => server.once('listening', () => r()));
+    attachShell(server, t.ctx);
+    attachBattle(server, t.ctx);
+    base = 'ws://127.0.0.1:' + (server.address() as AddressInfo).port;
+  });
+  afterAll(() => server?.close());
+
+  const cookieOf = async (username: string, password: string) => {
+    const res = await t.app.request('/api/auth/login', { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ username, password }) });
+    return /qsid=[^;]+/.exec(res.headers.get('set-cookie') || '')![0];
+  };
+  function connect(headers: Record<string, string>): Promise<{ ws?: WebSocket; status?: number; msgs: any[] }> {
+    return new Promise((resolve) => {
+      const msgs: any[] = [];
+      const ws = new WebSocket(base + '/api/battle/ws', { headers });
+      ws.on('message', (raw) => msgs.push(JSON.parse(raw.toString())));
+      ws.on('open', () => resolve({ ws, msgs }));
+      ws.on('unexpected-response', (_req, res) => resolve({ status: res.statusCode, msgs }));
+      ws.on('error', () => {});
+    });
+  }
+
+  it('로그인 · Origin 확인, 두 명이 웹소켓으로 한 판', async () => {
+    const ca = await cookieOf('admin', 'admin1234'), cb = await cookieOf('minji', 'password1');
+    expect((await connect({ origin: ORIGIN })).status).toBe(401);
+    expect((await connect({ origin: 'https://evil.example', cookie: ca })).status).toBe(403);
+    const admin = await login(t.app);
+    const made = await admin.post('/battle/rooms', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 10, max: 4, mode: 'score', visible: true });
+    expect(made.status).toBe(200);
+    const no = made.json.no as string;
+    expect((await admin.get('/battle/rooms')).json.length).toBe(0);   // 아무도 안 들어간 방은 목록에 없음
+    const pool = await admin.get('/battle/pool?' + new URLSearchParams({ subject, exam }));
+    expect(pool.json.total).toBeGreaterThan(0);
+    const A = await connect({ origin: ORIGIN, cookie: ca }), B = await connect({ origin: ORIGIN, cookie: cb });
+    const send = (x: typeof A, m: unknown) => x.ws!.send(JSON.stringify(m));
+    const lastOf = (x: typeof A, tt: string) => [...x.msgs].reverse().find((m) => m.t === tt);
+    send(A, { t: 'join', no }); await until(() => !!lastOf(A, 'room'));
+    send(B, { t: 'join', no }); await until(() => lastOf(A, 'room')?.room.players.length === 2);
+    expect((await admin.get('/battle/rooms')).json[0]).toMatchObject({ no, count: 2 });
+    send(B, { t: 'ready', on: true }); await until(() => lastOf(A, 'room')?.room.players[1].ready === true);
+    send(A, { t: 'start' });
+    for (let qi = 0; qi < 10; qi++) {
+      await until(() => lastOf(A, 'question')?.q.qi === qi && lastOf(B, 'question')?.q.qi === qi);
+      const it = itemAt(no, qi);
+      send(A, { t: 'answer', qi, value: right(it) });
+      send(B, { t: 'answer', qi, value: qi % 2 ? right(it) : wrong(it) });
+      await until(() => lastOf(B, 'reveal')?.r.qi === qi);
+    }
+    await until(() => !!lastOf(A, 'end') && !!lastOf(B, 'end'));
+    const end = lastOf(B, 'end').end;
+    expect(end.ranking[0].userId).toBe(t.admin.id);
+    expect(end.ranking[1]).toMatchObject({ userId: u2, correct: 5 });
+    expect(end.mine.filter((m: any) => m.correct).length).toBe(5);
+    A.ws!.close(); B.ws!.close();
+  }, 20000);
+});
