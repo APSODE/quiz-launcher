@@ -144,12 +144,14 @@ export const FORMULA_CARDS: FormulaCard[] = [
   // ── NAT · DHCP ──
   { t: 'nat', h: 'NAT 종류', f: ['정적 NAT 1:1 고정', '동적 NAT 1:1 (풀에서)', 'PAT (NAT 오버로딩) 1:N — IP 와 포트 번호를 함께 바꿈'],
     ex: '', src: ['nat', 'p.12~17'] },
+  { t: 'nat', h: '패킷이 NAT 를 지날 때', f: ['나감: 출발지 사설 → 공인 (목적지 그대로)', '들어옴(응답): 목적지 공인 → 사설 (같은 표, 출발지 그대로)', 'PAT 는 포트도 바꿈 · 정적 · 동적은 IP 만'],
+    ex: '10.6.6.61:2222 → 32.8.2.66:7777 (p.19), 응답 32.8.2.66:7777 → 10.6.6.61:2222 (p.20)', src: ['nat', 'p.14 · 16 · 19 ~ 20'] },
   { t: 'nat', h: 'DHCP', f: ['UDP 67 (서버) · 68 (클라이언트)', 'Discover → Offer → Request → ACK', 'Discover: 출발 IP 0.0.0.0, 목적 255.255.255.255'],
     ex: '다른 서브넷 서버 → Relay Agent 필요 (라우터가 브로드캐스트를 버림)', src: ['nat', 'p.24~36'] },
 ];
 
 // ───────── A5 연습장 표 ─────────
-export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'pcm' | 'blank';
+export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'pcm' | 'nat' | 'blank';
 /** 틀: 이름 · 열 · 처음 줄 수 · 도움말 (도움말은 강의 근거가 있는 규칙만) */
 export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; cols: string[]; tip: string }> = {
   vlsm: { name: 'VLSM', rows: 4, cols: ['서브넷', '필요 호스트', '네트워크 주소', '마스크', '사용 범위', '브로드캐스트'],
@@ -164,11 +166,13 @@ export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; co
     tip: '같은 LAN 상대 + 게이트웨이만 ARP 에, 스위치는 출발지 MAC · 들어온 포트, IP 는 끝까지 · MAC 은 구간마다 (Chapter 6 p.6-53~60, 6-75~76, 데이터 흐름 s.14~16).' },
   pcm: { name: 'PCM 양자화', rows: 4, cols: ['표본', '값 − 최솟값', '÷ δ', '내림', '레벨', '부호'],
     tip: 'δ = D / 2ⁿ, 표본은 바로 아래 레벨로, 가장 아래 = 0…0 (추가10 p.44~52).' },
+  nat: { name: 'NAT 표', rows: 4, cols: ['사설 IP', '사설 포트', '공인 IP', '공인 포트'],
+    tip: '나갈 때 출발지를, 들어올 때 목적지를 같은 줄로 바꿉니다. PAT 는 IP 와 포트 둘 다, 정적 · 동적은 IP 만 (추가4 p.14 · 16 · 19 ~ 20).' },
   blank: { name: '빈 표', rows: 3, cols: ['', '', ''], tip: '칸 이름도 고쳐 쓸 수 있습니다.' },
 };
-export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'pcm', 'blank'];
+export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'pcm', 'nat', 'blank'];
 /** 연습 메뉴 주제 → 처음 보여 줄 틀 */
-export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm' };
+export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm', nat: 'nat' };
 
 // ───────── A6 용어 · 번호 빠른 찾기 ─────────
 /** n = 이름들(첫째가 대표), d = 뜻, u = 단원, t = 단어집 주제. 시안 _tools/extract_terms.py 가 레포 컴퓨터네트워크/단어집/*.jsx 기말고사분에서 뽑음(범위 밖 제외) */
