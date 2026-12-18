@@ -37,6 +37,7 @@ describe('용어 찾기 · 주제', () => {
     expect(cnTopicOf('encoding')).toBe('encoding');
     expect(cnTopicOf('nat')).toBe('nat');
     expect(cnTopicOf('csma')).toBe('csma');
+    expect(cnTopicOf('crc')).toBe('crc');
     expect(cnTopicOf('gbnsr')).toBe('other');
   });
 });

@@ -176,7 +176,7 @@ export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; co
 };
 export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'pcm', 'nat', 'csma', 'blank'];
 /** 연습 메뉴 주제 → 처음 보여 줄 틀 */
-export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm', nat: 'nat', csma: 'csma' };
+export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm', nat: 'nat', csma: 'csma', crc: 'blank' };
 
 // ───────── A6 용어 · 번호 빠른 찾기 ─────────
 /** n = 이름들(첫째가 대표), d = 뜻, u = 단원, t = 단어집 주제. 시안 _tools/extract_terms.py 가 레포 컴퓨터네트워크/단어집/*.jsx 기말고사분에서 뽑음(범위 밖 제외) */
