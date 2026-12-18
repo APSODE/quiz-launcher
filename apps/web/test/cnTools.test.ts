@@ -5,9 +5,9 @@ import { cnLookupSearch } from '../src/components/cn-tools/LookupPanel.tsx';
 import { cnTopicOf } from '../src/components/cn-tools/api.ts';
 
 describe('컴네 도구 상자 데이터', () => {
-  it('공식 카드 9주제 43장, 출처 · 주제가 모두 있음, 제목 겹침 없음', () => {
+  it('공식 카드 9주제 44장, 출처 · 주제가 모두 있음, 제목 겹침 없음', () => {
     expect(FORMULA_TOPICS.length).toBe(9);
-    expect(FORMULA_CARDS.length).toBe(43);
+    expect(FORMULA_CARDS.length).toBe(44);
     const topics = new Set(FORMULA_TOPICS.map((t) => t[0]));
     FORMULA_CARDS.forEach((c) => { expect(topics.has(c.t)).toBe(true); expect(FORMULA_SRC[c.src[0]]).toBeTruthy(); });
     expect(new Set(FORMULA_CARDS.map((c) => c.h)).size).toBe(FORMULA_CARDS.length);
@@ -22,7 +22,7 @@ describe('컴네 도구 상자 데이터', () => {
     expect(CN_TERMS.length).toBe(213);
     expect(CN_NUM_SECTIONS.reduce((a, s) => a + s.rows.length, 0)).toBe(46);
   });
-  it('연습장 틀 8개', () => { expect(SCRATCH_ORDER.length).toBe(8); expect(SCRATCH_ORDER.every((id) => SCRATCH_TPLS[id].cols.length > 0)).toBe(true); });
+  it('연습장 틀 9개', () => { expect(SCRATCH_ORDER.length).toBe(9); expect(SCRATCH_ORDER.every((id) => SCRATCH_TPLS[id].cols.length > 0)).toBe(true); });
 });
 
 describe('용어 찾기 · 주제', () => {
@@ -36,6 +36,7 @@ describe('용어 찾기 · 주제', () => {
     expect(cnTopicOf('arp')).toBe('arp');
     expect(cnTopicOf('encoding')).toBe('encoding');
     expect(cnTopicOf('nat')).toBe('nat');
+    expect(cnTopicOf('csma')).toBe('csma');
     expect(cnTopicOf('gbnsr')).toBe('other');
   });
 });

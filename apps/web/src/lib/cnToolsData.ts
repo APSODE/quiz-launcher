@@ -128,6 +128,8 @@ export const FORMULA_CARDS: FormulaCard[] = [
   // ── 다중 접근 · 무선 ──
   { t: 'csma', h: '802.11 백오프 타이머', f: ['타이머 = rand(0, 2^m − 1) × 슬롯 시간', 'm = 5 (처음), 재전송마다 + 1, 최대 10', 'Busy 가 되면 멈췄다가 남은 값부터 이어서'],
     ex: '처음 0~31 · 1차 재전송 0~63 · 5차부터 0~1023', src: ['w8', 'p.14~15, 20'] },
+  { t: 'csma', h: 'CSMA/CA 1 · 2단계 · ACK', f: ['1단계: DIFS 동안 여러 번 감지(전파지연 차이 대비)', '2단계: Idle 이어도 백오프 타이머만큼 대기, Idle 슬롯마다 −1, 0 이면 전송', 'Busy → 멈춤, 다시 뽑지 않고 이어감', '에러 없으면 ACK, 에러면 무응답 → 타임아웃 후 재전송'],
+    ex: '', src: ['w8', 'p.13, 15, 17'] },
   { t: 'csma', h: 'ALOHA · CSMA/CD 효율', f: ['Slotted ALOHA 최대 1/e ≈ 37%', 'Pure ALOHA 최대 1/(2e) ≈ 18%', 'CSMA/CD 효율 = 1 / (1 + 5 · t_prop / t_trans)'],
     ex: 't_prop → 0 이면 효율 → 1', src: ['ch6', 'p.29, 33, 43'] },
   { t: 'csma', h: '802.11 주소 칸', f: ['Address 1 = 무선으로 받는 쪽 (단말 · AP)', 'Address 2 = 무선으로 보내는 쪽', 'Address 3 = AP 와 연결된 라우터 인터페이스'],
@@ -151,7 +153,7 @@ export const FORMULA_CARDS: FormulaCard[] = [
 ];
 
 // ───────── A5 연습장 표 ─────────
-export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'pcm' | 'nat' | 'blank';
+export type ScratchTplId = 'vlsm' | 'rtable' | 'rip' | 'frag' | 'arp' | 'pcm' | 'nat' | 'csma' | 'blank';
 /** 틀: 이름 · 열 · 처음 줄 수 · 도움말 (도움말은 강의 근거가 있는 규칙만) */
 export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; cols: string[]; tip: string }> = {
   vlsm: { name: 'VLSM', rows: 4, cols: ['서브넷', '필요 호스트', '네트워크 주소', '마스크', '사용 범위', '브로드캐스트'],
@@ -168,11 +170,13 @@ export const SCRATCH_TPLS: Record<ScratchTplId, { name: string; rows: number; co
     tip: 'δ = D / 2ⁿ, 표본은 바로 아래 레벨로, 가장 아래 = 0…0 (추가10 p.44~52).' },
   nat: { name: 'NAT 표', rows: 4, cols: ['사설 IP', '사설 포트', '공인 IP', '공인 포트'],
     tip: '나갈 때 출발지를, 들어올 때 목적지를 같은 줄로 바꿉니다. PAT 는 IP 와 포트 둘 다, 정적 · 동적은 IP 만 (추가4 p.14 · 16 · 19 ~ 20).' },
+  csma: { name: 'CSMA/CA', rows: 4, cols: ['차례', 'Idle 시작', 'DIFS 끝', 'A', 'C', 'D', '보내는 단말', '시각'],
+    tip: '시각 = 채널이 빈 시각(ACK 끝) + DIFS + 가장 작은 카운터 × 슬롯. 나머지는 그만큼 줄고 멈췄다가 이어감 (무선 MAC p.13~15, 20).' },
   blank: { name: '빈 표', rows: 3, cols: ['', '', ''], tip: '칸 이름도 고쳐 쓸 수 있습니다.' },
 };
-export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'pcm', 'nat', 'blank'];
+export const SCRATCH_ORDER: ScratchTplId[] = ['vlsm', 'rtable', 'rip', 'frag', 'arp', 'pcm', 'nat', 'csma', 'blank'];
 /** 연습 메뉴 주제 → 처음 보여 줄 틀 */
-export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm', nat: 'nat' };
+export const SCRATCH_BY_TOPIC: Partial<Record<CnTopic, ScratchTplId>> = { subnet: 'vlsm', routing: 'rtable', frag: 'frag', arp: 'arp', encoding: 'pcm', nat: 'nat', csma: 'csma' };
 
 // ───────── A6 용어 · 번호 빠른 찾기 ─────────
 /** n = 이름들(첫째가 대표), d = 뜻, u = 단원, t = 단어집 주제. 시안 _tools/extract_terms.py 가 레포 컴퓨터네트워크/단어집/*.jsx 기말고사분에서 뽑음(범위 밖 제외) */

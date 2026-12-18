@@ -11,9 +11,9 @@ export interface ToolApi {
   toast(msg: string, tone?: 'ok' | 'err' | 'info'): void;
 }
 
-/** 연습 메뉴 id(플러그인 파일 4_서브넷_슈퍼넷 · 5_라우팅_테이블 · 6_RTT_혼잡제어 · 7_IP_단편화 · 8_ARP_스위치_헤더 · 9_신호_인코딩 · 10_NAT_PAT) → 도구 상자 주제 */
+/** 연습 메뉴 id(플러그인 파일 4_서브넷_슈퍼넷 · 5_라우팅_테이블 · 6_RTT_혼잡제어 · 7_IP_단편화 · 8_ARP_스위치_헤더 · 9_신호_인코딩 · 10_NAT_PAT · 11_CSMA_CA) → 도구 상자 주제 */
 export function cnTopicOf(practiceId: string): CnTopic {
-  return ({ subnet: 'subnet', routing: 'routing', rttcwnd: 'rtt', frag: 'frag', arp: 'arp', encoding: 'encoding', nat: 'nat' } as Record<string, CnTopic>)[practiceId] ?? 'other';
+  return ({ subnet: 'subnet', routing: 'routing', rttcwnd: 'rtt', frag: 'frag', arp: 'arp', encoding: 'encoding', nat: 'nat', csma: 'csma' } as Record<string, CnTopic>)[practiceId] ?? 'other';
 }
 
 /** 답 칸에 넣기, 답 칸이 없으면 클립보드에 복사 */

@@ -54,6 +54,13 @@ if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그�
     exit 1
   fi
 fi
+# 컴퓨터네트워크 CSMA/CA 백오프 엔진(시간 축 · 카운터 · 충돌 뒤 재전송)을 고친 커밋이면 참조 구현(1µs 씩 흘리는 시뮬레이터)과 비교
+if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그인/컴퓨터네트워크/11_' || git -c core.quotepath=false diff --cached --name-only | grep -q '^tools/cn-csma-check.js'; then
+  if ! node tools/cn-csma-check.js 300; then
+    echo "[pre-commit] CSMA/CA 백오프 엔진이 참조 구현과 다르게 계산합니다. 커밋을 멈췄습니다." >&2
+    exit 1
+  fi
+fi
 # 운영체제 RAID 계산 엔진을 고친 커밋이면 참조 구현과 비교
 if git -c core.quotepath=false diff --cached --name-only | grep -q '^플러그인/운영체제/8_' || git -c core.quotepath=false diff --cached --name-only | grep -q '^tools/os-raid-calc.js'; then
   if ! node tools/os-raid-calc.js --self-test 500; then
