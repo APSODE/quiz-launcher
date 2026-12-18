@@ -97,12 +97,13 @@
   { "subject": "융합프로젝트", "grade": 2, "semester": 2, "exams": ["기말고사"],
     "scope": {
       "기말고사": {
-        "rev": 1,
-        "updatedAt": "2026-11-27",
+        "rev": 2,
+        "updatedAt": "2026-12-18",
         "units": [],
-        "include": ["전 범위 — 수업자료 0~11장 전부 (중간고사 없음)", "0 프로토콜 설계 · 1 네트워크 프로그래밍 개요 · 2 자바 IO 스트림 · 3 소켓 기초", "4 TCP 클라이언트 · 5 TCP 서버 · 6 UDP · 7 프로그램 구현 개선 · 8 소켓 옵션", "9 JDBC 프로그래밍과 MVC 모델 · 10 트랜잭션 관리와 DB 설계 기초 · 11 MyBatis"],
+        "include": ["전 범위 — 수업자료 0~12장 전부 (중간고사 없음)", "0 프로토콜 설계 · 1 네트워크 프로그래밍 개요 · 2 자바 IO 스트림 · 3 소켓 기초", "4 TCP 클라이언트 · 5 TCP 서버 · 6 UDP · 7 프로그램 구현 개선 · 8 소켓 옵션", "9 JDBC 프로그래밍과 MVC 모델 · 10 트랜잭션 관리와 DB 설계 기초 · 11 MyBatis · 12 멀티쓰레드", "커넥션 풀과 트랜잭션 강의(예제 3주차 zip 속 pptx — DBCP 속성 · db 설정 파일 · ACID · 격리 수준 · setAutoCommit · SQLException)"],
         "exclude": [],
-        "note": "2026-11-27 건보 지시: 기말 전 범위(중간고사 없음). 족보 없음 — trend 미작성."
+        "trend": "기출 4회분(2019 · 2020 · 2021 · 2024 기말) 분석 2026-12-19. 회차 가중 2024 = 4(출제자 바뀜: DB 이광희 · 네트워크 김선명, 지금 수업자료와 일치) · 2021 = 3 · 2020 = 2 · 2019 = 1. 형식: 매년 DB 절반 · 네트워크(소켓 + 쓰레드) 절반, 배점 대부분이 코드 빈칸(한 줄 직접 쓰기)과 용어 단답, 짧은 서술 조금. 2024 형식(가장 중요): DB ① 테이블 주고 UPDATE SQL 작성 ② 어노테이션 개념 · DTO 쓰는 이유 · 싱글톤 패턴 개념 ③ setAutoCommit · commit · rollback 코드 빈칸 ④ ACID 빈칸 단답 ⑤ 등호 · 부등호로 maxTotal · initialSize · maxIdle · minIdle 관계 ⑥ PooledDataSource 코드 · DriverManager.getConnection(url, …) 주고 설정 파일(db.properties/yml)에 들어갈 내용 / 네트워크 ① 개념 OX 15개 ② 쓰레드 run · start 빈칸 ③ TCP 서버 연결 코드 빈칸. 출제 비중 순서: ① 쓰레드 생성 · 실행 — 4회 전부(Thread 상속 시 run 오버라이딩 · start 호출, Runnable이 선호되는 이유 = 단일 상속, Runnable 객체는 new Thread(new X()) 후 start) ② JDBC 코드 빈칸 3회(PreparedStatement 쿼리 · setXxx · executeUpdate, executeQuery · rs.next() · rs.getString/getInt, executeUpdate 반환형 int, DriverManager.getConnection, Statement · ResultSet 역할) ③ 트랜잭션 · ACID 3회(Consistency = Preserve correct status, Isolation = 트랜잭션 간 간섭 없음, setAutoCommit(false) → commit/rollback, 격리 수준과 Dirty · Non-Repeatable · Phantom Read 대응) ④ TCP 서버 코드 빈칸 3회(new ServerSocket(포트) · accept() · BufferedReader.readLine() · write · flush, 서버 소켓은 ServerSocket · 클라이언트는 Socket 생성자) ⑤ DTO · DAO · MVC · 싱글톤(private 생성자) · 어노테이션(Lombok) 3회 ⑥ 커넥션 풀 2회(maxTotal ≥ initialSize, maxIdle ≥ minIdle, maxTotal = maxIdle 바람직 — maxTotal > maxIdle이면 반납 때 삭제 · 재생성 반복, 설정 정보는 외부 파일로) ⑦ UDP 코드 빈칸 2회(new DatagramSocket(포트) · new DatagramPacket(buf, len) · receive · send) ⑧ synchronized 동시 실행 판단 2회(같은 this 잠금 = 동시 불가, 서로 다른 객체 = 동기화 안 됨) ⑨ 서버가 먼저 TCP 종료 → 클라이언트 read()가 -1(readLine null) 2회 ⑩ 서버 소켓 개수(TCP = 대기 1 + 클라이언트 수, UDP = 1) · 3 Tiered(Presentation · Processing · Data) · ResultSet 속성(Concurrency = 수정 가능 여부) · MyBatis resultMap(컬럼명 ≠ 속성명) · selectList 각 1회. 족보 직접 출제 없는 0 · 2 · 3 · 7 · 8장(프로토콜 설계 · IO 스트림 · 소켓 기초 · 구현 개선 · 소켓 옵션)은 2024 네트워크 개념 OX 15개로만 나올 가능성 → OX 위주. 모의고사 권장 구성: DB 50(코드 빈칸 · SQL 작성 · ACID/격리 수준/커넥션 풀 단답) + 네트워크 50(OX 15 · 쓰레드 빈칸 · TCP/UDP 서버 코드 빈칸 · synchronized 판단).",
+        "note": "2026-11-27 건보 지시: 기말 전 범위(중간고사 없음). 족보 없음 — trend 미작성. 2026-12-19 기출 4회분(19 · 20 · 21 · 24)으로 trend 작성, include에 12장 · 커넥션 풀과 트랜잭션 강의 추가."
       }
     } },
   { "subject": "확률및통계", "grade": 2, "semester": 2, "exams": ["기말고사"],
