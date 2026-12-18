@@ -105,8 +105,8 @@
 .primary-btn.sage:hover { background: #9fd9b4; }
 .primary-btn.ready-on { background: var(--ok); color: #fff; }
 
-.chat { display: flex; flex-direction: column; height: 460px; padding: 14px 16px 12px; }
-.chat .side-head { margin-bottom: 4px; }
+.bt-chat { display: flex; flex-direction: column; height: 460px; padding: 14px 16px 12px; }
+.bt-chat .side-head { margin-bottom: 4px; }
 .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px 2px 10px; }
 .msg { display: grid; grid-template-columns: 26px 1fr; gap: 8px; font-size: 14px; line-height: 1.5; }
 .msg .who2 { font-size: 12px; font-weight: 700; color: var(--sub); }
@@ -121,7 +121,7 @@
 @media (max-width: 860px) {
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .seat { min-height: 104px; padding: 12px; }
-  .chat { height: 320px; }
+  .bt-chat { height: 320px; }
   .start-bar { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; z-index: 5; }
   .start-bar .primary-btn { max-width: none; }
 }
@@ -171,9 +171,9 @@
 .sdots i { width: 10px; height: 10px; border-radius: 50%; background: var(--wait-bg); box-shadow: inset 0 0 0 1px var(--off-line); }
 .sdots i.on { background: var(--band); box-shadow: none; }
 .sdots i.drop { background: var(--bad-bg); box-shadow: inset 0 0 0 1px #F2B59C; }
-.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--wait-bg); border-top-color: var(--ink); animation: spin 1s linear infinite; flex: none; }
+.bt-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--wait-bg); border-top-color: var(--ink); animation: spin 1s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bt-spin { animation: none; } }
 .lock-note { font-size: 12px; color: var(--sub); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
 
 /* 고른 답 (잠김) */
@@ -250,9 +250,9 @@
 @media (max-width: 960px) { .pband .q { font-size: 19px; } }
 
 /* 3·2·1 시작 · 연결 끊김 */
-.cover { position: fixed; inset: 0; z-index: 90; background: rgba(33,33,31,.86); display: flex; align-items: center; justify-content: center; padding: 20px; color: var(--band-ink); }
-.cover .cd { font-family: var(--mono); font-size: 140px; font-weight: 600; line-height: 1; animation: pop .9s ease-out; }
-.cover .cd-sub { font-size: 15px; color: var(--band-sub); margin-top: 10px; text-align: center; }
+.bt-cover { position: fixed; inset: 0; z-index: 90; background: rgba(33,33,31,.86); display: flex; align-items: center; justify-content: center; padding: 20px; color: var(--band-ink); }
+.bt-cover .cd { font-family: var(--mono); font-size: 140px; font-weight: 600; line-height: 1; animation: pop .9s ease-out; }
+.bt-cover .cd-sub { font-size: 15px; color: var(--band-sub); margin-top: 10px; text-align: center; }
 @keyframes pop { 0% { transform: scale(1.4); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 100% { opacity: .9; } }
 .drop-card { width: 100%; max-width: 420px; background: var(--card); color: var(--ink); border-radius: 22px; padding: 24px; text-align: center; }
 .drop-card .ring { margin: 0 auto 12px; width: 92px; height: 92px; }
@@ -376,8 +376,8 @@
 .myscore .gain.off { color: var(--band-sub); }
 .verdict-line.mid { color: var(--band-ink); }
 .verdict-line.off { color: var(--band-sub); }
-.seg .s { background: rgba(255,255,255,.08); }
-.seg .o { background: rgba(255,255,255,.35); }
+.bt-seg .s { background: rgba(255,255,255,.08); }
+.bt-seg .o { background: rgba(255,255,255,.35); }
 .mode-tip { font-size: 12px; font-weight: 700; color: var(--ink); }
 .sdots i.x { background: var(--bad-bg); box-shadow: inset 0 0 0 1.5px var(--bad-band); }
 .lr-row .sc2 b small { font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--faint); margin-left: 1px; }
@@ -396,7 +396,7 @@
 /* B: 틀려서 잠김 */
 .wait-card.locked { box-shadow: inset 0 0 0 1.5px #F2B59C; background: #FFF8F4; }
 .wait-card.locked .t { color: var(--bad-tag); }
-.wait-card.locked .spin { border-top-color: var(--bad-tag); }
+.wait-card.locked .bt-spin { border-top-color: var(--bad-tag); }
 .short-panel.b-lock .input.short1:disabled { border-color: #F2B59C; background: var(--bad-bg); color: var(--bad-tag); -webkit-text-fill-color: var(--bad-tag); text-decoration: line-through; }
 .choice .tg2.ng { color: var(--bad-tag); }
 

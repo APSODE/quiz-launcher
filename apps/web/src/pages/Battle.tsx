@@ -276,7 +276,7 @@ function ChatPanel({ room, cls }: { room: BattleRoomView; cls?: string }) {
   const myId = room.players.find((p) => p.me)?.id;
   const send = (e: Event) => { e.preventDefault(); const v = text.trim(); if (!v) return; if (bSend.chat(v)) setText(''); };
   return (
-    <div class={'panel side-card chat' + (cls ? ' ' + cls : '')}><div class="side-head">채팅<span class="m m2">방 안에서만 · 나가면 사라져요</span></div>
+    <div class={'panel side-card bt-chat' + (cls ? ' ' + cls : '')}><div class="side-head">채팅<span class="m m2">방 안에서만 · 나가면 사라져요</span></div>
       <div class="chat-list" ref={ref}>
         {room.chat.map((m, i) => m.from == null ? <div key={i} class={'msg sys' + (m.warn ? ' warn' : '')}>{m.text}</div>
           : m.from === myId ? <div key={i} class="msg mine"><span class="bub">{m.text}</span></div>
@@ -347,7 +347,7 @@ function RoomScreen({ b }: { b: BattleUi }) {
       </div>
     </div><aside><ChatPanel room={room} /></aside></div></div>
     {editing && <MakeDialog edit initial={room.config} onClose={() => setEditing(false)} onSubmit={(c) => { if (bSend.config(c)) setEditing(false); }} />}
-    {b.countdownUntil && <div class="cover"><div style={{ textAlign: 'center' }}><div class="cd" key={left}>{left}</div>
+    {b.countdownUntil && <div class="bt-cover"><div style={{ textAlign: 'center' }}><div class="cd" key={left}>{left}</div>
       <div class="cd-sub">{room.config.subject} · {examShort(room.config.exam)} · {modeName(room.config.mode)} · {total}문제{total < room.config.n ? ` (숨긴 문항 ${room.config.n - total}개 빼고)` : ''} · 문항당 {room.config.sec}초</div></div></div>}
   </>;
 }
@@ -580,9 +580,9 @@ function GameScreen({ b }: { b: BattleUi }) {
   } else if (spect) {
     status = <div class="wait-card spect"><span class="eye" aria-hidden="true">구경</span><span><span class="t">구경 중이에요 · 답은 낼 수 없어요</span><span class="s">{(meP.out ?? 0) + 1}번째 문제에서 탈락했어요. 문제와 정답 공개는 끝까지 볼 수 있어요.</span></span>{cnt}</div>;
   } else if (bLock) {
-    status = <div class="wait-card locked"><span class="spin" aria-hidden="true" /><span><span class="t">틀렸어요 · 다른 사람을 기다리는 중</span><span class="s">이 문제는 다시 낼 수 없어요. 누가 맞히거나 시간이 끝나면 공개돼요. 감점은 없어요.</span></span>{cnt}</div>;
+    status = <div class="wait-card locked"><span class="bt-spin" aria-hidden="true" /><span><span class="t">틀렸어요 · 다른 사람을 기다리는 중</span><span class="s">이 문제는 다시 낼 수 없어요. 누가 맞히거나 시간이 끝나면 공개돼요. 감점은 없어요.</span></span>{cnt}</div>;
   } else if (mine != null) {
-    status = <div class="wait-card"><span class="spin" aria-hidden="true" /><span><span class="t">답을 냈어요 · 다른 사람을 기다리는 중</span><span class="s">{mode === 'survive' ? '남은 사람이 모두 내거나 시간이 끝나면 공개돼요' : '모두 내거나 시간이 끝나면 정답이 공개돼요'}</span></span>{cnt}</div>;
+    status = <div class="wait-card"><span class="bt-spin" aria-hidden="true" /><span><span class="t">답을 냈어요 · 다른 사람을 기다리는 중</span><span class="s">{mode === 'survive' ? '남은 사람이 모두 내거나 시간이 끝나면 공개돼요' : '모두 내거나 시간이 끝나면 정답이 공개돼요'}</span></span>{cnt}</div>;
   } else {
     const kb = type === 'ox' ? 'O · X 키로 바로 낼 수 있어요' : type === 'choice' ? '숫자 키로 바로 낼 수 있어요' : '';
     const tip = early ? <span class="mode-tip early-tip">{Math.max(1, Math.ceil((q!.open - now) / 1000))}초 뒤에 답할 수 있어요</span>
@@ -603,7 +603,7 @@ function GameScreen({ b }: { b: BattleUi }) {
   return <>
     <section class={'pband mode-' + BATTLE_MODE_INFO[mode].letter + (spect ? ' spect' : '')}><div class="pband-in">
       <div class="pbar"><button class="back" onClick={() => setQuit(true)}>← 나가기</button><span class="gbar-mid">방 {room.no} · {modeName(mode)} · {mode === 'survive' ? `남은 ${aliveN}/${allN}명` : `${room.players.filter((p) => p.conn !== 'gone').length}명`}</span><span class="m">{qi + 1} / {total}</span></div>
-      <div class="seg">{Array.from({ length: total }, (_, i) => <span key={i} class={segCls(i)} />)}</div>
+      <div class="seg bt-seg">{Array.from({ length: total }, (_, i) => <span key={i} class={segCls(i)} />)}</div>
       <div class="qhead"><span class="big">{String(qi + 1).padStart(2, '0')}</span><span class="qmeta">{TYPE_LABEL[type]}</span>
         <div class="timer-wrap">{head}
           <div class={'ring' + (rv ? ' done' : hurry ? ' hurry' : '')}><svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="26" /><circle class="fgc" cx="30" cy="30" r="26" stroke-dasharray={C.toFixed(1)} stroke-dashoffset={(C * (1 - pct)).toFixed(1)} /></svg><span class="sec2">{rv ? '공개' : Math.ceil(leftMs / 1000)}</span></div></div></div>
@@ -626,7 +626,7 @@ function DropCover({ since }: { since: number }) {
   const left = Math.max(0, since + BATTLE_DROP_MS - Date.now());
   const C = 163.4;
   return (
-    <div class="cover" role="alertdialog" aria-label="연결 끊김"><div class="drop-card">
+    <div class="bt-cover" role="alertdialog" aria-label="연결 끊김"><div class="drop-card">
       <div class="ring"><svg viewBox="0 0 60 60"><circle class="bgc" cx="30" cy="30" r="26" /><circle class="fgc" cx="30" cy="30" r="26" stroke-dasharray="163.4" stroke-dashoffset={(C * (1 - left / BATTLE_DROP_MS)).toFixed(1)} /></svg><span class="sec2">{Math.ceil(left / 1000)}</span></div>
       <h2>연결이 끊겼어요</h2><p>다시 연결하는 중이에요. 와이파이 · 데이터를 확인해 주세요.</p>
       <div class="rules2">· <b>30초 안에</b> 돌아오면 그대로 이어서 풀어요. 지금까지 점수는 그대로예요.<br />· 끊긴 동안 지나간 문항은 0점이에요.<br />· 30초가 넘으면 결과에 <b>중도 퇴장</b>으로 남지만, 경기가 끝나기 전에 돌아오면 남은 문항부터 이어서 풀 수 있어요.</div>
