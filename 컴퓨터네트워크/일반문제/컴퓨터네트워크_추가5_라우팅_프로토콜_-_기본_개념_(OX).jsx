@@ -1,5 +1,5 @@
-// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"라우팅 프로토콜 기본 개념","title":"추가5: 라우팅 프로토콜 - 기본 개념 (OX)","topic":"추가5 라우팅 프로토콜 - 기본 개념","scopeRev":12,"uploader":"ahfoqksmf"};
+// 교체 업로드: 이건보(apsode) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가5: 라우팅 프로토콜 - 기본 개념 (OX)","topic":"추가5 라우팅 프로토콜 - 기본 개념","scopeRev":13,"uploader":"ahfoqksmf"};
 
 const QUESTIONS = [
   {"id":"umxu5ovu6ezaq","category":"라우팅 테이블","question":"라우터는 처음 켜졌을 때 직접 연결된 네트워크 정보만 라우팅 테이블에 가지고 있다.","answer":true,"explanation":"직접 연결되지 않은 네트워크는 라우팅 프로토콜이 동작하면서 테이블에 추가된다.","source":"추가5 라우팅 프로토콜 기본 개념 p.3~7","difficulty":"표준"},

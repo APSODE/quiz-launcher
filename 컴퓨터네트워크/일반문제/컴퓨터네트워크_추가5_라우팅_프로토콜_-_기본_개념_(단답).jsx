@@ -1,5 +1,5 @@
-// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"라우팅 프로토콜 기본 개념","title":"추가5: 라우팅 프로토콜 - 기본 개념 (단답)","topic":"추가5 라우팅 프로토콜 - 기본 개념","scopeRev":12,"uploader":"ahfoqksmf"};
+// 교체 업로드: 이건보(apsode) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가5: 라우팅 프로토콜 - 기본 개념 (단답)","topic":"추가5 라우팅 프로토콜 - 기본 개념","scopeRev":13,"uploader":"ahfoqksmf"};
 
 const QUESTIONS = [
   {"id":"umxu5owlyf8c6","category":"라우팅 테이블","question":"라우팅 테이블에서 패킷을 전달할 다음 라우터의 주소를 나타내는 항목은?","answers":["Next Hop","넥스트 홉","다음 홉","NextHop","Next-Hop","NEXT_HOP","넥스트홉"],"displayAnswer":"Next Hop","explanation":"라우팅 테이블은 Network, Mask, Cost, Next Hop, Interface로 구성된다.","hint":"바로 이웃한 라우터를 가리키는 항목이다.","source":"추가5 라우팅 프로토콜 기본 개념 p.3~7","difficulty":"기초"},

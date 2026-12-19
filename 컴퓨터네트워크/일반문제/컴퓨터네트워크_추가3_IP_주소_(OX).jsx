@@ -1,5 +1,5 @@
-// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"IP 주소","title":"추가3: IP 주소 (OX)","topic":"추가3 IP 주소","scopeRev":12,"uploader":"ahfoqksmf"};
+// 교체 업로드: 이건보(apsode) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가3: IP 주소 (OX)","topic":"추가3 IP 주소","scopeRev":13,"uploader":"ahfoqksmf"};
 
 const QUESTIONS = [
   {"id":"umxu5p20ect4e","category":"IP 주소 개념","question":"IP 주소는 장치(호스트) 하나당 하나씩 할당된다.","answer":false,"explanation":"IP 주소는 장치가 아니라 랜카드 같은 각 인터페이스에 할당되므로, 인터페이스가 여러 개인 라우터는 IP 주소도 여러 개다.","source":"추가3 IP 주소 p.3~5","difficulty":"표준"},

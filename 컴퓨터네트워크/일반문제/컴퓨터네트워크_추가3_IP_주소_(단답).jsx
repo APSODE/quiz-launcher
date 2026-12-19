@@ -1,5 +1,5 @@
-// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"IP 주소","title":"추가3: IP 주소 (단답)","topic":"추가3 IP 주소","scopeRev":12,"uploader":"ahfoqksmf"};
+// 교체 업로드: 이건보(apsode) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가3: IP 주소 (단답)","topic":"추가3 IP 주소","scopeRev":13,"uploader":"ahfoqksmf"};
 
 const QUESTIONS = [
   {"id":"umxu5p2s6ri8y","category":"IP 주소 개념","question":"IP 주소에서 호스트가 속한 망을 구분하는 앞부분을 무엇이라 하는가?","answers":["Network ID","네트워크 ID","NetworkID","네트워크ID","Net ID","NetID","네트워크 부분","네트워크 아이디"],"displayAnswer":"Network ID","explanation":"IP 주소는 망을 구분하는 Network ID와 그 망 안의 호스트를 구분하는 Host ID로 이루어진다.","hint":"학번의 '입학년도'에 해당하는 부분이다.","source":"추가3 IP 주소 p.6~7","difficulty":"기초"},

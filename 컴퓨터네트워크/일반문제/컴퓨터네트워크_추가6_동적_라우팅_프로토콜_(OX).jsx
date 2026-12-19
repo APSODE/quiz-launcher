@@ -1,5 +1,5 @@
-// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"동적 라우팅 프로토콜","title":"추가6: 동적 라우팅 프로토콜 (OX)","topic":"추가6 동적 라우팅 프로토콜","scopeRev":12,"uploader":"ahfoqksmf"};
+// 교체 업로드: 이건보(apsode) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가6: 동적 라우팅 프로토콜 (OX)","topic":"추가6 동적 라우팅 프로토콜","scopeRev":13,"uploader":"ahfoqksmf"};
 
 const QUESTIONS = [
   {"id":"umxu5oxdqfym0","category":"RIP","question":"RIP는 링크 상태 정보를 교환한다.","answer":false,"explanation":"RIP는 거리 벡터 알고리즘을 쓰며, 이웃 라우터와 라우팅 테이블(경로와 홉 수)을 교환한다.","source":"추가6 동적 라우팅 프로토콜 p.5~8","difficulty":"기초"},

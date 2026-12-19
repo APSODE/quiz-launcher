@@ -1,5 +1,5 @@
-// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
-const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"동적 라우팅 프로토콜","title":"추가6: 동적 라우팅 프로토콜 (단답)","topic":"추가6 동적 라우팅 프로토콜","scopeRev":12,"uploader":"ahfoqksmf"};
+// 교체 업로드: 이건보(apsode) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가6: 동적 라우팅 프로토콜 (단답)","topic":"추가6 동적 라우팅 프로토콜","scopeRev":13,"uploader":"ahfoqksmf"};
 
 const QUESTIONS = [
   {"id":"umxu5oy5icabi","category":"RIP","question":"RIP가 사용하는 라우팅 알고리즘 분류는?","answers":["거리 벡터","거리벡터","Distance Vector","디스턴스 벡터","DV","Distance-Vector"],"displayAnswer":"거리 벡터","explanation":"이웃과 테이블(목적지와 거리)을 교환해 경로를 계산한다.","hint":"OSPF의 링크 상태와 대비되는 분류다.","source":"추가6 동적 라우팅 프로토콜 p.2~4","difficulty":"기초"},
