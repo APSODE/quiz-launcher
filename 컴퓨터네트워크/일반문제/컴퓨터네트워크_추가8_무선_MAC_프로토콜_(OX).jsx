@@ -1,0 +1,25 @@
+// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"6장","title":"추가8: 무선 MAC 프로토콜 (OX)","topic":"추가8 무선 MAC 프로토콜","scopeRev":12,"uploader":"ahfoqksmf"};
+
+const QUESTIONS = [
+  {"id":"umxu5oyxa8jec","category":"링크 계층 구조","question":"데이터 링크 계층은 LLC 부계층과 MAC 부계층으로 나뉜다.","answer":true,"explanation":"LLC는 IEEE 802.2이고, MAC 아래에 802.3(CSMA/CD), 802.11(CSMA/CA) 등이 있다.","source":"추가8 무선 MAC 프로토콜 p.1~5","difficulty":"기초"},
+  {"id":"umxu5oyxb2o1w","category":"링크 계층 구조","question":"LLC 부계층은 장치의 MAC 주소를 지정하고 매체 전송 방법을 정한다.","answer":false,"explanation":"MAC 주소 지정과 매체 전송 방법(ALOHA, CSMA 등)은 MAC 부계층의 역할이다. LLC는 MAC 방식 간 차이를 보완하고 에러·흐름 제어를 한다.","source":"추가8 무선 MAC 프로토콜 p.1~5","difficulty":"표준"},
+  {"id":"umxu5oyxcks56","category":"무선 특징","question":"IEEE 802.11 무선 LAN은 MAC 프로토콜로 CSMA/CD를 사용한다.","answer":false,"explanation":"무선 LAN은 충돌을 감지할 수 없어서 충돌을 미리 피하는 CSMA/CA를 쓴다. CSMA/CD는 유선 이더넷 방식이다.","source":"추가8 무선 MAC 프로토콜 p.6~10","difficulty":"기초"},
+  {"id":"umxu5oyxdw3h8","category":"무선 특징","question":"무선 환경에서는 거리에 따라 신호 세기가 급격히 감소하기 때문에 송신 측이 충돌을 감지하기 어렵다.","answer":true,"explanation":"멀리 떨어진 두 단말은 서로의 신호를 거의 듣지 못해 충돌이 나도 알아채지 못한다.","source":"추가8 무선 MAC 프로토콜 p.6~10","difficulty":"표준"},
+  {"id":"umxu5oyxel9ji","category":"무선 특징","question":"무선 환경에서 반사된 여러 신호가 서로 다른 시간에 도착하는 현상을 멀티패스라고 한다.","answer":true,"explanation":"신호 세기 감소, 간섭과 함께 무선 통신의 주요 특징이다.","source":"추가8 무선 MAC 프로토콜 p.6~10","difficulty":"기초"},
+  {"id":"umxu5oyxfo0fw","category":"DCF/PCF","question":"DCF는 AP 같은 제어 장치가 폴링으로 전송 순서를 정하는 비경쟁 방식이다.","answer":false,"explanation":"DCF는 제어 장치 없이 경쟁 기반(CSMA/CA)으로 동작하는 기본 모드다. 폴링 기반 비경쟁 방식은 PCF다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"표준"},
+  {"id":"umxu5oyxg52cb","category":"DCF/PCF","question":"PCF는 실시간 서비스가 가능한 선택 모드이다.","answer":true,"explanation":"PCF는 AP가 폴링으로 순서를 정하는 비경쟁 방식이라 실시간 서비스가 가능하고, DCF는 최선형 서비스다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"표준"},
+  {"id":"umxu5oyxhf0ki","category":"CSMA/CA","question":"CSMA/CA는 충돌을 완전히 제거한다.","answer":false,"explanation":"두 단말이 같은 백오프 값을 고르면 여전히 충돌할 수 있어서 ACK로 신뢰성을 보완한다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"기초"},
+  {"id":"umxu5oyxizqlx","category":"CSMA/CA","question":"CSMA/CA에서는 채널이 비어 있어도 바로 전송하지 않고 백오프 타이머만큼 기다린 뒤 전송한다.","answer":true,"explanation":"충돌 회피 2단계다. CSMA/CD는 채널이 비어 있으면 바로 전송한다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"표준"},
+  {"id":"umxu5oyxjcels","category":"CSMA/CA","question":"CSMA/CA에서 전파지연 시간 차이로 인한 미 감지 문제를 피하기 위해 백오프 타이머를 사용한다.","answer":false,"explanation":"전파 지연 차이로 인한 미감지를 피하려는 것은 DIFS 동안 채널을 여러 번 감지하는 1단계다. 백오프는 동시 전송을 분산시키려는 2단계다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"심화"},
+  {"id":"umxu5oyxkcr57","category":"CSMA/CA","question":"백오프 타이머가 줄어드는 도중 채널이 Busy가 되면, 다음 차례에는 타이머 값을 새로 뽑아 다시 시작한다.","answer":false,"explanation":"Busy 동안 타이머를 멈췄다가, 다시 DIFS 후에 새로 뽑지 않고 남은 값부터 이어서 줄인다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"심화"},
+  {"id":"umxu5oyxlg5qg","category":"CSMA/CA","question":"이진 지수 백오프에서는 충돌 횟수가 늘어날수록 백오프 값을 고르는 범위가 넓어진다.","answer":true,"explanation":"rand(0, 2^m − 1) × 타임슬롯에서 m이 5, 6, 7 … 10으로 커진다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"표준"},
+  {"id":"umxu5oyxmnadq","category":"CSMA/CA","question":"CSMA/CA에서 수신자는 에러가 있는 데이터를 받으면 NAK를 보내 재전송을 요청한다.","answer":false,"explanation":"수신자는 에러가 있으면 데이터를 버리고 아무 응답도 하지 않는다. 송신자는 ACK가 오지 않으면 타임아웃 후 재전송한다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"심화"},
+  {"id":"umxu5oyxn824o","category":"CSMA/CA","question":"CSMA/CD에는 수신 확인을 위한 ACK가 없다.","answer":true,"explanation":"ACK는 CSMA/CA에서 신뢰성을 위해 추가된 것이다.","source":"추가8 무선 MAC 프로토콜 p.11~20","difficulty":"표준"},
+  {"id":"umxu5oyxo4pcd","category":"802.11 프레임","question":"IEEE 802.11 프레임에는 주소 필드가 4개 있다.","answer":true,"explanation":"Address 1~4가 있으며, Address 4는 Ad Hoc 모드에서만 쓴다.","source":"추가8 무선 MAC 프로토콜 p.21~24","difficulty":"기초"},
+  {"id":"umxu5oyxpy1ll","category":"802.11 프레임","question":"802.11 프레임의 Address 1에는 프레임을 송신하는 무선 단말이나 AP의 MAC 주소가 들어간다.","answer":false,"explanation":"Address 1은 프레임을 수신하는 쪽, Address 2가 송신하는 쪽의 MAC 주소다.","source":"추가8 무선 MAC 프로토콜 p.21~24","difficulty":"표준"},
+  {"id":"umxu5oyxq69xo","category":"802.11 프레임","question":"802.11 프레임 헤더의 Address 3에는 AP와 연결된 라우터 인터페이스의 MAC 주소가 들어간다.","answer":true,"explanation":"업링크(H1 → R1)와 다운링크(R1 → H1) 모두 Address 3은 R1이다.","source":"추가8 무선 MAC 프로토콜 p.21~24","difficulty":"표준"},
+  {"id":"umxu5oyxrr4sf","category":"802.11 프레임","question":"802.11 프레임의 Address 4는 Ad Hoc 모드에서만 사용된다.","answer":true,"explanation":"AP를 거치는 일반 구성에서는 Address 1~3만 쓴다.","source":"추가8 무선 MAC 프로토콜 p.21~24","difficulty":"표준"},
+  {"id":"umxu5oyxs3yt9","category":"802.11 프레임","question":"이더넷과 무선 랜은 동일한 프레임 구조를 갖는다.","answer":false,"explanation":"802.11 프레임은 주소 필드가 4개이고 802.3(이더넷) 프레임은 목적지·출발지 2개다. AP가 두 프레임을 변환한다.","source":"추가8 무선 MAC 프로토콜 p.21~24","difficulty":"기초"},
+  {"id":"umxu5oyxt6j85","category":"802.11 프레임","question":"무선 단말 H1이 라우터 R1로 보낸 프레임이 AP에서 802.3 프레임으로 바뀌면, 목적지 MAC은 R1, 출발지 MAC은 H1이 된다.","answer":true,"explanation":"업링크 802.11 프레임(AP / H1 / R1)이 802.3 프레임(R1 / H1)으로 바뀐다.","source":"추가8 무선 MAC 프로토콜 p.21~24","difficulty":"심화"},
+];

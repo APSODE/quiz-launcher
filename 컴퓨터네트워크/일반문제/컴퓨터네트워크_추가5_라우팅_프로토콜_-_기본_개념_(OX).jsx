@@ -1,0 +1,25 @@
+// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"라우팅 프로토콜 기본 개념","title":"추가5: 라우팅 프로토콜 - 기본 개념 (OX)","topic":"추가5 라우팅 프로토콜 - 기본 개념","scopeRev":12,"uploader":"ahfoqksmf"};
+
+const QUESTIONS = [
+  {"id":"umxu5ovu6ezaq","category":"라우팅 테이블","question":"라우터는 처음 켜졌을 때 직접 연결된 네트워크 정보만 라우팅 테이블에 가지고 있다.","answer":true,"explanation":"직접 연결되지 않은 네트워크는 라우팅 프로토콜이 동작하면서 테이블에 추가된다.","source":"추가5 라우팅 프로토콜 기본 개념 p.3~7","difficulty":"표준"},
+  {"id":"umxu5ovu7kb24","category":"라우팅 테이블","question":"라우팅 테이블의 Next Hop은 목적지 네트워크에 직접 연결된 마지막 라우터의 주소이다.","answer":false,"explanation":"Next Hop은 패킷을 보낼 '다음' 라우터, 즉 바로 이웃한 라우터의 주소다.","source":"추가5 라우팅 프로토콜 기본 개념 p.3~7","difficulty":"표준"},
+  {"id":"umxu5ovu8uo3l","category":"정적 라우팅","question":"정적 라우팅은 관리자가 라우팅 정보를 직접 입력하는 방식이다.","answer":true,"explanation":"정적·디폴트 라우팅은 관리자가 입력하고, 동적 라우팅은 라우터끼리 정보를 교환해 자동으로 갱신한다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"기초"},
+  {"id":"umxu5ovu9ymek","category":"정적 라우팅","question":"정적 라우팅은 경로에 문제가 생기면 라우터가 자동으로 다른 경로를 찾아 전송한다.","answer":false,"explanation":"정적 라우팅은 관리자가 고칠 때까지 계속 같은 경로로 보낸다. 장애에 자동으로 대처하는 것은 동적 라우팅이다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"기초"},
+  {"id":"umxu5ovuavt83","category":"정적 라우팅","question":"정적 라우팅은 라우터끼리 라우팅 테이블을 교환하지 않으므로 대역폭을 절약할 수 있다.","answer":true,"explanation":"테이블 교환이 없어 대역폭을 아끼고, 정보를 밖으로 보내지 않아 보안에도 유리하다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"표준"},
+  {"id":"umxu5ovubrdcx","category":"정적 라우팅","question":"라우팅 테이블에서 패킷의 목적지 네트워크 주소를 찾지 못하면 기본적으로 해당 패킷을 폐기한다.","answer":true,"explanation":"라우터의 기본 동작은 폐기이며, 디폴트 경로가 설정되어 있을 때만 그 경로로 보낸다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"표준"},
+  {"id":"umxu5ovuci8zh","category":"디폴트 라우팅","question":"디폴트 라우팅 프로토콜에서 라우팅 테이블에 목적지 주소가 없으면 해당 패킷은 폐기된다.","answer":false,"explanation":"디폴트 라우팅은 테이블에 목적지가 없을 때 관리자가 입력한 기본 경로로 보낸다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"표준"},
+  {"id":"umxu5ovudf2n2","category":"동적 라우팅","question":"동적 라우팅은 네트워크에 장애가 생겨도 라우터끼리 정보를 교환해 자동으로 대처할 수 있다.","answer":true,"explanation":"네트워크 추가·삭제 작업이 적고 확장성이 좋은 것도 장점이다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"기초"},
+  {"id":"umxu5ovueco58","category":"동적 라우팅","question":"동적 라우팅은 정적 라우팅보다 라우터의 CPU와 메모리를 적게 사용한다.","answer":false,"explanation":"동적 라우팅은 정보를 교환하고 경로를 계산하느라 라우터 자원을 많이 쓴다. 자원을 적게 쓰는 것은 정적 라우팅이다.","source":"추가5 라우팅 프로토콜 기본 개념 p.8~15","difficulty":"표준"},
+  {"id":"umxu5ovufuodx","category":"동적 라우팅 분류","question":"OSPF는 거리 벡터(Distance Vector) 알고리즘을 사용하는 라우팅 프로토콜이다.","answer":false,"explanation":"OSPF와 IS-IS는 링크 상태(Link State), RIP·IGRP는 거리 벡터 알고리즘을 쓴다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"표준"},
+  {"id":"umxu5ovug5p4k","category":"동적 라우팅 분류","question":"BGP는 AS 내부에서 사용하는 IGP에 속한다.","answer":false,"explanation":"BGP는 AS와 AS 사이에서 쓰는 EGP다. RIP·OSPF 등이 IGP다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"기초"},
+  {"id":"umxu5ovuhf2yp","category":"Classful/Classless","question":"Classful 라우팅 프로토콜은 라우팅 정보를 교환할 때 서브넷 마스크를 함께 보내지 않는다.","answer":true,"explanation":"마스크를 보내지 않으므로 받은 쪽은 클래스 기본 마스크(A /8, B /16, C /24)를 쓴다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"표준"},
+  {"id":"umxu5ovuiqjdk","category":"Classful/Classless","question":"RIPv1은 VLSM을 지원한다.","answer":false,"explanation":"RIPv1은 Classful이라 마스크를 교환하지 않으므로 VLSM을 지원하지 못한다. VLSM은 RIPv2 같은 Classless 프로토콜이 지원한다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"심화"},
+  {"id":"umxu5ovujfwae","category":"AS","question":"자율 시스템(AS)은 단일 기관이 관리하는 하나의 네트워크이며, 각 AS는 전 세계에서 유일한 번호를 가진다.","answer":true,"explanation":"이 번호를 ASN이라 하며, 라우터는 자기 AS 안의 라우팅 정보만 유지해 테이블과 교환 트래픽을 줄인다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"기초"},
+  {"id":"umxu5ovuk0wal","category":"관리 거리","question":"같은 목적지에 대해 RIP와 OSPF가 서로 다른 경로를 알려 주면, 라우터는 관리 거리가 더 큰 RIP의 경로를 선택한다.","answer":false,"explanation":"관리 거리가 작은 쪽을 선택한다. OSPF 110 < RIP 120이므로 OSPF 경로를 쓴다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"심화"},
+  {"id":"umxu5ovulddb9","category":"관리 거리","question":"관리 거리가 255인 경로는 알 수 없는(Unknown) 경로로 보고 해당 트래픽을 폐기한다.","answer":true,"explanation":"관리 거리 255는 신뢰할 수 없는 출처를 뜻한다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"심화"},
+  {"id":"umxu5ovum2kzq","category":"관리 거리","question":"정적 경로(Static)는 직접 연결된 네트워크(Connected)보다 관리 거리가 작다.","answer":false,"explanation":"직접 연결이 0으로 가장 작고, 정적 경로는 1이다.","source":"추가5 라우팅 프로토콜 기본 개념 p.16~26","difficulty":"심화"},
+  {"id":"umxu5ovun0e0t","category":"메트릭","question":"RIP의 메트릭은 목적지까지 지나는 라우터의 수(홉 수)이다.","answer":true,"explanation":"RIP에서 직접 연결된 네트워크의 홉 수는 0이다.","source":"추가5 라우팅 프로토콜 기본 개념 p.34~38","difficulty":"기초"},
+  {"id":"umxu5ovuoxd3w","category":"메트릭","question":"OSPF의 링크 비용은 인터페이스 대역폭이 클수록 커진다.","answer":false,"explanation":"OSPF 비용 = 100Mbps / 인터페이스 대역폭이므로 대역폭이 클수록 비용은 작아진다.","source":"추가5 라우팅 프로토콜 기본 개념 p.34~38","difficulty":"표준"},
+  {"id":"umxu5ovupkhk9","category":"메트릭","question":"같은 네트워크에서도 RIP는 홉 수가 적은 경로를, OSPF는 홉 수가 더 많더라도 비용 합이 작은 경로를 선택할 수 있다.","answer":true,"explanation":"예: 56Kbps를 거치는 짧은 경로(비용 1850)보다 E1 세 개를 거치는 긴 경로(비용 145)를 OSPF는 선택한다.","source":"추가5 라우팅 프로토콜 기본 개념 p.34~38","difficulty":"심화"},
+];

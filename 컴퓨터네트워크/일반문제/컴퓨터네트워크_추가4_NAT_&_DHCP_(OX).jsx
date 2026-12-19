@@ -1,0 +1,25 @@
+// 업로드: 데굴데굴데굴데굴데굴데굴데굴데굴(ahfoqksmf) · 2026-12-19
+const META = {"group":"컴퓨터네트워크","exam":"기말고사","unit":"4장","title":"추가4: NAT & DHCP (OX)","topic":"추가4 NAT & DHCP","scopeRev":12,"uploader":"ahfoqksmf"};
+
+const QUESTIONS = [
+  {"id":"umxu5p3jyu7zl","category":"NAT","question":"NAT는 사설 IP 주소와 공인 IP 주소를 서로 변환하는 기술이다.","answer":true,"explanation":"NAT는 사설 IP를 쓰게 해 공인 IP 사용을 줄이는 IPv4 주소 부족 대책이다.","source":"추가4 NAT DHCP p.8~11","difficulty":"기초"},
+  {"id":"umxu5p3jz5pf6","category":"NAT","question":"NAT는 내부 네트워크 구조를 외부에 숨긴다.","answer":true,"explanation":"내부 컴퓨터의 사설 주소가 외부에 드러나지 않으므로 보안이 향상된다.","source":"추가4 NAT DHCP p.8~11","difficulty":"기초"},
+  {"id":"umxu5p3k0nslu","category":"NAT","question":"NAT를 사용하면 외부에서 내부 컴퓨터로 먼저 접근하기가 쉬워진다.","answer":false,"explanation":"외부에서 내부로의 접근이 어려워지는 것은 NAT의 단점이다. 패킷 처리 지연과 패킷 추적의 어려움도 단점이다.","source":"추가4 NAT DHCP p.8~11","difficulty":"표준"},
+  {"id":"umxu5p3k1cnc6","category":"NAT 주소","question":"Inside Local 주소는 내부 컴퓨터가 외부로 나갈 때 출발지 NAT가 바꿔 준 공인 주소이다.","answer":false,"explanation":"Inside Local은 내부 컴퓨터가 실제로 쓰는 사설 주소(변환 전)이고, 변환 후 공인 주소는 Inside Global이다.","source":"추가4 NAT DHCP p.8~11","difficulty":"표준"},
+  {"id":"umxu5p3k2vtec","category":"NAT 주소","question":"목적지 컴퓨터가 공인 IP 주소를 직접 사용하면 Outside Global 주소와 Outside Local 주소는 같다.","answer":true,"explanation":"목적지 쪽에 NAT가 없으면 변환이 일어나지 않으므로 두 주소가 같다.","source":"추가4 NAT DHCP p.8~11","difficulty":"심화"},
+  {"id":"umxu5p3k3d1lj","category":"NAT 유형","question":"정적 NAT는 내부 컴퓨터 수만큼 공인 IP 주소가 필요하다.","answer":true,"explanation":"정적 NAT는 내부 컴퓨터와 공인 IP를 1:1로 고정 매핑하므로 공인 주소를 아끼는 효과가 없다.","source":"추가4 NAT DHCP p.12~22","difficulty":"표준"},
+  {"id":"umxu5p3k4fbcv","category":"NAT 유형","question":"외부에서 내부의 DNS 서버나 메일 서버로 먼저 접속해야 하는 경우에는 정적 NAT를 사용한다.","answer":true,"explanation":"공인 IP와 내부 서버가 1:1로 고정되어 있어야 외부에서 먼저 그 서버를 찾아 들어올 수 있다.","source":"추가4 NAT DHCP p.12~22","difficulty":"표준"},
+  {"id":"umxu5p3k5i682","category":"NAT 유형","question":"동적 NAT는 공인 IP 주소 하나를 여러 컴퓨터가 동시에 공유할 수 있다.","answer":false,"explanation":"동적 NAT는 공인 IP 풀에서 1:1로 할당하므로 공인 IP 수만큼만 동시에 접속할 수 있다. 하나를 공유하는 것은 PAT다.","source":"추가4 NAT DHCP p.12~22","difficulty":"표준"},
+  {"id":"umxu5p3k6sbc9","category":"NAT 유형","question":"PAT에서는 포트 번호를 이용하여 각 장치를 구분한다.","answer":true,"explanation":"PAT(NAT 오버로딩)는 IP 주소와 포트 번호를 함께 써서 공인 IP 하나를 여러 컴퓨터가 공유하게 한다.","source":"추가4 NAT DHCP p.12~22","difficulty":"기초"},
+  {"id":"umxu5p3k7wfl4","category":"DHCP","question":"DHCP는 네트워크 계층에서 동작하는 프로토콜이다.","answer":false,"explanation":"DHCP는 UDP 포트 67(서버)·68(클라이언트) 위에서 동작하는 응용 계층 프로토콜이다.","source":"추가4 NAT DHCP p.24~34","difficulty":"표준"},
+  {"id":"umxu5p3k86nzl","category":"DHCP","question":"DHCP 서버는 UDP 포트 68을, DHCP 클라이언트는 UDP 포트 67을 사용한다.","answer":false,"explanation":"서버가 67, 클라이언트가 68이다.","source":"추가4 NAT DHCP p.24~34","difficulty":"기초"},
+  {"id":"umxu5p3k9wdn8","category":"DHCP","question":"DHCP는 IP 주소만 할당하며, 게이트웨이와 DNS 서버 주소는 사용자가 직접 설정해야 한다.","answer":false,"explanation":"DHCP 서버는 IP 주소, 서브넷 마스크, 게이트웨이, DNS 서버 정보를 함께 준다.","source":"추가4 NAT DHCP p.24~34","difficulty":"표준"},
+  {"id":"umxu5p3ka1wsd","category":"DHCP","question":"DHCP로 할당받은 IP 주소는 임대 기간 없이 영구적으로 사용된다.","answer":false,"explanation":"DHCP는 임대(Lease) 서비스라 사용 기간을 정해 IP를 빌려주고 회수한다.","source":"추가4 NAT DHCP p.24~34","difficulty":"기초"},
+  {"id":"umxu5p3kb86gm","category":"DHCP 절차","question":"DHCP Discover 메시지의 목적지 MAC 주소는 항상 FF:FF:FF:FF:FF:FF이다.","answer":true,"explanation":"클라이언트는 서버의 주소를 모르므로 Discover를 브로드캐스트로 보낸다.","source":"추가4 NAT DHCP p.24~34","difficulty":"표준"},
+  {"id":"umxu5p3kcfiuh","category":"DHCP 절차","question":"IP 주소가 없는 DHCP 클라이언트는 Discover 메시지의 출발지 IP 주소로 0.0.0.0을 사용한다.","answer":true,"explanation":"아직 IP가 없으므로 출발지 0.0.0.0, 목적지 255.255.255.255로 보낸다.","source":"추가4 NAT DHCP p.24~34","difficulty":"표준"},
+  {"id":"umxu5p3kdqb9x","category":"DHCP 절차","question":"DHCP가 2단계가 아니라 4단계 절차를 쓰는 이유는 네트워크에 DHCP 서버가 여러 대 있을 수 있기 때문이다.","answer":true,"explanation":"여러 서버가 Offer를 보낼 수 있으므로, 클라이언트가 Request로 하나를 골라 알리고 ACK로 확정한다.","source":"추가4 NAT DHCP p.24~34","difficulty":"심화"},
+  {"id":"umxu5p3kez840","category":"DHCP 절차","question":"DHCP Request 메시지는 클라이언트가 선택한 DHCP 서버에게만 유니캐스트로 전송된다.","answer":false,"explanation":"Request는 브로드캐스트로 보내며, 선택한 서버의 Server Identifier를 담아 다른 서버들이 제안한 IP를 거두게 한다.","source":"추가4 NAT DHCP p.24~34","difficulty":"심화"},
+  {"id":"umxu5p3kfce3v","category":"DHCP 절차","question":"Offer 메시지의 Broadcast Flag가 0이면 DHCP 서버는 Offer를 유니캐스트로 보낸다.","answer":true,"explanation":"Broadcast Flag가 1이면 브로드캐스트, 0이면 유니캐스트로 Offer와 ACK를 보낸다.","source":"추가4 NAT DHCP p.24~34","difficulty":"심화"},
+  {"id":"umxu5p3kg6zck","category":"DHCP Relay","question":"DHCP Relay Agent는 클라이언트의 브로드캐스트 메시지를 유니캐스트로 바꿔 다른 서브넷의 DHCP 서버에 전달한다.","answer":true,"explanation":"DHCP 메시지는 브로드캐스트라 다른 서브넷의 서버에 닿지 않으므로, Relay Agent가 유니캐스트로 중계한다.","source":"추가4 NAT DHCP p.35~47","difficulty":"표준"},
+  {"id":"umxu5p3kh5m00","category":"DHCP Relay","question":"DHCP Relay Agent는 IP 할당뿐 아니라 임대 기간 연장과 IP 반납 절차에서도 서버와 클라이언트 역할을 대행한다.","answer":false,"explanation":"Relay Agent는 IP 할당 절차의 중계만 한다. 임대 연장과 반납까지 양쪽 역할을 대행하는 것은 Proxy Agent다.","source":"추가4 NAT DHCP p.35~47","difficulty":"심화"},
+];
