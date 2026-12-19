@@ -248,6 +248,7 @@ function MixGroup({ d, up, avail, cnt, people }: { d: Draft; up: (p: Partial<Dra
         <button type="button" key={k} class={'mix-opt' + (d.mix === k ? ' on' : '')} aria-pressed={d.mix === k} onClick={() => up({ mix: k })}>
           <span class="t">{BATTLE_MIX_INFO[k].name}{k === 'even' && <i>기본</i>}</span><span class="d">{BATTLE_MIX_INFO[k].d}</span></button>
       ))}</div>
+      <p class="pick-desc mix-desc">{BATTLE_MIX_INFO[d.mix].d}</p>
       <div class="mix-sub">얼마나<span class="muted">{even ? '골고루일 땐 고르지 않아요' : `이번 판 문제 중 ${BATTLE_MIX_INFO[d.mix].name} 비율`}</span></div>
       <div class="pick-chips">{BATTLE_MIX_SHARES.map((v) => <button type="button" key={v} class={d.share === v ? 'on' : ''} disabled={even} onClick={() => up({ share: v })}>{BATTLE_SHARE_LABEL[v]} <span class="pct">약 {v}%</span></button>)}</div>
       <div class="mix-sub">순서</div>
@@ -310,43 +311,57 @@ function MakeDialog({ initial: init, edit, roomNo, onClose, onSubmit }: { initia
   const hrs = est > 60 ? <span class="warn-t"> (1시간이 넘어요)</span> : null;
   const sum = avail != null ? <span class="m m2 sum">{d.kind === 'all' ? '쓸 수 있는 문항' : '고른 범위에서 쓸 수 있는 문항'} <b>{fmt(avail)}</b>개</span> : null;
   return (
-    <Dialog label={edit ? '설정 바꾸기' : '방 만들기'} onClose={onClose} cls="mkdlg">
+    // 넓은 화면 배치 (시안 battle-create-wide-2026-12-19 C안): 1100px 이상 2단(무엇을 | 어떻게) · 버튼 줄 고정, 1600px 이상 통째로 확대 — battle.css
+    <Dialog label={edit ? '설정 바꾸기' : '방 만들기'} onClose={onClose} cls="mkdlg mk2 mk-b mk-c">
       <button class="close" onClick={onClose} aria-label="닫기">×</button>
-      <h2>{edit ? '대결 설정 바꾸기' : '대결 방 만들기'}</h2>
-      <p>{edit ? '바꾸면 모두 준비가 풀려요.' : `만들면 방 번호가 생기고, 방 이름은 "${me.value?.nickname ?? '나'}의 대결 방"이 돼요. 방장이 시작하면 모두 같은 문제를 풀어요.`}</p>
-      <div class="egrp"><div class="lab2">과목</div>{chips(subjects.map((s) => s.subject), d.subject, (v) => v, (v) => {
-        const nd = subjects.find((s) => s.subject === v);
-        up({ subject: v, exam: nd && !nd.exams.includes(d.exam) ? nd.exams[nd.exams.length - 1] : d.exam, units: [], paths: [] });
-      })}</div>
-      <div class="egrp"><div class="lab2">시험</div>{chips(node?.exams ?? [d.exam], d.exam, (v) => v, (v) => up({ exam: v, units: [], paths: [] }))}</div>
-      <div class="egrp"><div class="lab2">범위<span class="muted">OX · 객관식 · 단답만 나와요 (서술형 · 연습 · 숨김 · 신고 문항 빼고)</span></div>
-        {chips(['all', 'unit', 'set'] as const, d.kind, (v) => ({ all: '과목 전체 무작위', unit: '특정 장', set: '특정 세트' })[v], (v) => up({ kind: v }))}
-        {!pool ? <div class="scope-pick">불러오는 중…</div>
-          : d.kind === 'all' ? <div class="scope-pick">{examShort(d.exam)} 범위 안 문제 세트에서 무작위로 골라요.{sum}</div>
-          : d.kind === 'unit' ? <div class="scope-pick">{pool.units.map((u) => <label key={u.unit}><input type="checkbox" checked={d.units.includes(u.unit)} onChange={() => up({ units: toggle(d.units, u.unit) })} />{u.unit}<span class="m">{u.n}문항</span></label>)}{!pool.units.length && '쓸 수 있는 문항이 없어요.'}{sum}</div>
-          : <div class="scope-pick">{pool.sets.map((s) => <label key={s.path}><input type="checkbox" checked={d.paths.includes(s.path)} onChange={() => up({ paths: toggle(d.paths, s.path) })} />{s.title}<span class="m">{s.n}문항</span></label>)}{!pool.sets.length && '쓸 수 있는 문항이 없어요.'}{sum}</div>}
+      <div class="mk-head">
+        <h2>{edit ? '대결 설정 바꾸기' : '대결 방 만들기'}</h2>
+        <p>{edit ? '바꾸면 모두 준비가 풀려요.' : `만들면 방 번호가 생기고, 방 이름은 "${me.value?.nickname ?? '나'}의 대결 방"이 돼요. 방장이 시작하면 모두 같은 문제를 풀어요.`}</p>
       </div>
-      <div class="egrp"><div class="lab2">방식</div><div class="mode-list">
-        {BATTLE_MODES.map((k) => (
-          <button type="button" key={k} class={'mode-opt' + (d.mode === k ? ' on' : '')} onClick={() => up({ mode: k })}><span class="dot" /><span><span class="t">{BATTLE_MODE_INFO[k].letter} · {modeName(k)}</span><span class="d">{BATTLE_MODE_INFO[k].d}</span></span>{d.mode === k ? <span class="pill ok">고름</span> : <span />}</button>
-        ))}
-      </div></div>
-      <MixGroup d={d} up={up} avail={avail} cnt={mixCnt} people={pool?.mix?.people ?? 1} />
-      <div class="egrp"><div class="lab2">문제 수<span class="muted">1 ~ 고른 범위의 문항 수</span></div>
-        <NumField label="문제 수" unit="문제" value={d.n} min={1} max={Math.max(1, avail ?? d.n)} disabled={avail === 0} note={notes.n}
-          onChange={(v, why) => { setD((x) => ({ ...x, n: v })); setNotes(why ? { n: why } : {}); }} /></div>
-      <div class="egrp"><div class="lab2">문항당 제한 시간</div>{chips(BATTLE_SEC, d.sec as typeof BATTLE_SEC[number], (v) => v + '초', (v) => up({ sec: v }))}</div>
-      <div class="egrp"><div class="lab2">최대 인원<span class="muted">방장 포함 · 가입자 {users}명까지 (정지 · 삭제 계정 빼고)</span></div>
-        <NumField label="최대 인원" unit="명" value={d.max} min={BATTLE_MAX_MIN} max={users} note={notes.max}
-          onChange={(v, why) => { setD((x) => ({ ...x, max: v })); setNotes(why ? { max: why } : {}); }} /></div>
-      <label class="sw"><span><span class="t">열린 방 목록에 보이기</span><span class="d">끄면 방 번호를 아는 사람만 들어와요</span></span>
-        <span class="switch"><input type="checkbox" checked={d.visible} onChange={(e) => up({ visible: (e.target as HTMLInputElement).checked })} /></span></label>
-      <div class="cnt">{d.mode === 'score'
-        ? <>예상 경기 시간 약 <b>{fmt(est)}</b>분{hrs} · 문항 <b>{fmt(d.n)}</b>개 × (풀이 {d.sec}초 + 공개 {BATTLE_REVEAL_MS / 1000}초)</>
-        : d.mode === 'first' ? <>경기 시간 최대 약 <b>{fmt(est)}</b>분{hrs} · 누가 먼저 맞히면 그 문항은 바로 공개돼서 보통 더 짧아요</>
-        : <>경기 시간 최대 약 <b>{fmt(est)}</b>분{hrs} · 한 명만 남으면 그 자리에서 끝나요</>}</div>
-      <button class="primary-btn split" disabled={!ok} onClick={() => void submit()}>{avail === 0 ? '범위를 골라 주세요' : edit ? '설정 바꾸기' : '방 만들기'}<span class="m m2 mk-lab">{avail ? `${d.subject} · ${examShort(d.exam)} · ${fmt(d.n)}문제 · ${modeName(d.mode)} →` : ''}</span></button>
-      <p class="note" style={{ marginTop: 8 }}>시작할 때 참가자가 숨긴 문항까지 빼고 다시 세요. 그래서 모자라면 있는 만큼만 내고 대기실에 알려 드려요.</p>
+      <div class="mk-body">
+        <div class="mk-col mk-what">
+          <div class="egrp"><div class="lab2">과목</div>{chips(subjects.map((s) => s.subject), d.subject, (v) => v, (v) => {
+            const nd = subjects.find((s) => s.subject === v);
+            up({ subject: v, exam: nd && !nd.exams.includes(d.exam) ? nd.exams[nd.exams.length - 1] : d.exam, units: [], paths: [] });
+          })}</div>
+          <div class="egrp"><div class="lab2">시험</div>{chips(node?.exams ?? [d.exam], d.exam, (v) => v, (v) => up({ exam: v, units: [], paths: [] }))}</div>
+          <div class="egrp g-scope"><div class="lab2">범위<span class="muted">OX · 객관식 · 단답만 나와요 (서술형 · 연습 · 숨김 · 신고 문항 빼고)</span></div>
+            {chips(['all', 'unit', 'set'] as const, d.kind, (v) => ({ all: '과목 전체 무작위', unit: '특정 장', set: '특정 세트' })[v], (v) => up({ kind: v }))}
+            {!pool ? <div class="scope-pick">불러오는 중…</div>
+              : d.kind === 'all' ? <div class="scope-pick">{examShort(d.exam)} 범위 안 문제 세트에서 무작위로 골라요.{sum}</div>
+              : d.kind === 'unit' ? <div class="scope-pick is-list"><div class="scope-list" tabIndex={0} aria-label="장 목록">{pool.units.map((u) => <label key={u.unit}><input type="checkbox" checked={d.units.includes(u.unit)} onChange={() => up({ units: toggle(d.units, u.unit) })} />{u.unit}<span class="m">{u.n}문항</span></label>)}{!pool.units.length && '쓸 수 있는 문항이 없어요.'}</div>{sum}</div>
+              : <div class="scope-pick is-list"><div class="scope-list" tabIndex={0} aria-label="세트 목록">{pool.sets.map((s) => <label key={s.path}><input type="checkbox" checked={d.paths.includes(s.path)} onChange={() => up({ paths: toggle(d.paths, s.path) })} />{s.title}<span class="m">{s.n}문항</span></label>)}{!pool.sets.length && '쓸 수 있는 문항이 없어요.'}</div>{sum}</div>}
+          </div>
+        </div>
+        <div class="mk-col mk-how">
+          <div class="egrp g-mode"><div class="lab2">방식</div><div class="mode-list">
+            {BATTLE_MODES.map((k) => (
+              <button type="button" key={k} class={'mode-opt' + (d.mode === k ? ' on' : '')} onClick={() => up({ mode: k })}><span class="dot" /><span><span class="t">{BATTLE_MODE_INFO[k].letter} · {modeName(k)}</span><span class="d">{BATTLE_MODE_INFO[k].d}</span></span>{d.mode === k ? <span class="pill ok">고름</span> : <span />}</button>
+            ))}
+          </div><p class="pick-desc mode-desc">{BATTLE_MODE_INFO[d.mode].d}</p></div>
+          <MixGroup d={d} up={up} avail={avail} cnt={mixCnt} people={pool?.mix?.people ?? 1} />
+          <div class="mk-nums">
+            <div class="egrp g-n"><div class="lab2">문제 수<span class="muted">1 ~ 고른 범위의 문항 수</span></div>
+              <NumField label="문제 수" unit="문제" value={d.n} min={1} max={Math.max(1, avail ?? d.n)} disabled={avail === 0} note={notes.n}
+                onChange={(v, why) => { setD((x) => ({ ...x, n: v })); setNotes(why ? { n: why } : {}); }} /></div>
+            <div class="egrp g-sec"><div class="lab2">문항당 제한 시간</div>{chips(BATTLE_SEC, d.sec as typeof BATTLE_SEC[number], (v) => v + '초', (v) => up({ sec: v }))}</div>
+            <div class="egrp g-max"><div class="lab2">최대 인원<span class="muted">방장 포함 · 가입자 {users}명까지 (정지 · 삭제 계정 빼고)</span></div>
+              <NumField label="최대 인원" unit="명" value={d.max} min={BATTLE_MAX_MIN} max={users} note={notes.max}
+                onChange={(v, why) => { setD((x) => ({ ...x, max: v })); setNotes(why ? { max: why } : {}); }} /></div>
+            <p class="nums-hint">문제 수는 1 ~ 고른 범위의 문항 수 · 최대 인원은 방장 포함, 가입자 {users}명까지 (정지 · 삭제 계정 빼고)</p>
+          </div>
+          <label class="sw"><span><span class="t">열린 방 목록에 보이기</span><span class="d">끄면 방 번호를 아는 사람만 들어와요</span></span>
+            <span class="switch"><input type="checkbox" checked={d.visible} onChange={(e) => up({ visible: (e.target as HTMLInputElement).checked })} /></span></label>
+        </div>
+      </div>
+      <div class="mk-foot">
+        <div class="cnt">{d.mode === 'score'
+          ? <>예상 경기 시간 약 <b>{fmt(est)}</b>분{hrs} · 문항 <b>{fmt(d.n)}</b>개 × (풀이 {d.sec}초 + 공개 {BATTLE_REVEAL_MS / 1000}초)</>
+          : d.mode === 'first' ? <>경기 시간 최대 약 <b>{fmt(est)}</b>분{hrs} · 누가 먼저 맞히면 그 문항은 바로 공개돼서 보통 더 짧아요</>
+          : <>경기 시간 최대 약 <b>{fmt(est)}</b>분{hrs} · 한 명만 남으면 그 자리에서 끝나요</>}</div>
+        <button class="primary-btn split" disabled={!ok} onClick={() => void submit()}>{avail === 0 ? '범위를 골라 주세요' : edit ? '설정 바꾸기' : '방 만들기'}<span class="m m2 mk-lab">{avail ? `${d.subject} · ${examShort(d.exam)} · ${fmt(d.n)}문제 · ${modeName(d.mode)} →` : ''}</span></button>
+        <p class="note">시작할 때 참가자가 숨긴 문항까지 빼고 다시 세요. 그래서 모자라면 있는 만큼만 내고 대기실에 알려 드려요.</p>
+      </div>
     </Dialog>
   );
 }
