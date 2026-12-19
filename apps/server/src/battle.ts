@@ -155,7 +155,7 @@ export function battlePool(app: AppContext, userId: number, subject: string, exa
 export interface BattleMixData { wrong: Map<string, number>; seen: Set<string>; rates: Map<string, number> }
 /**
  * 사람들의 기록을 합친다 (대결 기록 battle_answers 는 넣지 않음).
- *  - 틀린 문제: 사람마다 일반 풀이의 마지막 답이 틀림 · 찍어서 맞힘(끝없이 풀기와 같은 방식) 이거나 다시 풀 목록에 담은 문제. 문항별로 그런 사람 수
+ *  - 틀린 문제: 사람마다 일반 풀이의 마지막 답이 틀림 · 찍어서 맞힘 · 보고 맞힘(끝없이 풀기와 같은 방식) 이거나 다시 풀 목록에 담은 문제. 문항별로 그런 사람 수
  *  - 푼 문제: 누구든 일반 풀이 기록이 있는 문제
  *  - 오답률: 모든 사용자 첫 풀이(item_first_attempts) 기준, 풀이 5회 미만은 뺀다
  */
@@ -173,7 +173,7 @@ export function battleMixData(app: AppContext, userIds: number[], subject: strin
     seen.add(id);
     let m = last.get(r.user_id);
     if (!m) { m = new Map(); last.set(r.user_id, m); }
-    m.set(id, !r.correct || !!r.guessed);
+    m.set(id, !r.correct || !!r.guessed);   // guessed 1 찍었어요 · 2 보고 풀었어요 모두 틀린 문제로
   }
   const bad = new Map<number, Set<string>>(ids.map((u) => [u, new Set<string>()]));
   for (const [u, m] of last) for (const [id, b] of m) if (b) bad.get(u)!.add(id);

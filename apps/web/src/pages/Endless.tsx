@@ -92,7 +92,7 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
     const t = Date.now();
     void submitSessionQueued({
       clientSessionId: crypto.randomUUID(), kind: 'endless', subject, exam, startedAt: t - 1000, finishedAt: t,
-      answers: answers.map((a) => ({ itemId: a.item.itemId, raw: a.raw, ...(a.guess ? { guess: true } : {}) })),
+      answers: answers.map((a) => ({ itemId: a.item.itemId, raw: a.raw, ...(a.peek ? { peek: true } : a.guess ? { guess: true } : {}) })),
     }).then((res) => {
       setRecs((rs) => rs.map((r, i) => i === idx ? { ...r, state: res ? 'saved' : 'queued', result: res } : r));
       if (res?.counted) invalidateSetStats();
@@ -101,7 +101,7 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
     });
   };
   const commit = (answers: EndlessAnswer[]) => {
-    for (const a of answers) q.current.guess(a.item.itemId, a.guess);
+    for (const a of answers) { q.current.guess(a.item.itemId, a.guess); q.current.peek(a.item.itemId, a.peek); }
     const idx = recCount.current++;
     setRecs((rs) => [...rs, { oks: answers.map((a) => a.ok), state: 'saving' }]);
     save(answers, idx);
@@ -188,12 +188,13 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
       {slot.again != null && <div class="qhead"><span class="again-tag"><IcLoop />다시 나온 문제 · {slot.again}문제 전에 틀림</span></div>}
     </>;
   };
-  const rem = queue.remaining(), remN = rem.new + rem.wrong + rem.guess + rem.ok;
+  const rem = queue.remaining(), remN = rem.new + rem.wrong + rem.peek + rem.guess + rem.ok;
   const mixW = (n: number) => `${remN ? (n / remN) * 100 : 0}%`;
   const mix = <>
-    <div class="queue-mix" aria-hidden="true"><i class="u" style={{ width: mixW(rem.new) }} /><i class="w" style={{ width: mixW(rem.wrong) }} /><i class="g" style={{ width: mixW(rem.guess) }} /><i class="o" style={{ width: mixW(rem.ok) }} /></div>
+    <div class="queue-mix" aria-hidden="true"><i class="u" style={{ width: mixW(rem.new) }} /><i class="w" style={{ width: mixW(rem.wrong) }} /><i class="k" style={{ width: mixW(rem.peek) }} /><i class="g" style={{ width: mixW(rem.guess) }} /><i class="o" style={{ width: mixW(rem.ok) }} /></div>
     <div class="queue-legend">
       <span style={{ '--c': 'var(--wait-ink)' }}>안 푼 {rem.new}</span><span style={{ '--c': 'var(--bad-band)' }}>틀린 {rem.wrong}</span>
+      <span style={{ '--c': 'var(--peek-band)' }}>보고 맞힌 {rem.peek}</span>
       <span style={{ '--c': '#FFC86B' }}>찍은 {rem.guess}</span><span style={{ '--c': 'var(--sage)' }}>맞힌 {rem.ok}</span>
     </div>
   </>;
@@ -206,8 +207,9 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
       {shownRecs.map((r, k) => <div class="row" key={recBase + k}><span>묶음 {recBase + k + 1}</span><span class="dots">{r.oks.map((x, j) => <i key={j} class={x ? '' : 'x'} />)}</span><span class="m">{r.oks.filter(Boolean).length}/{r.oks.length} {recState(r)}</span></div>)}
       <div class="row cur"><span>묶음 {recs.length + 1}</span><span class="dots">{bundle.slots.map((_, k) => <i key={k} class={k < cur.length ? (cur[k] ? '' : 'x') : 'e'} />)}</span><span class="m">{cur.length}/{bundle.slots.length}</span></div>
     </div>
-    <div class="rank-sec"><div class="rank-head">이 범위에 남은 것</div>{mix}<p class="rank-note">{remN}문항이 이번 바퀴에 남았어요. 다 돌면 다시 섞어요.</p></div>
-    <div class="rank-sec"><div class="rank-head">열공 점수</div><p class="rank-note">묶음을 저장할 때마다 이번 주 열공 점수에 더해져요. 같은 문제는 하루 한 번만 세요. 지금까지 <b class="m">+{savedPts}</b></p></div>
+    <div class="rank-sec"><div class="rank-head">이 범위에 남은 것</div>{mix}<p class="rank-note">{remN}문항이 이번 바퀴에 남았어요. 다 돌면 다시 섞어요.</p>
+      {queue.weak && <p class="rank-note">약한 것부터: 안 푼 → 지난번 틀림 → <b class="peek-ink">보고 맞힘</b> → 찍어서 맞힘 → 맞힌 문제 순서로 나와요.</p>}</div>
+    <div class="rank-sec"><div class="rank-head">열공 점수</div><p class="rank-note">묶음을 저장할 때마다 이번 주 열공 점수에 더해져요. 같은 문제는 하루 한 번만 세요. 보고 맞힌 문제는 문항 수만 세요. 지금까지 <b class="m">+{savedPts}</b></p></div>
     <p class="note" style={{ fontSize: 12, marginTop: 10 }}>단축키 <span class="m">O / X</span> · 보기 번호 · <span class="m">Enter</span> · <span class="m">Esc</span> 그만두기</p>
   </div>;
   const lastRec = recs[recs.length - 1];
@@ -221,7 +223,7 @@ function EndlessRun({ subject, exam, pool, items, range, back, onAgain }: { subj
   </div>;
   const mode: EndlessMode = {
     head, aside, banner, footer, backLabel: label,
-    tags: (i) => { const s = bundle.slots[i]; return { no: bundle.start + i + 1, why: s.again != null ? null : s.why ? CAT_LABEL[s.why as Cat] : null }; },
+    tags: (i) => { const s = bundle.slots[i]; return { no: bundle.start + i + 1, why: s.again != null ? null : s.why ? CAT_LABEL[s.why as Cat] : null, peek: s.again == null && s.why === 'peek' }; },
     onReveal, onBundle, onQuit,
   };
   return <>

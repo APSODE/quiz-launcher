@@ -17,6 +17,7 @@ export interface ProgressAnswer {
   raw: RawAnswer;
   print: string;
   guess?: boolean;           // 일반 풀이: 찍었어요
+  peek?: boolean;            // 일반 풀이: 보고 풀었어요 (답 내기 전에도 켤 수 있음)
   essayJob?: number;         // 일반 풀이의 서술형: 채점 작업 번호
   skipped?: boolean;         // 일반 풀이의 서술형: 건너뜀
 }

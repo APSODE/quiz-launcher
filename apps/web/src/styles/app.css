@@ -819,3 +819,19 @@ details.studying[open] .fold-faces { display: none; }
 .setcard .live-rec { border-top: 0; padding-top: 4px; margin-top: auto; }
 .setcard .live-rec + .rec { margin-top: 6px; }
 .faces { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ok-ink); }
+
+/* 보고 맞힘(보고 풀었어요): 문항 번호 칸 · 위쪽 막대 · 결과 번호 칸 · 꼬리표 */
+.numgrid .k { background: var(--peek-bg); border-color: var(--peek-line); color: var(--peek); font-weight: 600; }
+.seg .k { background: var(--peek-band); }
+.rgrid button.k { background: var(--peek-band); border-color: var(--peek-band); color: #111; font-weight: 600; }
+.rcount .pk b { color: var(--peek-band); }
+.legend-peek, .peek-ink { color: var(--peek); font-weight: 700; }
+.verdict .vtag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: color-mix(in srgb, var(--peek-band) 20%, transparent); color: var(--peek-band); vertical-align: 1px; }
+.peek-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--peek-bg); color: var(--peek); border: 1px solid var(--peek-line); line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
+.ritem .qline .n.pk { color: var(--peek); }
+.ans.pk { background: var(--peek-bg); color: var(--peek); }
+.sec .sub-note { font-family: var(--sans); font-weight: 400; font-size: 12px; color: var(--sub); letter-spacing: 0; margin-right: auto; margin-left: -4px; }
+.retry-note { font-size: 12px; color: var(--sub); line-height: 1.6; margin: 2px 2px 0; word-break: keep-all; }
+.weak-q .tags { display: inline-flex; gap: 6px; margin-left: 6px; }
+.weak-q .last.pk { color: var(--peek); font-weight: 700; }
+@media (max-width: 600px) { .sec:has(.sub-note) { flex-wrap: wrap; row-gap: 2px; } .sec .sub-note { order: 3; flex-basis: 100%; margin: 0; } }

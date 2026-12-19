@@ -48,7 +48,7 @@ function parseProgress(b: Record<string, unknown>, path: string): SetProgress {
     if (seen.has(a.itemId)) continue;
     seen.add(a.itemId);
     answers.push({
-      itemId: a.itemId, raw: rawOf(a.raw), print: a.print, ...(a.guess === true ? { guess: true } : {}), ...(a.skipped === true ? { skipped: true } : {}),
+      itemId: a.itemId, raw: rawOf(a.raw), print: a.print, ...(a.peek === true ? { peek: true } : a.guess === true ? { guess: true } : {}), ...(a.skipped === true ? { skipped: true } : {}),
       ...(Number.isInteger(a.essayJob) ? { essayJob: a.essayJob as number } : {}),
     });
   }

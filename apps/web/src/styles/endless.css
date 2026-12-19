@@ -47,7 +47,7 @@
 .saved-line.saving .dot { background: #E0A23B; }
 .queue-mix { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 6px; }
 .queue-mix i { display: block; }
-.queue-mix .u { background: var(--wait-ink); } .queue-mix .w { background: var(--bad-band); } .queue-mix .g { background: #FFC86B; } .queue-mix .o { background: var(--sage); }
+.queue-mix .u { background: var(--wait-ink); } .queue-mix .w { background: var(--bad-band); } .queue-mix .k { background: var(--peek-band); } .queue-mix .g { background: #FFC86B; } .queue-mix .o { background: var(--sage); }
 .queue-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--sub); margin-top: 6px; }
 .queue-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; background: var(--c); }
 
@@ -114,3 +114,5 @@
 .ritem .pinbtn { margin-top: 8px; }
 .mark.sm { min-height: 34px; font-size: 13px; padding: 0 10px; }
 @media (max-width: 960px) { .esummary .uwrap { margin-top: 20px; } }
+
+.qtags .why-peek { color: var(--peek-band); }

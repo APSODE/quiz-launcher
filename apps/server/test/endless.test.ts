@@ -54,7 +54,7 @@ describe('끝없이 풀기', () => {
     const wrongIds = new Set(p.items.slice(0, 10).filter((_, i) => i % 3 === 0).map((i) => i.itemId));
     for (const st of pr.json.state) expect(st).toMatchObject({ n: 1, lastOk: !wrongIds.has(st.itemId) });
     const sm = (await a.get('/endless/summary?' + new URLSearchParams({ subject: p.subject, exam: p.exam }))).json;
-    expect(sm).toEqual({ total: p.items.length, todo: p.items.length - 10, wrong: wrongIds.size, guessed: 0 });
+    expect(sm).toEqual({ total: p.items.length, todo: p.items.length - 10, wrong: wrongIds.size, guessed: 0, peeked: 0 });
   });
 
   it('범위 응답의 문항마다 분류(kind) · 장(모의고사 · 기출 전 범위 묶음)', async () => {

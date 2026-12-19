@@ -5,6 +5,7 @@ import { EXAM_LIMITS, itemPrint, newCardState, reviewCard } from '@quiz/core';
 import { makeTestApp, memberClient, answersFor } from './helpers.ts';
 import { all, get, openDb, run } from '../src/db.ts';
 import { SERVER_ROOT } from '../src/config.ts';
+import { battleMixData } from '../src/battle.ts';
 
 let t: Awaited<ReturnType<typeof makeTestApp>>;
 beforeAll(async () => { t = await makeTestApp(); }, 60000);
@@ -147,6 +148,75 @@ describe('찍었어요', () => {
     const at = card(0).last_review, dueIf = (ok: boolean) => reviewCard(newCardState(at), ok, at).due;
     expect([0, 1, 2, 3].map((i) => card(i).due)).toEqual([dueIf(true), dueIf(false), dueIf(false), dueIf(true)]);
     expect((await c.get('/leaderboard')).json.find((x: any) => x.nickname === '찍기에이')).toMatchObject({ correct: set.items.length - 1 });
+  });
+});
+
+describe('보고 풀었어요', () => {
+  /** OX · 객관식 · 단답만 있는 세트(answersFor 가 맞게 답할 수 있는 것) */
+  const plainSet = () => [...t.ctx.content.data.sets.values()].find((x) => x.items.length >= 6 && x.items.every((i) => i.type === 'ox' || i.type === 'choice' || i.type === 'short'))!;
+  it('맞은 답만 2로 저장 · 세트 점수에는 들어감 · 복습은 틀림 · 열공 정답 몫 · 리더보드 정답률 · 첫 풀이 통계에서 빠짐', async () => {
+    const c = await memberClient(t, 'pk_a', '보고에이');
+    const set = plainSet(), n = set.items.length, key = { subject: set.summary.subject, exam: set.summary.exam };
+    const answers: any[] = answersFor(set.items);
+    answers[1] = { ...answers[1], peek: true };                            // 보고 맞힘
+    answers[2] = { ...answersFor(set.items, 2)[2], peek: true };           // 틀린 답 + 표시 → 버림
+    answers[3] = { ...answers[3], peek: true, guess: true };               // 둘 다 오면 봤음
+    answers[4] = { ...answers[4], guess: true };                           // 찍었어요는 그대로 1
+    answers[5] = { ...answers[5], peek: 'yes' };                           // 형식이 다른 표시는 무시
+    const r = (await submit(c, set, 'pk1', answers)).json;
+    expect(r.results.slice(0, 6).map((x: any) => x.correct)).toEqual([true, true, false, true, true, true]);
+    expect(r.score).toBe(n - 1);                                           // 세트 점수: 보고 맞힌 것도 맞음
+    expect(r.scoredCorrect).toBe(n - 3);                                   // 열공 정답 몫: 보고 맞힌 2개 뺌
+    const u = uid('pk_a');
+    expect(all<{ guessed: number }>(t.ctx.db, 'SELECT guessed FROM session_answers WHERE user_id = ? ORDER BY seq LIMIT 6', u).map((x) => x.guessed)).toEqual([0, 2, 0, 2, 1, 0]);
+    // 복습 카드: 보고 맞힘 · 찍었어요 · 틀림은 모두 틀림 처리
+    const card = (i: number) => get<{ due: number; last_review: number }>(t.ctx.db, 'SELECT due, last_review FROM srs_cards WHERE user_id = ? AND item_id = ?', u, t.ctx.resolve(set.items[i].itemId))!;
+    const at = card(0).last_review, dueIf = (ok: boolean) => reviewCard(newCardState(at), ok, at).due;
+    expect([0, 1, 2, 3, 4, 5].map((i) => card(i).due)).toEqual([dueIf(true), dueIf(false), dueIf(false), dueIf(false), dueIf(false), dueIf(true)]);
+    // 리더보드: 푼 문제 수 · 풀이 수는 그대로, 맞힌 수(정답률)에서는 뺌
+    expect((await c.get('/leaderboard')).json.find((x: any) => x.nickname === '보고에이')).toMatchObject({ solved: n, attempts: n, correct: n - 3 });
+    // 열공 점수: 문항 수는 그대로, 정답 몫만 뺌
+    expect(((await c.get('/live')).json.week as any[]).find((x) => x.nickname === '보고에이')).toMatchObject({ items: n, correct: n - 3 });
+    // 첫 풀이 통계: 보고 맞힌 문항은 기록하지 않고, 다음에 제대로 푼 답이 첫 기록이 된다
+    const first = (i: number) => get<{ correct: number }>(t.ctx.db, 'SELECT correct FROM item_first_attempts WHERE user_id = ? AND item_id = ?', u, t.ctx.resolve(set.items[i].itemId));
+    expect(first(1)).toBeUndefined();
+    expect(first(3)).toBeUndefined();
+    expect(first(4)).toEqual({ correct: 1 });
+    const again: any[] = answersFor(set.items, 2);                        // 1번은 맞게, 0 · 2 · 4번은 틀리게
+    again[3] = { ...again[3], peek: true };                                // 다시 보고 맞힘 → 여전히 기록 없음
+    await submit(c, set, 'pk2', again);
+    expect(first(1)).toEqual({ correct: 1 });
+    expect(first(3)).toBeUndefined();
+    expect(first(0)).toEqual({ correct: 1 });                              // 이미 있던 첫 기록은 그대로
+    // 끝없이 풀기 상태 · 요약: 마지막 답 기준 보고 맞힘 = peeked
+    const qs = '?' + new URLSearchParams(key);
+    const st = new Map(((await c.get('/endless/pool' + qs)).json.state as any[]).map((x) => [x.itemId, x]));
+    expect(st.get(set.items[3].itemId)).toMatchObject({ n: 2, lastOk: true, guessed: false, peeked: true });
+    expect(st.get(set.items[1].itemId)).toMatchObject({ n: 2, lastOk: true, guessed: false, peeked: false });
+    expect(st.get(set.items[4].itemId)).toMatchObject({ lastOk: false, peeked: false });
+    const sm = (await c.get('/endless/summary' + qs)).json;
+    expect(sm.peeked).toBeGreaterThanOrEqual(1);
+    // 오답 분석: 보고 맞힌 답은 오답률에 안 들어가고, 문항별 peek · lastPeek 로 따로
+    const an = (await c.get('/me/analysis' + qs)).json;
+    const ai = new Map((an.items as any[]).map((x) => [x.itemId, x]));
+    expect(ai.get(t.ctx.resolve(set.items[3].itemId))).toMatchObject({ n: 2, wrong: 0, peek: 2, lastOk: true, lastPeek: true });
+    expect(ai.get(t.ctx.resolve(set.items[1].itemId))).toMatchObject({ n: 2, wrong: 0, peek: 1, lastOk: true, lastPeek: false });
+    // 대결 틀린 문제 판정: 마지막이 보고 맞힘인 문제도 틀린 문제
+    const mix = battleMixData(t.ctx, [u], key.subject, key.exam as any);
+    expect(mix.wrong.get(t.ctx.resolve(set.items[3].itemId))).toBe(1);
+    expect(mix.wrong.has(t.ctx.resolve(set.items[1].itemId))).toBe(false);
+  });
+
+  it('풀던 세트에 보고 풀었어요 표시를 남긴다(찍었어요보다 우선)', async () => {
+    const c = await memberClient(t, 'pk_b', '보고비');
+    const set = plainSet(), at = Date.now();
+    const body = prog(set, 'pr1', 3, at);
+    body.answers[0] = { ...body.answers[0], peek: true };
+    body.answers[1] = { ...body.answers[1], peek: true, guess: true };
+    body.answers[2] = { ...body.answers[2], guess: true };
+    expect((await c.raw('PUT', '/me/progress/set', body)).status).toBe(200);
+    const got = (await load(c, set)).progress.answers;
+    expect(got.map((a: any) => [a.peek ?? false, a.guess ?? false])).toEqual([[true, false], [true, false], [false, true]]);
   });
 });
 

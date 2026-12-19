@@ -167,14 +167,18 @@ export interface SessionSubmit {
   reviewBatchId?: number;    // kind = review
   startedAt: number;
   finishedAt: number;
-  /** guess = '찍었어요'. 맞은 답에서만 뜻이 있다: 점수는 그대로, 복습 일정만 틀린 것처럼 (서버가 틀린 답의 표시는 버린다) */
-  answers: { itemId: string; raw: RawAnswer; elapsedMs?: number; guess?: boolean }[];
+  /** guess = '찍었어요'. 맞은 답에서만 뜻이 있다: 점수는 그대로, 복습 일정만 틀린 것처럼 (서버가 틀린 답의 표시는 버린다)
+   *  peek = '보고 풀었어요'(둘 다 오면 peek). 맞은 답에서만: 세트 점수 · 리더보드 푼 문제 수 · 열공 문항 수는 그대로,
+   *  열공 정답 몫 · 리더보드 정답률 · 첫 풀이 정답률에서는 빠지고, 복습 · 끝없이 풀기 · 오답 분석에서는 틀린 문제처럼 다룬다.
+   *  저장: session_answers.guessed 0 없음 · 1 찍었어요 · 2 봤음 */
+  answers: { itemId: string; raw: RawAnswer; elapsedMs?: number; guess?: boolean; peek?: boolean }[];
 }
 export interface SessionResult {
   sessionId: number;
   duplicate: boolean;        // 이미 저장된 clientSessionId
   counted: boolean;          // 리더보드 · SRS 반영 여부
-  /** 점수로 센 답 수 · 그중 맞힌 수 (끝없이 풀기는 오늘 이미 점수로 센 문항을 빼고 센다. 다른 종류는 counted 면 전부) */
+  /** 점수로 센 답 수 · 그중 맞힌 수 (끝없이 풀기는 오늘 이미 점수로 센 문항을 빼고 센다. 다른 종류는 counted 면 전부).
+   *  scoredCorrect 는 열공 정답 몫이라 보고 맞힌 답은 뺀다 */
   scored: number;
   scoredCorrect: number;
   score: number;
@@ -185,7 +189,8 @@ export interface SessionResult {
 export interface SessionItemResult { itemId: string; correct: boolean; fields?: boolean[] }
 
 // ── 오답 분석 (GET /api/me/analysis?subject=&exam=) ──
-export interface AnalysisItemStat { itemId: string; setPath: string; category: string; unit: string; n: number; wrong: number; lastOk: boolean; at: number }
+/** peek = 보고 맞힌 답 수(wrong 에는 안 들어감) · lastPeek = 마지막 답이 보고 맞힘 */
+export interface AnalysisItemStat { itemId: string; setPath: string; category: string; unit: string; n: number; wrong: number; peek: number; lastOk: boolean; lastPeek: boolean; at: number }
 export interface Analysis {
   subject: string;
   exam: Exam;
@@ -217,11 +222,11 @@ export interface ReviewBatch { batchId: number; subject: string; exam: Exam; due
 // ── 끝없이 풀기 (GET /endless/pool?subject=&exam=) ──
 /** 범위 안 문항(서술형 · 단어집 제외)에 장(unit) · 분류(kind)를 붙인 것. 장 없는 모의고사 · 기출은 unit = '실전 (전 범위)' */
 export type EndlessItem = Item & { setPath: string; unit: string; kind: Kind };
-/** 문항별 내 기록(모든 풀이 종류): 푼 횟수 · 마지막 정답 여부 · 마지막에 찍어서 맞혔는지 */
-export interface EndlessItemState { itemId: string; n: number; lastOk: boolean; guessed: boolean; at: number }
+/** 문항별 내 기록(모든 풀이 종류): 푼 횟수 · 마지막 정답 여부 · 마지막에 찍어서 맞혔는지 · 보고 맞혔는지 */
+export interface EndlessItemState { itemId: string; n: number; lastOk: boolean; guessed: boolean; peeked: boolean; at: number }
 export interface EndlessPool { subject: string; exam: Exam; items: EndlessItem[]; state: EndlessItemState[] }
 /** 과목 화면 칸용 요약 (GET /endless/summary) */
-export interface EndlessSummary { total: number; todo: number; wrong: number; guessed: number }
+export interface EndlessSummary { total: number; todo: number; wrong: number; guessed: number; peeked: number }
 /** 끝없이 풀기로 하루에 이만큼 이상 풀면 연속 공부 일수로 인정 */
 export const ENDLESS_STREAK_MIN = 10;
 /** 끝없이 풀기 한 세션(묶음)의 문항 수 */

@@ -72,3 +72,13 @@
 .rhist .over { color: var(--bad-band); }
 button:is(.mode, .mark, .go, .no-btn):focus-visible, .numgrid button:focus-visible, .count-pick button:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
 .explain-card .explain { margin-bottom: 14px; }
+
+/* 보고 풀었어요: 켬 = 보라(찍었어요 켬은 검정 그대로) */
+.mark.peek.on { background: var(--peek-btn); border-color: var(--peek-btn); color: #fff; }
+.mark.peek:not(.on):hover { border-color: var(--peek); }
+.mark-note.peek-note { color: var(--peek); }
+.mark-note.peek-note b { font-weight: 700; }
+/* 답 내기 전: 힌트 줄 오른쪽에 작은 단추 */
+.hint-box.with-peek { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hint-box.with-peek .mark { margin-left: auto; }
+.hint-box.with-peek .hint-note, .hint-box.with-peek .mark-note { flex-basis: 100%; margin: 0; }

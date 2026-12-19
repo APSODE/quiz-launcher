@@ -1,25 +1,27 @@
 // 끝없이 풀기: 범위 고르기 · 출제 차례(묶음 만들기) · 지난 범위 기억.
-// 차례: '약한 것부터'면 안 푼 → 틀린 → 찍은 → 맞힌(각 무리 안은 섞음), 끄면 전부 섞음.
+// 차례: '약한 것부터'면 안 푼 → 틀린 → 보고 맞힌 → 찍은 → 맞힌(각 무리 안은 섞음), 끄면 전부 섞음.
 // 틀린 문제는 5~10문제 뒤에 다시 내되 반드시 다음 묶음으로 넘긴다(한 묶음 = 한 세션, 서버가 같은 문항 ID 를 한 세션에 한 번만 받으므로).
 import { ENDLESS_BUNDLE, endlessKindLabel, endlessRangeQuery, inEndlessRange, type EndlessItem, type EndlessRange, type EndlessItemState, type EndlessPool, type Exam, type QuestionType } from '@quiz/core';
 import { api } from '../api.ts';
 import { lsGet, lsSet } from './util.ts';
 
-export type Cat = 'new' | 'wrong' | 'guess' | 'ok';
-export const CAT_LABEL: Record<Cat, string> = { new: '안 푼 문제', wrong: '지난번 틀림', guess: '찍어서 맞힘', ok: '맞힌 문제' };
+export type Cat = 'new' | 'wrong' | 'peek' | 'guess' | 'ok';
+export const CAT_LABEL: Record<Cat, string> = { new: '안 푼 문제', wrong: '지난번 틀림', peek: '보고 맞힘', guess: '찍어서 맞힘', ok: '맞힌 문제' };
+/** 약한 것부터 내는 차례 */
+export const CAT_ORDER: Cat[] = ['new', 'wrong', 'peek', 'guess', 'ok'];
 export const ENDLESS_TYPES: { t: Exclude<QuestionType, 'essay'>; label: string }[] = [{ t: 'ox', label: 'OX' }, { t: 'choice', label: '객관식' }, { t: 'short', label: '단답' }, { t: 'numeric', label: '계산형' }];
 
-export interface Mem { n: number; lastOk: boolean; guessed: boolean }
-export const catOf = (m: Mem | undefined): Cat => !m || !m.n ? 'new' : !m.lastOk ? 'wrong' : m.guessed ? 'guess' : 'ok';
+export interface Mem { n: number; lastOk: boolean; guessed: boolean; peeked: boolean }
+export const catOf = (m: Mem | undefined): Cat => !m || !m.n ? 'new' : !m.lastOk ? 'wrong' : m.peeked ? 'peek' : m.guessed ? 'guess' : 'ok';
 export function memOf(state: EndlessItemState[]): Map<string, Mem> {
-  return new Map(state.map((s) => [s.itemId, { n: s.n, lastOk: s.lastOk, guessed: s.guessed }]));
+  return new Map(state.map((s) => [s.itemId, { n: s.n, lastOk: s.lastOk, guessed: s.guessed, peeked: !!s.peeked }]));
 }
 
 /** kinds 가 비었으면 모든 분류(예전 주소 · 기록 하위 호환) */
 export type Range = EndlessRange;
 export const inRange = (it: EndlessItem, r: Pick<Range, 'kinds' | 'units' | 'types'>) => inEndlessRange(it, r);
 export function countRange(items: EndlessItem[], mem: Map<string, Mem>, r: Pick<Range, 'kinds' | 'units' | 'types'>) {
-  const c = { n: 0, new: 0, wrong: 0, guess: 0, ok: 0 };
+  const c = { n: 0, new: 0, wrong: 0, peek: 0, guess: 0, ok: 0 };
   for (const it of items) if (inRange(it, r)) { c.n++; c[catOf(mem.get(it.itemId))]++; }
   return c;
 }
@@ -109,9 +111,9 @@ export class EndlessQueue {
       this.notice = { kind: 'allok', at: this.pos, size: ids.length };
     } else if (!first) this.notice = { kind: 'lap', at: this.pos, size: ids.length };
     if (this.weak) {
-      const by: Record<Cat, string[]> = { new: [], wrong: [], guess: [], ok: [] };
+      const by: Record<Cat, string[]> = { new: [], wrong: [], peek: [], guess: [], ok: [] };
       for (const id of ids) by[this.cat(id)].push(id);
-      this.lap = (['new', 'wrong', 'guess', 'ok'] as Cat[]).flatMap((c) => shuffle(by[c], this.rnd));
+      this.lap = CAT_ORDER.flatMap((c) => shuffle(by[c], this.rnd));
     } else this.lap = shuffle(ids, this.rnd);
     this.lap = [...keep, ...this.lap];
     this.lapSize = this.lap.length; this.lapDone = 0; this.laps++;
@@ -175,8 +177,8 @@ export class EndlessQueue {
 
   /** 정답 확인: g = 전체 위치, bundleEnd = 이 묶음 다음 위치. 틀리면 5~10문제 뒤(다음 묶음 안)에 다시 */
   reveal(id: string, ok: boolean, g: number, bundleEnd: number): void {
-    const m = this.mem.get(id) ?? { n: 0, lastOk: false, guessed: false };
-    this.mem.set(id, { n: m.n + 1, lastOk: ok, guessed: false });
+    const m = this.mem.get(id) ?? { n: 0, lastOk: false, guessed: false, peeked: false };
+    this.mem.set(id, { n: m.n + 1, lastOk: ok, guessed: false, peeked: false });
     if (ok) return;
     const d = Math.max(5 + Math.floor(this.rnd() * 6), bundleEnd - g);
     this.reasks = this.reasks.filter((r) => r.id !== id);
@@ -185,10 +187,12 @@ export class EndlessQueue {
   }
   /** 찍었어요 표시는 다음 문제로 넘어갈 때 정해진다 */
   guess(id: string, on: boolean): void { const m = this.mem.get(id); if (m && m.lastOk) m.guessed = on; }
+  /** 보고 풀었어요 표시도 다음 문제로 넘어갈 때 정해진다 */
+  peek(id: string, on: boolean): void { const m = this.mem.get(id); if (m && m.lastOk) m.peeked = on; }
 
   /** 이번 바퀴에 남은 것 (무리별) */
   remaining(): Record<Cat, number> {
-    const c: Record<Cat, number> = { new: 0, wrong: 0, guess: 0, ok: 0 };
+    const c: Record<Cat, number> = { new: 0, wrong: 0, peek: 0, guess: 0, ok: 0 };
     for (const id of this.lap) c[this.cat(id)]++;
     return c;
   }

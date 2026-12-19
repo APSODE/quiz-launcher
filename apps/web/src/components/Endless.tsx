@@ -121,10 +121,10 @@ export function EndlessStart({ subject, exam, onClose }: { subject: string; exam
             </div>
           </div>
           <label class="sw">
-            <span><span class="t">약한 것부터</span><span class="d">{r.weak ? '안 푼 → 틀린 → 찍은 문제 먼저, 맞힌 문제는 뒤로' : '기록과 상관없이 모두 섞어서'}</span></span>
+            <span><span class="t">약한 것부터</span><span class="d">{r.weak ? '안 푼 → 틀린 → 보고 맞힌 → 찍은 문제 먼저, 맞힌 문제는 뒤로' : '기록과 상관없이 모두 섞어서'}</span></span>
             <span class="switch"><input type="checkbox" checked={r.weak} onChange={(e) => setR({ ...r, weak: (e.target as HTMLInputElement).checked })} /></span>
           </label>
-          <p class="cnt"><b>{c.n}</b>문항 · 안 푼 <b>{c.new}</b> · 틀린 <b class="ng">{c.wrong}</b> · 찍은 <b>{c.guess}</b></p>
+          <p class="cnt"><b>{c.n}</b>문항 · 안 푼 <b>{c.new}</b> · 틀린 <b class="ng">{c.wrong}</b>{c.peek > 0 && <> · 보고 맞힌 <b>{c.peek}</b></>} · 찍은 <b>{c.guess}</b></p>
           <button type="button" class="primary-btn split" disabled={!c.n} onClick={start}>시작하기<span class="m">Enter →</span></button>
         </>}
       </div>

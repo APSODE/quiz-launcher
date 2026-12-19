@@ -71,9 +71,10 @@ export function liveSummary(app: AppContext, me: number, t = now()): LiveSummary
   // 연속 일수를 세려고 넉넉히 60일 치 끝까지 푼 세션을 본다
   const sessions = all<{ id: number; user_id: number; kind: string; subject: string; exam: Exam; finished_at: number }>(app.db,
     'SELECT id, user_id, kind, subject, exam, finished_at FROM quiz_sessions WHERE counted = 1 AND finished_at >= ?', dayStart(today - 60));
+  // 세션별 점수로 센 답 수(n) · 그중 맞힌 수(c). 보고 맞힌 답(guessed = 2)은 문항 수만 세고 정답 몫에서 뺀다
   const answers = new Map<number, { n: number; c: number }>();
   for (const r of all<{ session_id: number; n: number; c: number }>(app.db,
-    `SELECT a.session_id, SUM(a.scored) AS n, SUM(a.correct * a.scored) AS c FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+    `SELECT a.session_id, SUM(a.scored) AS n, SUM(a.correct * a.scored * (a.guessed <> 2)) AS c FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
      WHERE s.counted = 1 AND s.finished_at >= ? GROUP BY a.session_id`, dayStart(Math.min(wk, today))))
     answers.set(r.session_id, { n: r.n ?? 0, c: r.c ?? 0 });
   // 끝없이 풀기는 그날 푼 답 수(점수로 안 센 반복 포함)가 ENDLESS_STREAK_MIN 이상이면 연속 공부 일수로 인정

@@ -26,21 +26,21 @@ import { symText } from './SymText.tsx';
 export type PlayItem = Item & { setPath: string };
 export interface SessionCtx { kind: SessionKind; subject: string; exam: Exam; setPath?: string; reviewBatchId?: number }
 /** 끝없이 풀기: 확인한 답 하나 */
-export interface EndlessAnswer { item: PlayItem; raw: RawAnswer; ok: boolean; guess: boolean }
+export interface EndlessAnswer { item: PlayItem; raw: RawAnswer; ok: boolean; guess: boolean; peek: boolean }
 /** 끝없이 풀기 모드: 결과 화면 없이 묶음(items)을 다 풀면 onBundle 로 답을 넘기고 다음 묶음을 받아 이어 간다.
  *  기록 저장 · 출제 차례 · 숫자는 부르는 쪽(EndlessPlay)이 맡고, Player 는 문항 풀이 화면만 그린다 */
 export interface EndlessMode {
   /** 띠의 '그만두기' 줄 아래(숫자 칸 · 한 바퀴 줄 · 다시 나온 문제 표시). i = 이번 묶음 안 번호 */
   head: (i: number, revealed: boolean, ok: boolean) => preact.ComponentChildren;
-  /** 문항 줄: 전체 번호 · 왜 나왔는지(안 푼 문제 등, 다시 나온 문제면 null) */
-  tags: (i: number) => { no: number; why: string | null };
+  /** 문항 줄: 전체 번호 · 왜 나왔는지(안 푼 문제 등, 다시 나온 문제면 null) · 보고 맞힌 문제라 나왔는지(색) */
+  tags: (i: number) => { no: number; why: string | null; peek?: boolean };
   aside: preact.ComponentChildren;
   /** 본문 위 안내(한 바퀴 다 돎 등) · 휴대폰에서 아래에 보일 저장 줄 */
   banner?: preact.ComponentChildren;
   footer?: preact.ComponentChildren;
   backLabel: string;
   onReveal: (i: number, item: PlayItem, raw: RawAnswer, ok: boolean) => void;
-  /** 묶음을 다 풀었을 때: 답(찍었어요 포함)을 넘기고 다음 묶음을 받는다 */
+  /** 묶음을 다 풀었을 때: 답(찍었어요 · 보고 풀었어요 포함)을 넘기고 다음 묶음을 받는다 */
   onBundle: (answers: EndlessAnswer[]) => PlayItem[];
   /** 그만두기(Esc 포함): 이번 묶음에서 확인한 답까지 넘긴다 */
   onQuit: (answers: EndlessAnswer[]) => void;
@@ -77,14 +77,18 @@ interface Props {
 }
 
 interface Run { items: PlayItem[]; session: SessionCtx | null; label: string; startedAt: number; id: string; hist?: SetStat | null; /** 시험 모드로 푼 답안 */ exam?: boolean }
-interface St { idx: number; raws: RawAnswer[]; oks: boolean[]; revealed: boolean; selected: RawAnswer; input: string; /** 계산형: 칸별 입력(칸 순서) */ nums: (string | null)[]; showHint: boolean; finished: boolean; /** '찍었어요' 표시한 자리(items 순서) */ guessed: number[] }
-const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected: null, input: '', nums: [], showHint: false, finished: false, guessed: [] });
+interface St { idx: number; raws: RawAnswer[]; oks: boolean[]; revealed: boolean; selected: RawAnswer; input: string; /** 계산형: 칸별 입력(칸 순서) */ nums: (string | null)[]; showHint: boolean; finished: boolean; /** '찍었어요' 표시한 자리(items 순서) */ guessed: number[];
+  /** '보고 풀었어요' 표시한 자리(답 내기 전에도 켤 수 있음, 찍었어요와 둘 중 하나만). 맞힌 답에서만 기록에 남는다 */ peeked: number[] }
+const fresh = (): St => ({ idx: 0, raws: [], oks: [], revealed: false, selected: null, input: '', nums: [], showHint: false, finished: false, guessed: [], peeked: [] });
+type MarkKind = 'guess' | 'peek';
+/** 저장 · 제출할 표시 (보고 풀었어요가 우선. 틀린 답의 표시는 서버가 버린다) */
+const markOf = (s: St, i: number): { peek?: true; guess?: true } => s.peeked.includes(i) ? { peek: true } : s.guessed.includes(i) ? { guess: true } : {};
 type Resume = NonNullable<Props['resume']>;
 /** 이어서 풀기: 마지막으로 확인한 다음 문항부터. 다 확인해 두고 나갔으면 마지막 문항의 해설부터 */
 function resumed(items: PlayItem[], r: Resume): St {
   const raws = r.answers.map((a) => a.raw), n = raws.length, end = n >= items.length;
   const last = end ? raws[n - 1] : null;
-  return { ...fresh(), idx: end ? n - 1 : n, raws, oks: raws.map((x, i) => gradeAnswer(items[i], x)), revealed: end, selected: last, input: typeof last === 'string' ? last : '', guessed: r.answers.flatMap((a, i) => a.guess ? [i] : []) };
+  return { ...fresh(), idx: end ? n - 1 : n, raws, oks: raws.map((x, i) => gradeAnswer(items[i], x)), revealed: end, selected: last, input: typeof last === 'string' ? last : '', guessed: r.answers.flatMap((a, i) => a.guess && !a.peek ? [i] : []), peeked: r.answers.flatMap((a, i) => a.peek ? [i] : []) };
 }
 function resumedEssays(r: Resume): Record<number, EssayRun> {
   const m: Record<number, EssayRun> = {};
@@ -249,7 +253,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   useEffect(() => { onPhase?.(st.finished); }, [st.finished]); // eslint-disable-line react-hooks/exhaustive-deps
   // 이어서 풀기: 세트 전체 풀이에서 답을 확인할 때마다 저장. 미리보기 · 부분 풀이 · 복습은 저장하지 않는다
   const keep = run.session?.kind === 'set' && !run.exam && !st.finished ? run.session.setPath : undefined;
-  const mark = `${run.id}:${st.raws.length}:${st.guessed.join()}`;
+  const mark = `${run.id}:${st.raws.length}:${st.guessed.join()}:${st.peeked.join()}`;
   const savedMark = useRef(resume ? mark : '');
   useEffect(() => {
     if (!keep || !st.raws.length || savedMark.current === mark) return;
@@ -258,7 +262,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       setPath: keep, runId: run.id, startedAt: run.startedAt,
       answers: st.raws.map((raw, i) => {
         const it = run.items[i], er = essaysRef.current[i];
-        return { itemId: it.itemId, raw, print: itemPrint(it), ...(st.guessed.includes(i) ? { guess: true } : {}), ...(er?.kind === 'job' ? { essayJob: er.job.id } : er?.kind === 'skipped' ? { skipped: true } : {}) };
+        return { itemId: it.itemId, raw, print: itemPrint(it), ...markOf(st, i), ...(er?.kind === 'job' ? { essayJob: er.job.id } : er?.kind === 'skipped' ? { skipped: true } : {}) };
       }),
     });
   }, [keep, mark]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,8 +285,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     if (off) toast(`서술형 ${off}문항은 지금 채점할 수 없어 점수에서 뺐어요.`, 'info');
     loadEssayStats();
   };
-  /** 찍었어요: 맞힌 문항에서만. 점수는 그대로, 복습만 빨리 */
-  const toggleGuess = () => { const s = stRef.current; setSt({ ...s, guessed: s.guessed.includes(s.idx) ? s.guessed.filter((i) => i !== s.idx) : [...s.guessed, s.idx] }); };
+  /** 찍었어요(맞힌 문항에서만) · 보고 풀었어요(답 내기 전에도): 둘 중 하나만, 다시 누르면 꺼짐 */
+  const toggleMark = (kind: MarkKind) => {
+    const s = stRef.current, i = s.idx, on = (kind === 'guess' ? s.guessed : s.peeked).includes(i);
+    const guessed = s.guessed.filter((x) => x !== i), peeked = s.peeked.filter((x) => x !== i);
+    if (!on) (kind === 'guess' ? guessed : peeked).push(i);
+    setSt({ ...s, guessed, peeked });
+  };
 
   const answer = (raw: RawAnswer) => {
     const s = stRef.current, cur = runRef.current.items[s.idx];
@@ -293,7 +302,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   };
   /** 끝없이 풀기: 이번 묶음에서 확인한 답 */
   const endlessAnswers = (s: St): EndlessAnswer[] => runRef.current.items.slice(0, s.raws.length)
-    .map((item, i) => ({ item, raw: s.raws[i] ?? null, ok: !!s.oks[i], guess: !!s.oks[i] && s.guessed.includes(i) }));
+    .map((item, i) => ({ item, raw: s.raws[i] ?? null, ok: !!s.oks[i], guess: !!s.oks[i] && s.guessed.includes(i) && !s.peeked.includes(i), peek: !!s.oks[i] && s.peeked.includes(i) }));
   const quit = () => { const e = endlessRef.current; if (e) e.onQuit(endlessAnswers(stRef.current)); };
   /** OX: 고르기만 (채점은 확인 때). 같은 쪽을 다시 누르면 고름 취소 */
   const pick = (v: boolean) => {
@@ -354,7 +363,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         setPath: r.session.kind === 'set' ? r.session.setPath : undefined,
         reviewBatchId: r.session.kind === 'review' ? r.session.reviewBatchId : undefined,
         startedAt: r.startedAt, finishedAt: Date.now(),
-        answers: r.items.map((it, i) => ({ itemId: it.itemId, raw: s.raws[i] ?? null, ...(s.guessed.includes(i) ? { guess: true } : {}) })),
+        answers: r.items.map((it, i) => ({ itemId: it.itemId, raw: s.raws[i] ?? null, ...markOf(s, i) })),
       });
       setSaved(res ? { state: 'saved', result: res } : { state: 'queued' });
       if (res?.counted && r.session.kind === 'set') invalidateSetStats();
@@ -378,10 +387,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     // 세트는 다시 다 풀면 다시 반영된다. 복습 · 부분 풀이를 다시 풀면 부분 풀이(partial)로 기록
     restart(r.items, r.session?.kind === 'set' ? 'set' : 'partial', r.label);
   };
+  /** 틀린 문제만 다시 풀기: 틀린 문제 · 보고 맞힌 문제 · 만점이 아닌 서술형 */
+  const retryList = (r: Run, s: St, es: Record<number, EssayRun>) => r.items.filter((it, i) => it.type === 'essay'
+    ? (es[i]?.kind !== 'job' || (essayScore(es[i]) ?? 0) < (it.points ?? 0)) : !s.oks[i] || s.peeked.includes(i));
   const retryWrong = () => {
-    const r = runRef.current, s = stRef.current;
-    const es = essaysRef.current;
-    const wrong = r.items.filter((it, i) => it.type === 'essay' ? (es[i]?.kind !== 'job' || (essayScore(es[i]) ?? 0) < (it.points ?? 0)) : !s.oks[i]);
+    const r = runRef.current;
+    const wrong = retryList(r, stRef.current, essaysRef.current);
     if (wrong.length) restart(wrong, 'partial', r.label + ' · 틀린 문제');
   };
   const togglePin = async (itemId: string) => {
@@ -468,10 +479,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     const onlyEssay = objTotal === 0;
     const p = onlyEssay ? pct(essaySum, essayMaxSum) : pct(score, objTotal);
     const wrongN = st.oks.filter((x, i) => !x && run.items[i].type !== 'essay').length;
-    const grade = wrongN === 0 ? '전부 맞혔어요.' : p >= 70 ? `잘 했어요. 틀린 ${wrongN}문제만 다시 보면 돼요.` : p >= 50 ? '조금 더 복습이 필요해요.' : '개념을 다시 정리해 보세요.';
+    const isPeek = (i: number) => !!st.oks[i] && st.peeked.includes(i) && run.items[i].type !== 'essay';
+    const peekN = run.items.filter((_, i) => isPeek(i)).length;
+    const grade = wrongN === 0 ? '전부 맞혔어요.' : p >= 70 ? (peekN ? `잘 했어요. 틀린 ${wrongN}문제와 보고 맞힌 ${peekN}문제만 다시 보면 돼요.` : `잘 했어요. 틀린 ${wrongN}문제만 다시 보면 돼요.`) : p >= 50 ? '조금 더 복습이 필요해요.' : '개념을 다시 정리해 보세요.';
     const idx = run.items.map((it, i) => ({ it, i }));
     const wrongs = idx.filter(({ it, i }) => !st.oks[i] && it.type !== 'essay');
-    const rights = idx.filter(({ it, i }) => st.oks[i] && it.type !== 'essay');
+    const peeks = idx.filter(({ i }) => isPeek(i));
+    const rights = idx.filter(({ it, i }) => st.oks[i] && it.type !== 'essay' && !isPeek(i));
+    const retryN = retryList(run, st, essays).length;
     const essayRows = idx.filter(({ it }) => it.type === 'essay');
     const detail = (it: PlayItem, i: number) => it.type === 'essay' ? (
       <div class="det">
@@ -482,10 +497,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
       </div>
     ) : (
       <div class="det">
-        <span class="meta"><Meta it={it} />{st.guessed.includes(i) && st.oks[i] ? ' · 찍었어요' : ''}</span>
+        <span class="meta"><Meta it={it} />{st.guessed.includes(i) && st.oks[i] && !isPeek(i) ? ' · 찍었어요' : ''}{isPeek(i) ? <>{' · '}<span class="peek-tag">보고 맞힘</span></> : null}</span>
         {it.type === 'choice' && it.choices && <span class="muted" style={{ fontSize: 13 }}>{symText(it.choices.map((c, k) => `${k + 1}. ${c}`).join('   '))}</span>}
         {it.type === 'numeric' ? <><NumericTables q={it} light /><div class="num-res"><NumericResult q={it} raw={st.raws[i]} /></div></> : <div class="ans-row">
-          <span class="ans ok"><span class="k">정답</span><b>{symText(answerText(it))}</b></span>
+          <span class={'ans ' + (isPeek(i) ? 'pk' : 'ok')}><span class="k">정답</span><b>{symText(answerText(it))}</b></span>
           {!st.oks[i] && <span class="ans ng"><span class="k">내 답</span><b>{symText(rawText(it, st.raws[i]) || '(안 씀)')}</b></span>}
         </div>}
         {it.explanation && <span class="ex"><RichText text={it.explanation} /></span>}
@@ -529,10 +544,10 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
                   : <>{h.count + 1}번째 풀이 · 지난번 <span class="m">{h.lastScore}/{h.lastTotal}</span> · 최고 <span class="m">{h.bestScore}/{h.bestTotal}</span></>}</p>;
               })()}
               {run.exam && exam && <p class="rhist">{exam.note}</p>}
-              {!onlyEssay && <div class="rcount"><span class="ok">맞음 <b>{objTotal - wrongN}</b></span><span class="ng">틀림 <b>{wrongN}</b></span></div>}
+              {!onlyEssay && <div class="rcount"><span class="ok">맞음 <b>{objTotal - wrongN - peekN}</b></span>{peekN > 0 && <span class="pk">보고 맞힘 <b>{peekN}</b></span>}<span class="ng">틀림 <b>{wrongN}</b></span></div>}
             </div>
             <div class="rgrid-wrap">
-              <div class="rgrid">{st.oks.map((a, i) => { const es = run.items[i].type === 'essay'; return <button type="button" key={i} title={`${i + 1}번 ${es ? '서술형' : a ? '맞음' : '틀림'} — 눌러서 보기`} class={(es ? (essays[i]?.kind === 'skipped' ? 'es off' : 'es') : a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')} onClick={() => jump(i)}>{i + 1}</button>; })}</div>
+              <div class="rgrid">{st.oks.map((a, i) => { const es = run.items[i].type === 'essay'; return <button type="button" key={i} title={`${i + 1}번 ${es ? '서술형' : isPeek(i) ? '보고 맞힘' : a ? '맞음' : '틀림'} — 눌러서 보기`} class={(es ? (essays[i]?.kind === 'skipped' ? 'es off' : 'es') : isPeek(i) ? 'k' : a ? '' : 'ng') + (flaggedIds.has(run.items[i].itemId) ? ' fl' : '')} onClick={() => jump(i)}>{i + 1}</button>; })}</div>
               <span class="rgrid-hint">번호를 누르면 그 문제로 이동</span>
             </div>
           </div>
@@ -565,7 +580,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
             {resultTop}
             {nextUp ? <button class="primary-btn split" onClick={again}>{nextUp.label}<span class="m">Enter →</span></button>
               : <button class="primary-btn" onClick={again}>{run.exam ? '시험 다시 보기' : '다시 풀기'} <span class="m">Enter</span></button>}
-            {(wrongN > 0 || essayRows.some(({ it, i }) => (essayScore(essays[i]) ?? -1) < (it.points ?? 0))) && <button class="primary-btn ghost" onClick={retryWrong}>틀린 문제만 다시 풀기</button>}
+            {retryN > 0 && <button class="primary-btn ghost split" onClick={retryWrong}>틀린 문제만 다시 풀기<span class="m">{retryN}</span></button>}
+            {retryN > 0 && peekN > 0 && <p class="retry-note">보고 맞힌 {peekN}문제도 같이 풀어요.</p>}
           </div>
           </aside>
           <div class="rmain">
@@ -575,6 +591,17 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
               {wrongs.map(({ it, i }) => (
                 <div key={it.itemId + i} id={'r-' + i} class={'ritem' + (isHidden(it.itemId) ? ' is-hidden' : '')}>
                   <div class="qline"><span class="n ng">{i + 1}</span><span class="tx"><RichText text={it.question} /></span></div>
+                  {detail(it, i)}
+                </div>
+              ))}
+            </div>
+          </>}
+          {peeks.length > 0 && <>
+            <div class="sec">보고 맞힌 문제<span class="sub-note">점수에는 들어가요 · 복습에는 틀린 문제처럼 나와요</span><span class="m">{peeks.length}</span></div>
+            <div class="rows">
+              {peeks.map(({ it, i }) => (
+                <div key={it.itemId + i} id={'r-' + i} class={'ritem' + (isHidden(it.itemId) ? ' is-hidden' : '')}>
+                  <div class="qline"><span class="n pk">{i + 1}</span><span class="tx"><RichText text={it.question} /></span></div>
                   {detail(it, i)}
                 </div>
               ))}
@@ -615,10 +642,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   const cellCls = (i: number) => {
     if (i === st.idx) return 'c';
     if (run.items[i].type === 'essay') return essays[i]?.kind === 'skipped' ? 'o' : i < st.oks.length ? 'p' : '';
-    return i < st.oks.length ? (st.oks[i] ? 'd' : 'x') : '';
+    return i < st.oks.length ? (st.oks[i] ? (st.peeked.includes(i) ? 'k' : 'd') : 'x') : '';
   };
   const isEssay = q.type === 'essay';
-  const guessed = st.guessed.includes(st.idx), pinnedNow = !!pinned?.has(q.itemId);
+  const peeked = st.peeked.includes(st.idx), guessed = !peeked && st.guessed.includes(st.idx), pinnedNow = !!pinned?.has(q.itemId);
+  // 찍었어요 · 보고 풀었어요를 남길 수 있는 풀이(기록하는 풀이 중 부분 풀이 · 서술형 제외)
+  const canMark = !!run.session && run.session.kind !== 'partial' && !isEssay;
   // 마우스 · 손가락으로 눌렀으면 포커스를 놓는다 → 바로 이어서 Enter 로 다음 문제
   const release = (e: MouseEvent) => { if (e.detail > 0) (e.currentTarget as HTMLElement).blur(); };
   const er = essays[st.idx];
@@ -626,6 +655,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   // 정답 확인 뒤 해설 카드: 데스크톱에서는 남은 높이를 채운다(H안). 단답은 인정하는 답, 모든 유형에 첫 풀이 정답률
   const asking = askAt === st.idx && st.revealed && !!run.session && !isEssay;
   const askChat = asking ? <AskChat key={q.itemId} itemId={q.itemId} raw={st.raws[st.idx] ?? null} onClose={() => setAskAt(null)} /> : null;
+  const peekBtn = (sm: boolean) => <button type="button" class={'mark peek' + (sm ? ' sm' : '') + (peeked ? ' on' : '')} aria-pressed={peeked} onClick={(e) => { release(e); toggleMark('peek'); }}><IconOpenBook />보고 풀었어요</button>;
+  const peekBefore = canMark && peeked ? <span class="mark-note peek-note">답을 내면 맞아도 <b>보고 맞힘</b>으로 기록돼요.</span> : null;
   const alts = q.type === 'short' ? [...new Set((q.answers || []).map((a) => String(a).trim()).filter(Boolean))] : [];
   const firstN = q.stats?.n ?? 0, firstRate = firstN ? Math.round(((q.stats?.correct ?? 0) / firstN) * 100) : 0;
   const explain = (
@@ -637,10 +668,12 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         ? <><span>처음 푼 사람 정답률</span><span class="bar" aria-hidden="true"><span style={{ width: firstRate + '%' }} /></span><b class="m">{firstRate}%</b><span class="m">· {firstN}명</span></>
         : <span>처음 푼 사람 정답률은 {DIFFICULTY_MIN_SOLVERS}명 이상 풀면 보여 줘요{firstN ? ` (지금 ${firstN}명)` : ''}</span>}</div>
       {run.session && <div class="mark-row">
-        {ok && run.session.kind !== 'partial' && <button type="button" class={'mark' + (guessed ? ' on' : '')} aria-pressed={guessed} onClick={(e) => { release(e); toggleGuess(); }}><IconDice />찍었어요</button>}
+        {ok && canMark && <button type="button" class={'mark' + (guessed ? ' on' : '')} aria-pressed={guessed} onClick={(e) => { release(e); toggleMark('guess'); }}><IconDice />찍었어요</button>}
+        {canMark && peekBtn(false)}
         <button type="button" class={'mark' + (pinnedNow ? ' on' : '')} aria-pressed={pinnedNow} disabled={!pinned} onClick={(e) => { release(e); void togglePin(q.itemId); }}><IconBook fill={pinnedNow} />{pinnedNow ? '목록에 담음' : '다시 풀 목록에 담기'}</button>
         <button type="button" class={'mark' + (asking ? ' on' : '')} aria-expanded={asking} onClick={(e) => { release(e); setAskAt(asking ? null : st.idx); }}><IconAsk />AI에게 물어보기</button>
         {ok && guessed && <span class="mark-note">{endless ? '점수는 그대로예요. 다음 바퀴에 틀린 문제처럼 앞쪽에 나와요.' : '점수는 그대로예요. 복습에는 틀린 문제처럼 빨리 다시 나와요.'}</span>}
+        {canMark && peeked && <span class="mark-note peek-note">{!ok ? '이미 틀린 문제로 기록돼요.' : endless ? '점수에는 문항 수만 들어가요. 다음 바퀴에 틀린 문제처럼 가장 먼저 다시 나와요.' : '점수에는 문항 수만 들어가요. 복습 · 끝없이 풀기에는 틀린 문제처럼 가장 먼저 다시 나와요.'}</span>}
         {!ok && endless && <span class="mark-note">이 문제는 5~10문제 뒤에 한 번 더 나와요.</span>}
       </div>}
     </div>
@@ -649,11 +682,14 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
   // 단답 · 객관식: 답을 내기 전 힌트. 힌트가 없는 문항도 자리는 보여 준다(메뉴가 사라진 것처럼 보이지 않게)
   const hintText = String(q.hint ?? '').trim();
   const bulb = <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z" /></svg>;
-  const hintBox = <div class="hint-box">
+  // 답 내기 전 '보고 풀었어요'는 힌트 줄 오른쪽(작은 단추)
+  const hintBox = <div class={'hint-box' + (canMark ? ' with-peek' : '')}>
     {hintText
       ? <button class="linkbtn hint-btn" onClick={() => setSt({ ...st, showHint: !st.showHint })}>{bulb}<span>{st.showHint ? '힌트 닫기' : '힌트 보기'}</span></button>
       : <button class="linkbtn" disabled title="이 문항에는 힌트가 없어요">힌트 없음</button>}
+    {canMark && peekBtn(true)}
     {hintText && st.showHint && <p class="hint-note">{symText(hintText)}</p>}
+    {peekBefore}
   </div>;
 
   let body: preact.ComponentChildren;
@@ -680,6 +716,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
         <button class={cls(true)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === true} onClick={() => pick(true)} onKeyDown={oxEnter}><span class="big-ox">O</span><span class="ox-word">맞다</span>{sub(true)}</button>
         <button class={cls(false)} disabled={st.revealed} aria-pressed={!st.revealed && st.selected === false} onClick={() => pick(false)} onKeyDown={oxEnter}><span class="big-ox">X</span><span class="ox-word">틀리다</span>{sub(false)}</button>
       </div></div>
+      {!st.revealed && canMark && <div class="panel"><div class="hint-box with-peek">{peekBtn(true)}{peekBefore}</div></div>}
       {st.revealed && explain}
     </>;
   } else if (q.type === 'choice') {
@@ -738,13 +775,13 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
     : null;
 
   const numOk = q.type === 'numeric' && st.revealed ? gradeNumeric(q, st.raws[st.idx] ?? null).fields : null;
-  const verdict = st.revealed && !isEssay ? <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? '○ 맞음' : numOk ? `✕ 틀림 · ${numOk.length}칸 중 ${numOk.filter(Boolean).length}칸` : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span> : null;
+  const verdict = st.revealed && !isEssay ? <span class={'verdict ' + (ok ? 'ok' : 'ng')}>{ok ? <>○ 맞음{peeked && <span class="vtag">보고 맞힘</span>}</> : numOk ? `✕ 틀림 · ${numOk.length}칸 중 ${numOk.filter(Boolean).length}칸` : st.raws[st.idx] == null ? `✕ 틀림 · 답 안 ${q.type === 'short' ? '씀' : '고름'}` : '✕ 틀림'}</span> : null;
   const etags = endless?.tags(st.idx);
   const band = endless ? (
       <section class="pband"><div class="pband-in">
         <div class="pbar"><button class="back" onClick={quit}>← {endless.backLabel}</button><button type="button" class="quit-btn" onClick={quit}>그만두기</button></div>
         {endless.head(st.idx, st.revealed, ok)}
-        <div class="qtags">{pad2(etags!.no)}번째 · {KIND[q.type]} · <Meta it={q} />{etags!.why ? ` · ${etags!.why}` : ''}</div>
+        <div class="qtags">{pad2(etags!.no)}번째 · {KIND[q.type]} · <Meta it={q} />{etags!.why ? <>{' · '}<span class={etags!.peek ? 'why-peek' : undefined}>{etags!.why}</span></> : ''}</div>
         <div class="q" role="heading" aria-level={1}><RichText text={q.question} /></div>
         <NumericTables q={q} />
         {verdict && <div class="qhead" style={{ marginTop: 8 }}>{verdict}</div>}
@@ -803,7 +840,7 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
           {asking && wide ? askChat : endless ? endless.aside : <div class="side-card">
             <div class="rank-head">문항<span class="m">{total}</span></div>
             <div class="numgrid">{run.items.map((it, i) => <span key={i} class={cellCls(i) + (flaggedIds.has(it.itemId) ? ' fl' : '')}>{i + 1}</span>)}</div>
-            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />{run.items.some((it) => it.type === 'numeric') && <>계산형은 모든 칸이 맞아야 초록이에요<br /></>}단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
+            <p class="note" style={{ fontSize: 12, marginTop: 8 }}>검정 지금 · 초록 맞음 · 주황 틀림{run.session && run.session.kind !== 'partial' ? <>{' · '}<span class="legend-peek">보라 보고 맞힘</span></> : ''}{hasEssays ? ' · 보라 서술형 · 빗금 건너뜀' : ''}{flagging ? ' · 빨간 점 부적절 표시' : ''}<br />{run.items.some((it) => it.type === 'numeric') && <>계산형은 모든 칸이 맞아야 초록이에요<br /></>}단축키 보기 번호 · <span class="m">O / X</span> · <span class="m">Enter</span> — <a href="/settings">설정에서 바꾸기</a></p>
             {hasEssays && run.session && <div class="rank-sec">
               <div class="rank-head">AI 채점</div>
               <div class="essay-st">{essayStatus.value == null ? <><span class="dot gray" />확인 중</> : essayStatus.value.available ? <><span class="dot green" />채점기 켜짐</> : <><span class={'dot ' + (essayStatus.value.enabled ? 'red' : 'gray')} />{essayOffText(essayStatus.value, true)}</>}</div>
@@ -829,6 +866,8 @@ export function Player({ title, subtitle, items, session, backLabel, onBack, bef
 const ic = (path: preact.ComponentChildren, fill = false) => <svg width="18" height="18" viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{path}</svg>;
 const IconDice = () => ic(<><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M9 9h.01M15 15h.01M12 12h.01" /></>);
 const IconBook = ({ fill }: { fill: boolean }) => ic(<path d="M6 3h12v18l-6-4-6 4z" />, fill);
+/** 책 펼침: 자료 · 노트를 보고 풀었다 */
+const IconOpenBook = () => ic(<><path d="M3 5.5C5.5 4.5 8.5 4.6 12 6.5c3.5-1.9 6.5-2 9-1v13c-2.5-1-5.5-.9-9 1-3.5-1.9-6.5-2-9-1z" /><path d="M12 6.5v13" /></>);
 
 /** 처음부터 풀기 전 확인 (일반 풀이 · 시험 모드 공통) */
 export function RestartDialog({ n, onKeep, onWipe }: { n: number; onKeep: () => void; onWipe: () => void }) {

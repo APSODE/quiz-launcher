@@ -30,7 +30,7 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
   useEffect(() => {
     if (!a) return;
     setPins(new Set(a.pinned));
-    const refs = a.items.filter((x) => x.wrong > 0 || a.pinned.includes(x.itemId)).map((x) => ({ itemId: x.itemId, setPath: x.setPath }));
+    const refs = a.items.filter((x) => x.wrong > 0 || x.lastPeek || a.pinned.includes(x.itemId)).map((x) => ({ itemId: x.itemId, setPath: x.setPath }));
     resolveItems(refs, true).then((list) => setTexts(new Map(list.map((it) => [it.itemId, it]))), () => { /* 문항 글 없이 표시 */ });
   }, [a]);
 
@@ -39,8 +39,9 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
   if (r.loading) return <Spinner />;
   if (r.error || !a) return <Page><ErrorBox error={r.error || '오답 분석을 불러오지 못했습니다.'} onRetry={r.reload} /></Page>;
 
-  // 숨긴 문항(나만 숨기기)은 다시 풀기 · 다시 풀 목록에서 뺀다(기록 · 오답률은 그대로)
-  const wrongNow = a.items.filter((x) => !x.lastOk && !isHidden(x.itemId));
+  // 숨긴 문항(나만 숨기기)은 다시 풀기 · 다시 풀 목록에서 뺀다(기록 · 오답률은 그대로). 마지막에 보고 맞힌 문제도 다시 푼다
+  const wrongNow = a.items.filter((x) => (!x.lastOk || x.lastPeek) && !isHidden(x.itemId));
+  const peekNow = wrongNow.filter((x) => x.lastOk && x.lastPeek).length;
   const startPlay = async (title: string, refs: { itemId: string; setPath: string }[]) => {
     if (!refs.length) return toast('풀 문항이 없습니다.', 'info');
     const items = await resolveItems(refs);
@@ -60,7 +61,10 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
     if (!confirm(`${subject} ${exam} 오답 분석 기록을 지금부터 새로 시작할까요? (리더보드 · 복습 기록은 그대로입니다)`)) return;
     try { await api.resetAnalysis(subject, exam); toast('오답 분석을 새로 시작합니다.', 'ok'); r.reload(); } catch (e) { toast((e as Error).message, 'err'); }
   };
-  const itemsSorted = a.items.filter((x) => x.wrong > 0).sort((x, y) => y.wrong - x.wrong || y.wrong / y.n - x.wrong / x.n).slice(0, 50);
+  // 자주 틀린 문제: 마지막에 보고 맞힌 문제도 함께(틀림 + 보고 맞힘 횟수 순)
+  const itemsSorted = a.items.filter((x) => x.wrong > 0 || x.lastPeek)
+    .sort((x, y) => (y.wrong + y.peek) - (x.wrong + x.peek) || y.wrong / y.n - x.wrong / x.n).slice(0, 50);
+  const anyPeek = a.items.some((x) => x.peek > 0);
   const pinRefs = a.items.filter((x) => pins.has(x.itemId) && !isHidden(x.itemId)).map((x) => ({ itemId: x.itemId, setPath: x.setPath }));
   const totalN = a.units.reduce((s, u) => s + u.n, 0), totalW = a.units.reduce((s, u) => s + u.wrong, 0);
 
@@ -69,6 +73,7 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
       lead={<span class="m">지금까지 {totalN}문항 풀이 · 오답률 {pct(totalW, totalN)}%</span>}>
       <div class="panel result-actions">
         <button class="primary-btn split" disabled={!wrongNow.length} onClick={() => startPlay(`${subject} 틀린 문제 다시 풀기`, wrongNow.map((x) => ({ itemId: x.itemId, setPath: x.setPath })))}>최근에 틀린 문제 다시 풀기<span class="m">{wrongNow.length} →</span></button>
+        {peekNow > 0 && <p class="retry-note">마지막에 보고 맞힌 {peekNow}문제가 들어 있어요.</p>}
         <button class="primary-btn ghost split" disabled={!pinRefs.length} onClick={() => startPlay(`${subject} 다시 풀 목록`, pinRefs)}>다시 풀 목록 풀기<span class="m">{pinRefs.length} →</span></button>
         <div class="links" style={{ paddingTop: 4 }}>
           <button disabled={!pins.size} onClick={clearPins}>다시 풀 목록 비우기</button>
@@ -81,6 +86,7 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
         <table class="weak-hist"><thead><tr><th>장</th><th>오답률</th><th>틀림 / 풀이</th></tr></thead><tbody>
           {[...a.units].sort((x, y) => unitSort(x.unit, y.unit)).map((u) => <tr key={u.unit}><td>{u.unit}</td><td><Bar rate={u.n ? u.wrong / u.n : 0} /> {pct(u.wrong, u.n)}%</td><td>{u.wrong} / {u.n}</td></tr>)}
         </tbody></table>
+        {anyPeek && <p class="note" style={{ marginTop: 8, fontSize: 12 }}>오답률은 지금처럼 틀린 답만 세요(보고 맞힌 답은 맞음).</p>}
       </div></>}
 
       {a.categories.length > 0 && <><div class="sec">범위별 오답률</div><div class="panel weak-box">
@@ -89,15 +95,15 @@ export function AnalysisPage({ subject, exam }: { subject: string; exam: Exam })
         </tbody></table>
       </div></>}
 
-      {itemsSorted.length > 0 && <><div class="sec">자주 틀린 문제<span class="m">{itemsSorted.length}</span></div><div class="panel weak-box">
+      {itemsSorted.length > 0 && <><div class="sec">자주 틀린 문제{anyPeek && <span class="sub-note">마지막에 보고 맞힌 문제도 함께 보여요</span>}<span class="m">{itemsSorted.length}</span></div><div class="panel weak-box">
         {itemsSorted.map((x) => {
           const it = texts.get(x.itemId);
           return (
             <div key={x.itemId} class={'weak-q' + (isHidden(x.itemId) ? ' is-hidden' : '')}>
-              <div class="q">{it ? <RichText text={it.question} /> : <span class="muted">{x.itemId}</span>}</div>
+              <div class="q">{it ? <RichText text={it.question} /> : <span class="muted">{x.itemId}</span>}{x.lastOk && x.lastPeek && <span class="tags"><span class="peek-tag">보고 맞힘</span></span>}</div>
               {it && <div class="a">정답 <span class="hl" style={{ fontWeight: 700 }}>{symText(answerText(it))}</span></div>}
               {it?.explanation && <div class="ex"><RichText text={it.explanation} /></div>}
-              <div class="muted m" style={{ marginTop: 4 }}>{x.category} · {x.unit} · 틀림 {x.wrong} / 풀이 {x.n} · 마지막 <span class={x.lastOk ? '' : 'warn'}>{x.lastOk ? '맞음' : '틀림'}</span> {fmtDate(x.at)}</div>
+              <div class="muted m" style={{ marginTop: 4 }}>{x.category} · {x.unit} · 틀림 {x.wrong}{x.peek > 0 ? ` · 보고 맞힘 ${x.peek}` : ''} / 풀이 {x.n} · 마지막 <span class={'last ' + (!x.lastOk ? 'warn' : x.lastPeek ? 'pk' : '')}>{!x.lastOk ? '틀림' : x.lastPeek ? '보고 맞힘' : '맞음'}</span> {fmtDate(x.at)}</div>
               <ItemExtras itemId={x.itemId} setPath={x.setPath} disabled={!it}
                 lead={<button class={pins.has(x.itemId) ? 'on' : ''} onClick={() => togglePin(x.itemId)}>{pins.has(x.itemId) ? '다시 풀 목록에서 빼기' : '다시 풀 목록에 넣기'}</button>} />
             </div>

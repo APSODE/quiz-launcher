@@ -15,6 +15,8 @@ import { dayStart, kstDay } from './live.ts';
 import { hiddenIds } from './hidden.ts';
 
 const KINDS_S: SessionKind[] = ['set', 'review', 'partial', 'endless'];
+/** session_answers.guessed: 0 없음 · 1 찍었어요 · 2 봤음(보고 풀었어요). 맞은 답에서만 0 이 아니다 */
+const GUESSED = 1, PEEKED = 2;
 const examOf = (v: unknown): Exam => { if (!EXAMS.includes(v as Exam)) fail(400, 'exam 은 중간고사 또는 기말고사'); return v as Exam; };
 
 interface CardRow extends SrsCardState { user_id: number; item_id: string; subject: string }
@@ -37,10 +39,11 @@ const cardState = (r: CardRow): SrsCardState => ({
 
 function storedResult(app: AppContext, sessionId: number, duplicate: boolean): SessionResult {
   const s = get<{ id: number; score: number; total: number; counted: number }>(app.db, 'SELECT * FROM quiz_sessions WHERE id = ?', sessionId)!;
-  const rows = all<{ item_id: string; correct: number; scored: number; raw_answer: string | null }>(app.db, 'SELECT item_id, correct, scored, raw_answer FROM session_answers WHERE session_id = ? ORDER BY seq', sessionId);
+  const rows = all<{ item_id: string; correct: number; scored: number; raw_answer: string | null; guessed: number }>(app.db, 'SELECT item_id, correct, scored, raw_answer, guessed FROM session_answers WHERE session_id = ? ORDER BY seq', sessionId);
   const sc = s.counted ? rows.filter((r) => r.scored) : [];
   return {
-    sessionId, duplicate, counted: !!s.counted, scored: sc.length, scoredCorrect: sc.filter((r) => r.correct).length,
+    // scoredCorrect = 열공 정답 몫(live.ts 와 같게 보고 맞힌 답은 뺀다). 세트 점수(score)에는 들어간다
+    sessionId, duplicate, counted: !!s.counted, scored: sc.length, scoredCorrect: sc.filter((r) => r.correct && r.guessed !== PEEKED).length,
     score: s.score, total: s.total, results: rows.map((r) => itemResult(app, r.item_id, !!r.correct, r.raw_answer)),
   };
 }
@@ -66,7 +69,7 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
   const subject = s.subject.normalize('NFC');
   const endless = s.kind === 'endless';
   // 재채점: 현재 콘텐츠에 없는 문항의 답은 버린다
-  const graded: { itemId: string; raw: RawAnswer; correct: boolean; guessed: boolean; elapsedMs: number | null }[] = [];
+  const graded: { itemId: string; raw: RawAnswer; correct: boolean; guessed: 0 | 1 | 2; elapsedMs: number | null }[] = [];
   const seen = new Set<string>();
   for (const a of s.answers) {
     if (!a || typeof a.itemId !== 'string' || seen.has(a.itemId)) continue;
@@ -81,7 +84,9 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
     seen.add(a.itemId);
     const raw = cleanRaw(q.type, a.raw);
     const correct = gradeAnswer(q, raw);
-    graded.push({ itemId: a.itemId, raw, correct, guessed: correct && a.guess === true, elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
+    // 표시는 맞은 답에서만(틀린 답은 이미 틀림). 둘 다 오면 봤음이 우선
+    const guessed = !correct ? 0 : a.peek === true ? PEEKED : a.guess === true ? GUESSED : 0;
+    graded.push({ itemId: a.itemId, raw, correct, guessed, elapsedMs: Number.isFinite(a.elapsedMs) ? Math.round(a.elapsedMs as number) : null });
   }
   let counted = false;
   let batch: { id: number; item_ids: string; completed_at: number | null; user_id: number; subject: string; exam: string } | undefined;
@@ -122,8 +127,9 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
       Number(s.startedAt) || finishedAt, finishedAt, score, graded.length, counted, t).id;
     graded.forEach((g, seq) => run(app.db, 'INSERT INTO session_answers (session_id, user_id, item_id, seq, raw_answer, correct, elapsed_ms, guessed, scored) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id, userId, g.itemId, seq, JSON.stringify(g.raw), g.correct, g.elapsedMs, g.guessed, scored.has(seq)));
-    // 첫 풀이 통계: 세션 종류 상관없이, 별칭 해소한 ID 로 사용자당 가장 이른 답
-    for (const g of graded) run(app.db, UPSERT_FIRST_ATTEMPT, app.resolve(g.itemId), userId, g.correct, finishedAt);
+    // 첫 풀이 통계: 세션 종류 상관없이, 별칭 해소한 ID 로 사용자당 가장 이른 답.
+    // 보고 맞힌 답은 넣지 않는다(이미 있는 첫 기록은 그대로, 없으면 다음에 제대로 푼 답이 첫 기록이 된다)
+    for (const g of graded) if (g.guessed !== PEEKED) run(app.db, UPSERT_FIRST_ATTEMPT, app.resolve(g.itemId), userId, g.correct, finishedAt);
     if (batch && counted) run(app.db, 'UPDATE review_batches SET completed_at = ? WHERE id = ?', t, batch.id);
     if (counted) {
       const hid = hiddenIds(app, userId);
@@ -134,7 +140,7 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
         const ref = app.content.data.items.get(g.itemId);
         const cur = getCard(app, userId, fid);
         const state = cur ? cardState(cur) : newCardState(finishedAt);
-        putCard(app, userId, fid, ref?.subject ?? subject, reviewCard(state, g.correct && !g.guessed, finishedAt));   // 찍어서 맞힌 답은 틀린 것처럼 빨리 다시
+        putCard(app, userId, fid, ref?.subject ?? subject, reviewCard(state, g.correct && !g.guessed, finishedAt));   // 찍어서 · 보고 맞힌 답은 틀린 것처럼 빨리 다시
       }
     }
     if (s.kind === 'set' && s.setPath) finishProgress(app, userId, s.setPath, s.clientSessionId);
@@ -146,8 +152,8 @@ export function submitSession(app: AppContext, userId: number, s: SessionSubmit)
 
 function analysis(app: AppContext, userId: number, subject: string, exam: Exam): Analysis {
   const reset = get<{ reset_at: number }>(app.db, 'SELECT reset_at FROM analysis_resets WHERE user_id = ? AND subject = ? AND exam = ?', userId, subject, exam)?.reset_at ?? 0;
-  const rows = all<{ item_id: string; correct: number; finished_at: number }>(app.db,
-    `SELECT a.item_id, a.correct, s.finished_at FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+  const rows = all<{ item_id: string; correct: number; guessed: number; finished_at: number }>(app.db,
+    `SELECT a.item_id, a.correct, a.guessed, s.finished_at FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
      WHERE s.user_id = ? AND s.subject = ? AND s.exam = ? AND s.finished_at > ? ORDER BY s.finished_at, a.seq`, userId, subject, exam, reset);
   const units = new Map<string, { n: number; wrong: number }>();
   const cats = new Map<string, { category: string; unit: string; n: number; wrong: number }>();
@@ -156,13 +162,13 @@ function analysis(app: AppContext, userId: number, subject: string, exam: Exam):
     const fid = app.resolve(r.item_id);
     const ref = app.content.data.items.get(fid) ?? app.content.data.items.get(r.item_id);
     const unit = ref?.unit || '기타', category = ref?.category || '일반';
-    const ok = !!r.correct;
+    const ok = !!r.correct, peek = ok && r.guessed === PEEKED;   // 오답률은 틀린 답만(보고 맞힌 답은 맞음)
     const u = units.get(unit) ?? { n: 0, wrong: 0 }; u.n++; if (!ok) u.wrong++; units.set(unit, u);
     const ck = category + '\u0000' + unit;
     const cc = cats.get(ck) ?? { category, unit, n: 0, wrong: 0 }; cc.n++; if (!ok) cc.wrong++; cats.set(ck, cc);
-    const it = items.get(fid) ?? { itemId: fid, setPath: ref?.setPath ?? fid.split('#')[0], category, unit, n: 0, wrong: 0, lastOk: ok, at: 0 };
-    it.n++; if (!ok) it.wrong++;
-    if (r.finished_at >= it.at) { it.lastOk = ok; it.at = r.finished_at; }
+    const it = items.get(fid) ?? { itemId: fid, setPath: ref?.setPath ?? fid.split('#')[0], category, unit, n: 0, wrong: 0, peek: 0, lastOk: ok, lastPeek: peek, at: 0 };
+    it.n++; if (!ok) it.wrong++; if (peek) it.peek++;
+    if (r.finished_at >= it.at) { it.lastOk = ok; it.lastPeek = peek; it.at = r.finished_at; }
     items.set(fid, it);
   }
   const setRows = all<{ set_path: string; finished_at: number; score: number; total: number }>(app.db,
@@ -199,8 +205,8 @@ function endlessState(app: AppContext, userId: number, subject: string, exam: Ex
   const m = new Map<string, EndlessItemState>();
   for (const r of rows) {
     const id = app.resolve(r.item_id);
-    const x = m.get(id) ?? { itemId: id, n: 0, lastOk: false, guessed: false, at: 0 };
-    x.n++; x.lastOk = !!r.correct; x.guessed = !!r.correct && !!r.guessed; x.at = r.finished_at;
+    const x = m.get(id) ?? { itemId: id, n: 0, lastOk: false, guessed: false, peeked: false, at: 0 };
+    x.n++; x.lastOk = !!r.correct; x.guessed = !!r.correct && r.guessed === GUESSED; x.peeked = !!r.correct && r.guessed === PEEKED; x.at = r.finished_at;
     m.set(id, x);
   }
   return m;
@@ -213,10 +219,10 @@ export function endlessPool(app: AppContext, userId: number, subject: string, ex
 export function endlessSummary(app: AppContext, userId: number, subject: string, exam: Exam): EndlessSummary {
   const items = endlessItems(app, userId, subject, exam);
   const st = endlessState(app, userId, subject, exam);
-  const sum: EndlessSummary = { total: items.length, todo: 0, wrong: 0, guessed: 0 };
+  const sum: EndlessSummary = { total: items.length, todo: 0, wrong: 0, guessed: 0, peeked: 0 };
   for (const it of items) {
     const x = st.get(app.resolve(it.itemId));
-    if (!x) sum.todo++; else if (!x.lastOk) sum.wrong++; else if (x.guessed) sum.guessed++;
+    if (!x) sum.todo++; else if (!x.lastOk) sum.wrong++; else if (x.peeked) sum.peeked++; else if (x.guessed) sum.guessed++;
   }
   return sum;
 }
@@ -267,15 +273,16 @@ export function setStats(app: AppContext, userId: number, subject?: string): Set
   return [...by.values()];
 }
 
-/** 리더보드 순서(푼 문제 수 → 정답률 → 먼저 가입). solvedIds 는 순위 안내(rankInfo)용 */
+/** 리더보드 순서(푼 문제 수 → 정답률 → 먼저 가입). solvedIds 는 순위 안내(rankInfo)용.
+ *  보고 맞힌 답: 푼 문제 수 · 풀이 수에는 들어가고, 맞힌 수(정답률)에서는 빠진다(열공 점수와 같게) */
 function leaderboardRows(app: AppContext) {
-  const rows = all<{ user_id: number; item_id: string; correct: number }>(app.db,
-    `SELECT a.user_id, a.item_id, a.correct FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
+  const rows = all<{ user_id: number; item_id: string; correct: number; guessed: number }>(app.db,
+    `SELECT a.user_id, a.item_id, a.correct, a.guessed FROM session_answers a JOIN quiz_sessions s ON s.id = a.session_id
      JOIN users u ON u.id = a.user_id WHERE s.counted = 1 AND a.scored = 1 AND u.status = 'active'`);
   const by = new Map<number, { solved: Set<string>; attempts: number; correct: number }>();
   for (const r of rows) {
     const x = by.get(r.user_id) ?? { solved: new Set<string>(), attempts: 0, correct: 0 };
-    x.solved.add(app.resolve(r.item_id)); x.attempts++; if (r.correct) x.correct++;
+    x.solved.add(app.resolve(r.item_id)); x.attempts++; if (r.correct && r.guessed !== PEEKED) x.correct++;
     by.set(r.user_id, x);
   }
   const users = new Map(all<{ id: number; nickname: string; created_at: number }>(app.db, 'SELECT id, nickname, created_at FROM users').map((u) => [u.id, u]));
