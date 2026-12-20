@@ -520,7 +520,7 @@ const TF_CSS = `
   .tf-svg .sname { font-size: 11px; font-weight: 600; }
   .tf-svg .sev { font-family: var(--sans); font-size: 9.5px; fill: var(--sub); }
   .tf-stepper { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 2px 0 4px; font-size: 12px; color: var(--sub); }
-  .tf-stepper button { border: 1px solid var(--off-line); background: var(--card); border-radius: 8px; min-width: 32px; min-height: 28px; font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+  .tf-stepper button { border: 1px solid var(--off-line); background: var(--card); border-radius: 8px; min-width: 32px; min-height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; text-align: center; font: inherit; font-weight: 700; line-height: 1; cursor: pointer; color: var(--ink); }
   .tf-stepper button:hover { background: var(--bg); }
   .tf-stepper .lab { flex: 1 1 150px; min-width: 0; color: var(--ink); font-weight: 600; }
   .tf-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--sub); margin-top: 3px; }
