@@ -1,6 +1,6 @@
 // 10_NAT_PAT.js — quiz_launcher 플러그인: NAT · PAT(주소 · 포트 변환) — 패킷 주소 따라가기 / 변환표 만들기 / 주소 이름 붙이기
 // 실행기가 일반 <script>로 실행한다. 실행기 공통 함수(escHtml, prRand, registerPractice 등)를 전역으로 쓴다.
-// 문항 데이터 없이 문제를 무작위로 만든다. 최상위 이름은 모두 nat / NAT 접두어 (다른 컴네 플러그인: gb · dns · rr · sn · rt · tc · fg).
+// 문항 데이터 없이 문제를 무작위로 만든다. ④ 탭은 DHCP(p.24 ~ 42) 메시지 흐름. 최상위 이름은 모두 nat / NAT 접두어 (다른 컴네 플러그인: gb · dns · rr · sn · rt · tc · fg).
 //
 // 수업 기준 (lecture/컴퓨터네트워크/7장/추가4_NAT DHCP.ppt, 쪽 번호는 슬라이드 아래 "- N -")
 //   p.6   공인주소: 중복 안 됨 · 허가 · 비용 / 사설주소: 사설망 안에서만, 사설망이 다르면 같은 주소 가능, 무료, 인터넷 불가
@@ -355,10 +355,189 @@ function natNewRoleCase() {
 }
 
 // ════════════════════════════════════════════════════════
+//  ④ DHCP 메시지 흐름 추적 (순수 함수 — 검사 tools/cn-nat-check.js)
+//   수업 기준 (같은 ppt, 쪽 번호는 슬라이드 아래 "- N -")
+//   p.24      DHCP = 동적 IP 할당 · 임대(Lease) · UDP 포트 67(서버) · 68(클라이언트)
+//   p.27 ~ 29 Discover: 단말 → 서버 찾기 · 브로드캐스트 (Dst MAC FF:FF:FF:FF:FF:FF) · 출발지 0.0.0.0:68 → 255.255.255.255:67 · 페이로드 Client MAC
+//             Offer: 서버 → 단말 · 서버 IP:67 → 255.255.255.255:68 · 페이로드 Your IP · Server Identifier (서버가 둘 이상일 수 있어 각자 자기 IP 를 넣음)
+//   p.30 ~ 31 Request: 단말이 서버 하나를 골라 요청 · 브로드캐스트(이유: 다른 서버에게 제안한 주소 할당을 유보) · 0.0.0.0:68 → 255.255.255.255:67
+//             페이로드 Requested IP Address(= Offer 의 Your IP) · DHCP Server Identifier(= 고른 서버 IP)
+//   p.32 ~ 33 ACK: 서버 → 단말 · Offer 와 같은 정보 · 서버 IP:67 → 255.255.255.255:68 (예제 표는 브로드캐스트)
+//   p.34      교환 예: Discover → Offer → Request → ACK, IP 1.1.1.10 할당 뒤 인터넷
+//   p.35 ~ 42 Relay Agent: 서버가 다른 서브넷이면 단말의 브로드캐스트를 받아 서버로 유니캐스트 중계. 요약 p.38 (SIP=Relay · DIP=서버 / SIP=서버 · DIP=Relay 후 단말에게 브로드캐스트)
+//             예(p.39 ~ 42): PC m1 · Relay 단말 쪽 1.1.1.254(m2) · 서버 쪽 100.1.1.254(m3) · 서버 100.1.1.1(m5)
+//             서버 쪽 Discover/Request: SMAC m3 · DMAC m5 · SIP 100.1.1.254 · DIP 100.1.1.1 · 68 → 67, giaddr = Relay 단말 쪽 IP
+//             서버 쪽 Offer/ACK: SMAC m5 · DMAC m3 · SIP 100.1.1.1 · DIP 1.1.1.254(Relay 단말 쪽) · 67 → 68
+//             단말 쪽 Offer/ACK: SMAC m2 · DMAC FF:FF:FF:FF:FF:FF · SIP 1.1.1.254 · DIP 255.255.255.255 · 67 → 68
+//   슬라이드에 없는 것(만들지 않음): Broadcast Flag=0 일 때의 유니캐스트 주소(p.28 · 32 에 "또는 유니캐스트" 한 줄뿐) → 문제에서 Flag=1(브로드캐스트)로 고정 ·
+//     트랜잭션 ID · 임대 시간 재요청(갱신) · Decline/Release/NAK · 풀에서 어느 주소를 고르는지(문제에서 줌) · Proxy 의 주소 값 · 서버 선택 기준(문제에서 줌)
+//   dhParseMac(s)        'm3' · 'FF:FF:FF:FF:FF:FF' · 'ff-ff-ff-ff-ff-ff' → 정리된 글자 (실패 null)
+//   dhBuild(c)           사례 → { rows: [{ msg, leg, from, to, sip, dip, smac, dmac, sp, dp, page }], extras: [{ k, ans }] }
+//                        c = { mode: 'basic' | 'multi' | 'relay', pc: { mac }, servers: [{ ip, mac }], pick, yi, relay: { dIp, dMac, uIp, uMac } | null }
+//   dhCheck(f, raw, row, c) · dhCheckExtra(k, raw, ans, c)    칸 채점 + 실수 안내 → { ok, why }
+// ════════════════════════════════════════════════════════
+const DH_BC_IP = '255.255.255.255', DH_BC_MAC = 'FF:FF:FF:FF:FF:FF';
+function dhParseMac(s) {
+  const t = String(s == null ? '' : s).trim().toLowerCase();
+  if (/^m\d{1,2}$/.test(t)) return t;
+  const h = t.replace(/[:\-\s]/g, '');
+  return /^[0-9a-f]{12}$/.test(h) ? h.match(/../g).join(':') : null;
+}
+function dhMacCanon(m) { return String(m).toLowerCase(); }
+function dhBuild(c) {
+  const S = c.servers[c.pick], R = c.relay, rows = [], A = DH_BC_IP, B = DH_BC_MAC, m1 = c.pc.mac, multi = c.servers.length > 1;
+  const add = (msg, leg, from, to, sip, dip, smac, dmac, sp, dp, page) => rows.push({ msg, leg, from, to, sip, dip, smac, dmac, sp, dp, page });
+  if (!R) {
+    add('Discover', '', 'pc', multi ? 'all' : 's0', '0.0.0.0', A, m1, B, 68, 67, 27);
+    c.servers.forEach((s, i) => add('Offer', '', 's' + i, 'pc', s.ip, A, s.mac, B, 67, 68, 28));
+    add('Request', '', 'pc', multi ? 'all' : 's0', '0.0.0.0', A, m1, B, 68, 67, 30);
+    add('ACK', '', 's' + c.pick, 'pc', S.ip, A, S.mac, B, 67, 68, 32);
+  } else {
+    add('Discover', 'A', 'pc', 'relay', '0.0.0.0', A, m1, B, 68, 67, 39);
+    add('Discover', 'B', 'relay', 's0', R.uIp, S.ip, R.uMac, S.mac, 68, 67, 39);
+    add('Offer', 'B', 's0', 'relay', S.ip, R.dIp, S.mac, R.uMac, 67, 68, 40);
+    add('Offer', 'A', 'relay', 'pc', R.dIp, A, R.dMac, B, 67, 68, 40);
+    add('Request', 'A', 'pc', 'relay', '0.0.0.0', A, m1, B, 68, 67, 41);
+    add('Request', 'B', 'relay', 's0', R.uIp, S.ip, R.uMac, S.mac, 68, 67, 41);
+    add('ACK', 'B', 's0', 'relay', S.ip, R.dIp, S.mac, R.uMac, 67, 68, 42);
+    add('ACK', 'A', 'relay', 'pc', R.dIp, A, R.dMac, B, 67, 68, 42);
+  }
+  const extras = [{ k: 'reqip', ans: c.yi }, { k: 'srvid', ans: S.ip }];
+  if (R) extras.push({ k: 'giaddr', ans: R.dIp });
+  return { rows, extras };
+}
+const DH_FIELD = { sip: '출발지 IP', dip: '목적지 IP', smac: '출발지 MAC', dmac: '목적지 MAC', sp: '출발지 포트', dp: '목적지 포트' };
+const DH_EXTRA = { reqip: 'Request 의 Requested IP Address', srvid: 'Request 의 DHCP Server Identifier', giaddr: '서버에 도착한 Discover 의 Gateway IP (giaddr)' };
+function dhCheck(f, raw, row, c) {
+  const isIp = f === 'sip' || f === 'dip', isMac = f === 'smac' || f === 'dmac', ans = row[f];
+  const v = isIp ? natParseIp(raw) : isMac ? dhParseMac(raw) : natParsePort(raw);
+  if (v == null) return { ok: false, why: isIp ? 'IP 형식이 아니에요 (예 1.1.1.254)' : isMac ? 'MAC 은 m1 같은 이름이나 FF:FF:FF:FF:FF:FF 로 쓰세요' : '포트는 숫자로 쓰세요' };
+  if (isMac ? v === dhMacCanon(ans) : v === ans) return { ok: true, why: '' };
+  return { ok: false, why: dhWhy(f, v, row, c) };
+}
+function dhWhy(f, v, row, c) {
+  const R = c.relay, A = DH_BC_IP, B = dhMacCanon(DH_BC_MAC), toSrv = row.msg === 'Discover' || row.msg === 'Request';
+  const fromPc = row.from === 'pc', fromRelay = row.from === 'relay', pg = ` (p.${row.page})`;
+  const srvIps = c.servers.map(s => s.ip), srvMacs = c.servers.map(s => dhMacCanon(s.mac)), pcMac = dhMacCanon(c.pc.mac);
+  const fb = `슬라이드 p.${row.page} 예제 표를 다시 확인해 보세요.`;
+  if (f === 'sp' || f === 'dp') {
+    return `UDP 포트는 서버 67 · 클라이언트 68 (p.24). ${toSrv ? '단말 → 서버 방향이라 출발지 68 · 목적지 67' : '서버 쪽에서 단말로 가는 방향이라 출발지 67 · 목적지 68'}${pg}`;
+  }
+  if (f === 'sip') {
+    if (fromPc) {
+      if (v === c.yi) return `단말은 ACK 를 받기 전이라 아직 IP 가 없어요 → 출발지 IP 0.0.0.0${pg}`;
+      if (v === A) return `255.255.255.255 는 목적지 쪽 값이에요. 단말은 아직 IP 가 없어 출발지는 0.0.0.0${pg}`;
+      return `단말은 아직 IP 를 받기 전이라 출발지 IP 는 0.0.0.0${pg}`;
+    }
+    if (fromRelay) {
+      if (v === '0.0.0.0') return `Relay 는 단말의 브로드캐스트를 받아 새 패킷으로 보내요 → 출발지는 Relay 자신의 주소 (p.38)`;
+      if (R && row.leg === 'B' && v === R.dIp) return `서버 쪽으로 내보내는 패킷이니 Relay 의 서버 쪽(Uplink) 주소 ${R.uIp}${pg}`;
+      if (R && row.leg === 'A' && v === R.uIp) return `단말 쪽으로 내보내는 패킷이니 Relay 의 단말 쪽(Downlink) 주소 ${R.dIp}${pg}`;
+      return `출발지는 이 패킷을 내보내는 Relay 인터페이스의 IP${pg}`;
+    }
+    if (v === c.yi) return `Your IP(할당할 주소)는 페이로드에 들어가요. 출발지 IP 는 이 메시지를 보내는 서버 자신의 주소 ${row.sip}${pg}`;
+    if (v === '0.0.0.0' || v === A) return `서버는 자기 IP 가 있어요 → 출발지 IP 는 서버 주소${pg}`;
+    return `출발지 IP 는 이 메시지를 보낸 서버 자신의 주소${pg}`;
+  }
+  if (f === 'dip') {
+    if (row.dip === A) {
+      if (srvIps.includes(v) || (R && (v === R.uIp || v === R.dIp))) return toSrv ? `단말은 서버 주소를 아직 몰라 브로드캐스트 255.255.255.255 로 보내요${pg}` : `슬라이드 예제는 Broadcast Flag=1 이라 255.255.255.255 로 보내요${pg}`;
+      if (v === c.yi) return `Your IP 로 바로 보내지 않고 브로드캐스트 255.255.255.255 (슬라이드 예제, ${row.msg === 'Offer' ? 'p.29' : row.msg === 'ACK' ? 'p.33' : 'p.' + row.page})`;
+      return `브로드캐스트 목적지는 255.255.255.255${pg}`;
+    }
+    if (row.to === 'relay' && R) {
+      if (v === A) return `서버는 Relay 에게 유니캐스트로 보내요 (SIP=서버, DIP=Relay Agent, p.38)`;
+      if (v === R.uIp) return `서버가 응답을 보낼 곳은 Relay 의 단말 쪽(Downlink) 주소 ${R.dIp} — 슬라이드 그림 기준${pg}`;
+      return `목적지는 Relay Agent 의 단말 쪽 주소${pg}`;
+    }
+    if (v === A) return `Relay 가 브로드캐스트를 유니캐스트로 바꿔 서버로 보내요 → 목적지는 DHCP 서버 주소 (p.38)`;
+    return `Relay 는 DHCP 서버로 직접(유니캐스트) 전달해요 → 목적지는 서버 주소${pg}`;
+  }
+  if (f === 'dmac') {
+    if (row.dmac === DH_BC_MAC) {
+      if (srvMacs.includes(v) || pcMac === v || (R && (v === dhMacCanon(R.uMac) || v === dhMacCanon(R.dMac)))) {
+        if (row.msg === 'Discover') return `Discover 는 브로드캐스트 → 목적지 MAC FF:FF:FF:FF:FF:FF (p.27)`;
+        if (row.msg === 'Request') return `Request 도 브로드캐스트 → FF:FF:FF:FF:FF:FF (다른 서버에게 제안한 주소 할당을 유보시키려고, p.30)`;
+        return `슬라이드 예제는 Broadcast Flag=1 → 브로드캐스트 FF:FF:FF:FF:FF:FF${pg}`;
+      }
+      return `브로드캐스트 목적지 MAC 은 FF:FF:FF:FF:FF:FF${pg}`;
+    }
+    if (v === B) return `Relay 가 유니캐스트로 바꿔 보내므로 목적지 MAC 은 받는 쪽 MAC${pg}`;
+    if (R && row.to === 'relay' && v === dhMacCanon(R.dMac)) return `서버 쪽에서 오는 패킷이라 Relay 의 서버 쪽(Uplink) MAC 으로 가요${pg}`;
+    return `목적지 MAC 은 이 패킷을 바로 받는 장치(한 칸 옆)의 MAC${pg}`;
+  }
+  // smac
+  if (v === B) return `FF:FF:FF:FF:FF:FF 는 목적지 쪽 값이에요. 출발지 MAC 은 보내는 장치 자신의 MAC${pg}`;
+  if (fromPc) return `출발지 MAC 은 단말(클라이언트) 자신의 MAC${pg}`;
+  if (fromRelay && R) {
+    if (row.leg === 'B' && v === dhMacCanon(R.dMac)) return `서버 쪽으로 내보내니 Relay 의 서버 쪽(Uplink) MAC${pg}`;
+    if (row.leg === 'A' && v === dhMacCanon(R.uMac)) return `단말 쪽으로 내보내니 Relay 의 단말 쪽(Downlink) MAC${pg}`;
+    return `출발지 MAC 은 패킷을 내보내는 Relay 인터페이스의 MAC${pg}`;
+  }
+  return fb;
+}
+function dhCheckExtra(k, raw, ans, c) {
+  const v = natParseIp(raw);
+  if (v == null) return { ok: false, why: 'IP 형식이 아니에요' };
+  if (v === ans) return { ok: true, why: '' };
+  if (k === 'reqip') return { ok: false, why: 'Requested IP 는 Offer 의 Your IP(할당해 주겠다고 한 주소)를 그대로 써요 (p.30)' };
+  if (k === 'srvid') return { ok: false, why: c.servers.length > 1 ? 'Offer 를 보낸 여러 서버 중 단말이 고른 서버의 IP — 그 서버의 Server Identifier (p.28 · 30)' : 'Request 에는 고른 서버의 IP(Offer 의 Server Identifier)를 써요 (p.30)' };
+  return { ok: false, why: v === '0.0.0.0' ? 'PC 가 보낸 Discover 의 giaddr 은 0.0.0.0, Relay 가 서버로 전달하며 자기 단말 쪽(Downlink) IP 를 채워요 (p.39)' : 'giaddr 에는 Relay 의 단말 쪽(Downlink) IP 가 들어가요 (p.39 그림)' };
+}
+// 풀이 단계 설명 (슬라이드 근거)
+function dhExplain(row, c) {
+  const R = c.relay, S = c.servers[c.pick], m = row.msg, A = DH_BC_IP;
+  const hdr = `SIP <b>${row.sip}</b> · DIP <b>${row.dip}</b> · SMAC <b>${row.smac}</b> · DMAC <b>${row.dmac}</b> · 포트 <b>${row.sp} → ${row.dp}</b>`;
+  let why;
+  if (!R) {
+    if (m === 'Discover') why = `단말은 아직 IP 가 없어 출발지 0.0.0.0, 서버 주소를 몰라 목적지 255.255.255.255 · 브로드캐스트라 DMAC 은 FF:FF:FF:FF:FF:FF. 단말 포트 68 → 서버 포트 67 (p.24 · 27). 페이로드: Client MAC ${c.pc.mac}`;
+    else if (m === 'Offer') why = `서버가 보내요: SIP·SMAC 은 서버 자신. Broadcast Flag=1 이라 브로드캐스트(255.255.255.255 · FF:FF:FF:FF:FF:FF), 포트 67 → 68 (p.28 · 29). 페이로드: Your IP ${c.yi} · Server Identifier ${row.sip}`;
+    else if (m === 'Request') why = `ACK 를 받기 전이라 아직 0.0.0.0, 브로드캐스트${c.servers.length > 1 ? ' — 고르지 않은 서버에게도 알려 제안한 주소 할당을 유보시키려고' : ''} (p.30 · 31). 페이로드: Requested IP ${c.yi} · Server Identifier ${S.ip}`;
+    else why = `선택된 서버가 Offer 와 같은 정보로 보내요. 예제 표는 브로드캐스트, 포트 67 → 68 (p.32 · 33). 페이로드: Your IP ${c.yi}`;
+  } else if (m === 'Discover' || m === 'Request') {
+    why = row.leg === 'A'
+      ? `단말 → Relay: ${m === 'Discover' ? 'Discover 와 같게(0.0.0.0 · 브로드캐스트)' : 'Request 도 브로드캐스트'}. Relay 가 받아 서버로 중계 (p.35 · 38 · ${row.page})`
+      : `Relay → 서버: 브로드캐스트를 유니캐스트로 바꿔요 — SIP = Relay 의 서버 쪽(Uplink) IP ${R.uIp}, DIP = 서버, MAC 도 Relay 서버 쪽 ↔ 서버 (p.38 · ${row.page}). giaddr = ${R.dIp}`;
+  } else {
+    why = row.leg === 'B'
+      ? `서버 → Relay: 유니캐스트 — SIP = 서버, DIP = Relay 의 단말 쪽(Downlink) IP ${R.dIp}, DMAC = Relay 서버 쪽 MAC ${R.uMac} (p.38 · ${row.page}, 슬라이드 그림 기준)`
+      : `Relay → 단말: 유니캐스트를 브로드캐스트로 바꿔 단말에게 — SIP·SMAC 은 Relay 단말 쪽(Downlink), DIP ${A} · DMAC FF:FF:FF:FF:FF:FF (p.38 · ${row.page})`;
+  }
+  return { hdr, why };
+}
+function dhNewCase(lv) {
+  const mode = lv === 3 ? 'relay' : lv === 2 ? 'multi' : 'basic';
+  const macs = natShuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).map(n => 'm' + n);
+  const pre = natNetPre(), yh = prRand(10, 200), yi = pre + yh;
+  const hosts = [1, 2, 100, 250, 253, 254].filter(h => h !== yh);
+  const c = { mode, lv, pc: { mac: macs[0] }, yi, net: pre + '0/24', relay: null, servers: [], pick: 0 };
+  if (mode === 'multi') {
+    const hs = natShuffle(hosts).slice(0, 2);
+    c.servers = hs.map((h, i) => ({ ip: pre + h, mac: macs[1 + i] }));
+    c.pick = prRand(0, 1);
+  } else if (mode === 'basic') {
+    c.servers = [{ ip: pre + natPick(hosts), mac: macs[1] }];
+  } else {
+    let pre2 = natNetPre();
+    while (pre2 === pre) pre2 = natNetPre();
+    const dh = natPick([1, 254]), uh = natPick([1, 254]), sh = natPick([2, 3, 10, 100, 253]);
+    c.relay = { dIp: pre + dh, dMac: macs[1], uIp: pre2 + uh, uMac: macs[2] };
+    c.servers = [{ ip: pre2 + sh, mac: macs[3] }];
+    c.net2 = pre2 + '0/24';
+    if (c.relay.dIp === yi) c.relay.dIp = pre + (dh === 1 ? 254 : 1);
+  }
+  return c;
+}
+const DH_EXAMPLES = {
+  basic: { tag: '수업 예제 p.27 ~ 34', mode: 'basic', lv: 1, pc: { mac: 'm1' }, yi: '1.1.1.10', net: '1.1.1.0/24', relay: null, servers: [{ ip: '1.1.1.254', mac: 'm2' }], pick: 0 },
+  relay: { tag: '수업 예제 p.39 ~ 42 (Relay)', mode: 'relay', lv: 3, pc: { mac: 'm1' }, yi: '1.1.1.10', net: '1.1.1.0/24', net2: '100.1.1.0/24', relay: { dIp: '1.1.1.254', dMac: 'm2', uIp: '100.1.1.254', uMac: 'm3' }, servers: [{ ip: '100.1.1.1', mac: 'm5' }], pick: 0 },
+};
+
+// ════════════════════════════════════════════════════════
 //  화면
 // ════════════════════════════════════════════════════════
 let NAT = null;
-const NAT_VIEWS = [['pkt', '① 패킷 주소 따라가기'], ['table', '② 변환표 만들기'], ['role', '③ 주소 이름']];
+const NAT_VIEWS = [['pkt', '① 패킷 주소 따라가기'], ['table', '② 변환표 만들기'], ['role', '③ 주소 이름'], ['dhcp', '④ DHCP 메시지 흐름']];
 const NAT_KIND_NAME = { pat: 'PAT (NAT 오버로딩)', dyn: '동적 NAT', static: '정적 NAT' };
 const NAT_CSS = `
   .nat-in { width: 74px; font-family: var(--mono); }
@@ -403,6 +582,93 @@ const NAT_CSS = `
   .nat-diag span { border: 1.5px solid var(--line); border-radius: 10px; padding: 4px 10px; font-family: var(--mono); }
   .nat-diag span.cloud { border-style: dashed; font-family: var(--sans); }
   .nat-diag i { font-style: normal; color: var(--sub); }
+  /* ④ DHCP — 1366×768 데스크탑 2열 무스크롤 (왼쪽 문제 · 답안표 / 오른쪽 그림) */
+  @media (min-width: 961px) {
+    .legacy-practice.has-ask:has(.dh-split) { padding-bottom: 0; }
+    .legacy-practice:has(.dh-split) .pr-body { padding-top: 8px; padding-bottom: 8px; }
+  }
+  .legacy-practice:has(.dh-split) .nat-top { padding: 8px 14px 9px; margin-bottom: 8px; }
+  .legacy-practice:has(.dh-split) .nat-top .pr-h, .legacy-practice:has(.dh-split) .nat-top .pr-sub { display: none; }
+  .nat-opts.dh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+  .nat-opts.dh .pr-seg button { min-height: 30px; font-size: 12.5px; }
+  .dh-card { --dh-pane-h: calc(100vh - 230px); padding: 12px 14px !important; margin-bottom: 0 !important; }
+  .dh-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 14px; align-items: stretch; }
+  .dh-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: var(--dh-pane-h); }
+  .dh-left-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+  .dh-qhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+  .dh-qhead .pr-h { margin: 0; font-size: 14.5px; }
+  .dh-qhead .pr-chip { margin: 0; }
+  .dh-given { font-size: 13px; line-height: 1.6; margin: 0 0 7px; }
+  .dh-given .m { font-family: var(--mono); font-weight: 600; }
+  .dh-t { font-size: 12px; width: 100%; }
+  .nat-tbl.dh-t th { white-space: nowrap; padding: 3px 3px; font-size: 11.5px; }
+  .nat-tbl.dh-t td { padding: 1px 3px; }
+  .dh-t td.no { font-family: var(--sans); text-align: left; white-space: nowrap; font-size: 12px; padding-right: 2px; }
+  .dh-t td.no small { display: block; color: var(--sub); font-size: 10.5px; }
+  .dh-t tr { cursor: pointer; }
+  .dh-t tr.pick td { background: var(--hl); }
+  .dh-t .nat-in { font-size: 12px !important; padding: 1px 4px !important; height: 27px !important; min-height: 0 !important; }
+  .dh-t .nat-in.ip { width: 118px; }
+  .dh-t .nat-in.mac { width: 130px; }
+  .dh-t .nat-in.pt { width: 40px; text-align: center; padding: 1px 2px !important; }
+  .dh-t .nat-in[readonly] { background: var(--hl); }
+  .dh-xs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; font-size: 12.5px; }
+  .dh-x { display: inline-flex; align-items: center; gap: 6px; }
+  .dh-x .nat-in.ip { width: 110px; height: 27px !important; min-height: 0 !important; padding: 1px 4px !important; font-size: 12.5px !important; }
+  .dh-actbar { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 9px; margin-top: 8px; border-top: 1px solid var(--line2); background: var(--card); }
+  .dh-actbar .pr-btn { min-height: 38px; padding: 0 14px; font-size: 13.5px; border-radius: 11px; }
+  .dh-actbar .dh-khint { margin-left: auto; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+  .dh-left .pr-result { margin-top: 8px; padding: 8px 12px; font-size: 12.5px; }
+  .dh-fig { display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: var(--dh-pane-h); overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px 10px; background: var(--card); }
+  .dh-fig-hd { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .dh-fig-hd h4 { font-size: 12px; color: var(--sub); font-weight: 700; margin: 0; }
+  .dh-fig-hd .dh-fignm { font-weight: 500; }
+  .dh-fig-toggle { display: none; border: 1px solid var(--off-line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 3px 9px; font: 700 12px var(--sans); cursor: pointer; }
+  .dh-stepper { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 2px 0 4px; font-size: 12px; color: var(--sub); }
+  .dh-stepper button { border: 1px solid var(--off-line); background: var(--card); border-radius: 8px; min-width: 32px; min-height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; text-align: center; font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+  .dh-stepper button:hover { background: var(--bg); }
+  .dh-stepper .lab { flex: 1 1 120px; min-width: 0; color: var(--ink); font-weight: 600; }
+  .dh-svg { width: 100%; height: auto; display: block; }
+  .dh-svg text { font-family: var(--mono); font-size: 10.5px; fill: var(--ink); }
+  .dh-svg .nd { fill: var(--wait-bg); stroke: var(--line); }
+  .dh-svg .hd { font-family: var(--sans); font-weight: 700; font-size: 12px; }
+  .dh-svg .sm { font-size: 9.5px; fill: var(--sub); }
+  .dh-svg .lane { stroke: var(--ink); stroke-width: 1.6; }
+  .dh-svg .arr { stroke: var(--ink); stroke-width: 1.6; }
+  .dh-svg .ah { fill: var(--ink); }
+  .dh-svg .arr.alt, .dh-svg .ah.alt { opacity: .55; }
+  .dh-svg .arr.sel, .dh-svg .ah.sel { stroke: var(--ok); stroke-width: 2.4; } .dh-svg .ah.sel { fill: var(--ok); }
+  .dh-svg .arr.ng, .dh-svg .ah.ng { stroke: var(--bad); } .dh-svg .ah.ng { fill: var(--bad); }
+  .dh-svg .band { fill: var(--hl); } .dh-svg .band.ng { fill: var(--bad-bg); }
+  .dh-svg .bc { fill: none; stroke: var(--sub); stroke-width: 1.4; }
+  .dh-svg .lb { font-family: var(--sans); font-weight: 700; font-size: 11px; } .dh-svg .lb.sel { fill: var(--ok-ink); }
+  .dh-svg .sb { font-size: 9.5px; fill: var(--sub); }
+  .dh-why { font-size: 12px; line-height: 1.6; color: var(--sub); margin: 2px 0 6px; padding: 8px 10px; border-radius: 10px; background: var(--wait-bg); }
+  .dh-why.on { color: var(--ink); }
+  .dh-why .v { font-family: var(--mono); font-size: 11px; margin: 3px 0 4px; word-break: break-all; }
+  @media (max-width: 960.98px) {
+    .dh-split { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .dh-left, .dh-fig { max-height: none; overflow: visible; }
+    .dh-left-scroll { overflow: visible; padding-right: 0; }
+    .dh-fig { order: -1; }
+    .dh-fig-toggle { display: inline-flex; align-items: center; }
+    .dh-actbar .dh-khint { display: none; }
+  }
+  @media (min-width: 961px) { .dh-fig-body[hidden] { display: block !important; } }
+  @media (max-width: 560px) {
+    .dh-card { padding: 10px 10px !important; }
+    .dh-t tr:first-child { display: none; }
+    .dh-t, .dh-t tbody { display: block; }
+    .dh-t tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+    .dh-t td { border: 0; padding: 2px 0; text-align: left; display: flex; flex-direction: column; gap: 1px; }
+    .dh-t td[data-h]::before { content: attr(data-h); font-size: 10.5px; font-weight: 700; color: var(--sub); font-family: var(--sans); }
+    .dh-t td.no { grid-column: 1 / -1; }
+    .dh-t td.no small { display: inline; margin-left: 6px; }
+    .dh-t .nat-in.ip, .dh-t .nat-in.mac, .dh-t .nat-in.pt { width: 100%; max-width: none; text-align: left; height: 36px !important; font-size: 13px !important; padding: 2px 5px !important; }
+    .dh-x { flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; }
+    .dh-stepper button { min-width: 34px; min-height: 32px; }
+  }
   @media (max-width: 760px) {
     .nat-net { grid-template-columns: 1fr; }
   }
@@ -419,19 +685,22 @@ const NAT_CSS = `
 function natLoadOpt() {
   try {
     const o = JSON.parse(localStorage.getItem('natOpt') || 'null');
-    if (o && ['pat', 'dyn', 'static', 'mix'].includes(o.kind)) return { kind: o.kind };
+    if (o && ['pat', 'dyn', 'static', 'mix'].includes(o.kind)) return { kind: o.kind, lv: [1, 2, 3].includes(o.lv) ? o.lv : 1 };
   } catch (e) { /* 저장소 없음 */ }
-  return { kind: 'pat' };
+  return { kind: 'pat', lv: 1 };
 }
 function natSaveOpt() { try { localStorage.setItem('natOpt', JSON.stringify(NAT.opt)); } catch (e) { /* 무시 */ } }
 function natMount(root) {
-  NAT = { view: 'pkt', opt: natLoadOpt(), st: null };
+  if (NAT && NAT._clean) NAT._clean();
+  NAT = { view: 'pkt', opt: natLoadOpt(), st: null, figOpen: true, _clean: null };
+  window.addEventListener('resize', dhResize);
+  NAT._clean = () => window.removeEventListener('resize', dhResize);
   root.innerHTML = `<style>${NAT_CSS}</style>
-    <div class="pr-card">
+    <div class="pr-card nat-top">
       <h3 class="pr-h">⚙️ 모드</h3>
       <div class="pr-seg" id="nat-views"></div>
       <div class="nat-opts" id="nat-opts"></div>
-      <div class="pr-sub" style="margin-top:10px">① ~ ③ 은 강의 예제(p.14 · 16 · 19 · 20) 형식입니다.
+      <div class="pr-sub" style="margin-top:10px">① ~ ③ 은 강의 예제(p.14 · 16 · 19 · 20), ④ 는 DHCP(p.24 ~ 42) 형식입니다.
         칸에서 Enter = 다음 빈칸, 다 채우면 채점 · 모두 맞으면 Enter = 다음 문제. PAT 의 공인 포트는 고르는 규칙이 수업에 없어 늘 문제에서 줍니다.</div>
     </div>
     <div id="nat-main"></div>`;
@@ -440,6 +709,13 @@ function natMount(root) {
 function natSetOpt(k, v) { NAT.opt[k] = v; natSaveOpt(); natRenderOpts(); natNext(); }
 function natRenderOpts() {
   const v = NAT.view, el = document.getElementById('nat-opts');
+  el.classList.toggle('dh', v === 'dhcp');
+  if (v === 'dhcp') {
+    const tagged = NAT.st && NAT.st.c && NAT.st.c.tag;
+    el.innerHTML = `<span class="k">난이도</span><div class="pr-seg">${DH_LV.map(([n, nm]) => `<button class="${!tagged && (+NAT.opt.lv || 1) === n ? 'active' : ''}" onclick="natSetOpt('lv', ${n})">${nm}</button>`).join('')}</div>
+      <span class="k">수업 예제</span><div class="pr-seg"><button onclick="dhExample('basic')">기본 (p.27 ~ 34)</button><button onclick="dhExample('relay')">Relay (p.39 ~ 42)</button></div>`;
+    return;
+  }
   if (v !== 'pkt' && v !== 'table') { el.innerHTML = ''; return; }
   const kinds = v === 'table' ? [['pat', 'PAT (기출 단골)'], ['dyn', '동적 NAT'], ['mix', '섞기']] : [['pat', 'PAT (기출 단골)'], ['dyn', '동적 NAT'], ['static', '정적 NAT'], ['mix', '섞기']];
   el.innerHTML = `<span class="k">NAT 종류</span><div class="pr-seg">${kinds.map(([id, nm]) => `<button class="${natOptKind(v) === id ? 'active' : ''}" onclick="natSetOpt('kind', '${id}')">${nm}</button>`).join('')}</div>`;
@@ -458,7 +734,7 @@ function natSetView(v) {
 }
 function natMain() { return document.getElementById('nat-main'); }
 function natMode() { return NAT_MODES[NAT.view]; }
-function natNext() { natMode().make(); natRender(); }
+function natNext() { natMode().make(); if (NAT.view === 'dhcp') natRenderOpts(); natRender(); }
 function natRender() { natMode().render(); }
 function natCheck() {
   natMode().check(); natRender();
@@ -678,10 +954,156 @@ function natCheckRole() {
   S.c.items.forEach((it, i) => { const r = natRoleCheck(S.vals[`r${i}`], { want: it.want }); S.marks[`r${i}`] = r.ok; S.whys[`r${i}`] = r.why; });
 }
 
+// ── ④ DHCP 메시지 흐름 추적 ──
+const DH_COLS = [['sip', 'IP'], ['dip', 'IP'], ['smac', 'MAC'], ['dmac', 'MAC'], ['sp', '포트'], ['dp', '포트']];
+const DH_LV = [[1, '쉬움 · 서버 1대'], [2, '보통 · 서버 2대'], [3, '어려움 · Relay']];
+function dhMake(c) {
+  const cs = c || dhNewCase(+NAT.opt.lv || 1), B = dhBuild(cs);
+  NAT.st = { c: cs, rows: B.rows, extras: B.extras, vals: {}, marks: null, whys: null, revealed: false, labels: {}, step: 0, sel: null };
+}
+function dhExample(k) { dhMake(JSON.parse(JSON.stringify(DH_EXAMPLES[k]))); natRenderOpts(); natRender(); natFocusFirst(); }
+function dhIn(key, ph, cls, i) {
+  const S = NAT.st, h = natInput(key, ph, cls, cls === 'pt' ? 'numeric' : 'text');
+  return (S.revealed ? h.replace('<input ', '<input readonly ') : h).replace('<input ', i == null ? '<input ' : `<input onfocus="dhSel(${i})" `);
+}
+function dhGiven(c) {
+  const S = c.servers[c.pick], b = t => `<b class="m">${t}</b>`;
+  if (c.mode === 'relay') {
+    const R = c.relay;
+    return `단말(MAC ${b(c.pc.mac)})은 서브넷 ${b(c.net)} 에 있고, DHCP 서버(IP ${b(S.ip)}, MAC ${b(S.mac)})는 다른 서브넷 ${b(c.net2)} 에 있다. 가운데 <b>Relay Agent</b> 의 단말 쪽(Downlink) IP ${b(R.dIp)} · MAC ${b(R.dMac)}, 서버 쪽(Uplink) IP ${b(R.uIp)} · MAC ${b(R.uMac)}. 서버는 단말에게 IP ${b(c.yi)} 를 임대하려 한다. Offer · ACK 는 단말 쪽에서 브로드캐스트(Broadcast Flag=1)로 나간다. <b>두 구간(ⓐ 단말–Relay, ⓑ Relay–서버)</b>의 헤더를 시간 순서로 채우시오.`;
+  }
+  if (c.mode === 'multi') {
+    return `단말(MAC ${b(c.pc.mac)})과 같은 서브넷 ${b(c.net)} 에 DHCP 서버가 두 대 있다 — 서버 A(IP ${b(c.servers[0].ip)}, MAC ${b(c.servers[0].mac)}), 서버 B(IP ${b(c.servers[1].ip)}, MAC ${b(c.servers[1].mac)}). 둘 다 Offer(할당 IP ${b(c.yi)})를 보냈고 단말은 <b>서버 ${'AB'[c.pick]}</b> 를 골라 Request 를 보낸다. Offer · ACK 는 브로드캐스트(Broadcast Flag=1). 다섯 메시지의 헤더를 채우시오.`;
+  }
+  return `단말(MAC ${b(c.pc.mac)})이 같은 서브넷 ${b(c.net)} 의 DHCP 서버(IP ${b(S.ip)}, MAC ${b(S.mac)})에게서 IP ${b(c.yi)} 를 임대받는다. Offer · ACK 는 브로드캐스트(Broadcast Flag=1)로 나간다. 네 메시지의 헤더를 채우시오.`;
+}
+function dhRowName(row, i, c) {
+  const n = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'][i];
+  let leg = '';
+  if (row.leg) leg = row.leg === 'A' ? '단말 쪽' : '서버 쪽';
+  else if (c.servers.length > 1 && row.msg === 'Offer') leg = '서버 ' + row.from.slice(1).replace('0', 'A').replace('1', 'B');
+  return `<b>${n} ${row.msg}</b>${leg ? `<small>${leg}</small>` : ''}`;
+}
+function dhRender() {
+  const S = NAT.st, c = S.c;
+  if (S.revealed) {
+    S.rows.forEach((row, i) => DH_COLS.forEach(([f]) => { S.vals[`r${i}${f}`] = String(row[f]); }));
+    S.extras.forEach(x => { S.vals['x_' + x.k] = x.ans; });
+  }
+  const head = DH_COLS.map(([f, t]) => `<th>${DH_FIELD[f]}</th>`).join('');
+  const body = S.rows.map((row, i) => {
+    const cells = DH_COLS.map(([f, t]) => {
+      const k = `r${i}${f}`; S.labels[k] = `${['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'][i]} ${row.msg}${row.leg ? ' ' + (row.leg === 'A' ? '단말 쪽' : '서버 쪽') : ''} · ${DH_FIELD[f]}`;
+      return `<td data-h="${DH_FIELD[f]}">${dhIn(k, t, t === 'IP' ? 'ip' : t === 'MAC' ? 'mac' : 'pt', i)}</td>`;
+    }).join('');
+    return `<tr class="${S.sel === i ? 'pick' : ''}" onclick="dhSel(${i}, true)"><td class="no">${dhRowName(row, i, c)}</td>${cells}</tr>`;
+  }).join('');
+  const ex = S.extras.map(x => {
+    const k = 'x_' + x.k; S.labels[k] = DH_EXTRA[x.k];
+    return `<span class="dh-x"><span>${DH_EXTRA[x.k]}</span>${dhIn(k, 'IP', 'ip')}</span>`;
+  }).join('');
+  natMain().innerHTML = `<div class="pr-card dh-card"><div class="dh-split">
+    <div class="dh-left"><div class="dh-left-scroll">
+      <div class="dh-qhead"><h3 class="pr-h">④ DHCP 메시지 흐름 추적</h3><span class="pr-chip">${S.c.tag ? escHtml(S.c.tag) : '무작위 · ' + DH_LV.find(l => l[0] === c.lv)[1]}</span></div>
+      <div class="dh-given">${dhGiven(c)}</div>
+      <div class="dh-qa"><table class="pr-table nat-tbl dh-t"><tr><th class="no">메시지</th>${head}</tr>${body}</table>
+        <div class="dh-xs">${ex}</div></div>
+      ${natResult()}
+    </div>
+    <div class="dh-actbar"><button class="pr-btn indigo" onclick="natCheck()">✅ 채점하기</button><button class="pr-btn ghost" onclick="natReveal()">👀 풀이 보기</button><button class="pr-btn" onclick="natNext()">다음 문제 →</button><span class="dh-khint">Enter = 다음 빈칸 · 다 채우면 채점</span></div></div>
+    <div class="dh-fig" id="dh-fig"></div></div></div>`;
+  dhRenderFig(); dhFit();
+}
+function dhCheckAll() {
+  const S = NAT.st; S.marks = {}; S.whys = {};
+  S.rows.forEach((row, i) => DH_COLS.forEach(([f]) => { const k = `r${i}${f}`, r = dhCheck(f, S.vals[k], row, S.c); S.marks[k] = r.ok; S.whys[k] = r.why; }));
+  S.extras.forEach(x => { const k = 'x_' + x.k, r = dhCheckExtra(x.k, S.vals[k], x.ans, S.c); S.marks[k] = r.ok; S.whys[k] = r.why; });
+  const bad = S.rows.findIndex((_, i) => DH_COLS.some(([f]) => !S.marks[`r${i}${f}`]));
+  S.sel = bad >= 0 ? bad : null;
+}
+function dhSel(i, fromRow) {
+  const S = NAT.st; if (!S || S.sel === i) return;
+  S.sel = i; dhRenderFig();
+  document.querySelectorAll('.dh-t tr.pick').forEach(r => r.classList.remove('pick'));
+  const tr = document.querySelectorAll('.dh-t tr')[i + 1]; if (tr) tr.classList.add('pick');
+}
+function dhStep(d) {
+  const S = NAT.st, N = S.rows.length;
+  S.step = d === 0 ? 0 : S.step === 0 ? (d > 0 ? 1 : N) : Math.min(N, Math.max(1, S.step + d));
+  S.sel = S.step ? S.step - 1 : null;
+  dhRenderFig();
+  document.querySelectorAll('.dh-t tr.pick').forEach(r => r.classList.remove('pick'));
+  const tr = S.sel != null && document.querySelectorAll('.dh-t tr')[S.sel + 1]; if (tr) tr.classList.add('pick');
+}
+function dhToggleFig() { NAT.figOpen = !NAT.figOpen; dhRenderFig(); }
+function dhFit() {
+  const card = document.querySelector('.dh-card'), split = document.querySelector('.dh-split');
+  if (!card || !split) return;
+  if (window.innerWidth < 961) { card.style.removeProperty('--dh-pane-h'); return; }
+  const top = split.getBoundingClientRect().top + window.scrollY;
+  card.style.setProperty('--dh-pane-h', Math.max(320, Math.floor(window.innerHeight - top - 24)) + 'px');
+}
+function dhSvg(S) {
+  const c = S.c, rows = S.rows, N = rows.length, show = S.step > 0 ? S.step : N, shown = !!(S.marks || S.revealed);
+  const W = 420, relay = !!c.relay, multi = c.servers.length > 1;
+  const X = relay ? { pc: 62, relay: 210, s0: 358 } : multi ? { pc: 62, s0: 210, s1: 358 } : { pc: 80, s0: 340 };
+  const rowH = N > 6 ? 40 : N > 4 ? 46 : 52, top = relay ? 78 : 66, H = top + N * rowH + 8, B = DH_BC_IP;
+  const node = (x, t1, t2, t3) => `<rect class="nd" x="${x - 68}" y="2" width="136" height="${top - 16}" rx="9"/><text class="hd" x="${x}" y="17" text-anchor="middle">${escHtml(t1)}</text>`
+    + [t2, t3].filter(Boolean).map((t, j) => `<text class="sm" x="${x}" y="${30 + j * 12}" text-anchor="middle">${escHtml(t)}</text>`).join('');
+  let g = '';
+  const ids = Object.keys(X);
+  const sName = i => multi ? '서버 ' + 'AB'[i] : 'DHCP 서버';
+  if (relay) {
+    g += node(X.pc, '단말 PC', 'MAC ' + c.pc.mac);
+    g += node(X.relay, 'Relay Agent', `↓ ${c.relay.dIp} · ${c.relay.dMac}`, `↑ ${c.relay.uIp} · ${c.relay.uMac}`);
+    g += node(X.s0, 'DHCP 서버', c.servers[0].ip, 'MAC ' + c.servers[0].mac);
+  } else {
+    g += node(X.pc, '단말 PC', 'MAC ' + c.pc.mac);
+    c.servers.forEach((s, i) => { g += node(X['s' + i], sName(i), s.ip, 'MAC ' + s.mac); });
+  }
+  ids.forEach(id => { g += `<line class="lane" x1="${X[id]}" y1="${top - 14}" x2="${X[id]}" y2="${H - 2}"/>`; });
+  const arrow = (x0, x1, y, cls) => {
+    const d = x1 > x0 ? 1 : -1;
+    return `<line class="arr ${cls}" x1="${x0}" y1="${y}" x2="${x1 - d * 3}" y2="${y}"/><polygon class="ah ${cls}" points="${x1},${y} ${x1 - d * 9},${y - 4.5} ${x1 - d * 9},${y + 4.5}"/>`;
+  };
+  rows.forEach((row, i) => {
+    if (i >= show) return;
+    const y = top + i * rowH + rowH * 0.62, sel = S.sel === i;
+    const bad = S.marks && DH_COLS.some(([f]) => !S.marks[`r${i}${f}`]);
+    const cls = (sel ? 'sel' : '') + (bad ? ' ng' : '');
+    const x0 = X[row.from], tos = row.to === 'all' ? [X.s0, X.s1] : [X[row.to]];
+    if (sel || bad) g += `<rect class="band${bad && !sel ? ' ng' : ''}" x="0" y="${y - rowH * 0.62 + 2}" width="${W}" height="${rowH - 2}" rx="6"/>`;
+    tos.forEach((x1, j) => { g += arrow(x0, x1, y, cls + (j ? ' alt' : '')); });
+    const dir = tos[0] > x0 ? 1 : -1, mid = (x0 + tos[0]) / 2;
+    if (shown && row.dip === B) {
+      g += [10, 17].map(r => `<path class="bc" d="M${x0 + dir * (r - 2)},${y - r * 0.55} Q${x0 + dir * (r + 6)},${y} ${x0 + dir * (r - 2)},${y + r * 0.55}"/>`).join('');
+    }
+    const nm = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'][i] + ' ' + row.msg + (row.leg ? (row.leg === 'A' ? ' (단말 쪽)' : ' (서버 쪽)') : '') + (shown && row.dip === B ? ' · 브로드캐스트' : '');
+    g += `<text class="lb${sel ? ' sel' : ''}" x="${mid}" y="${y - 6}" text-anchor="middle">${escHtml(nm)}</text>`;
+    if (shown) g += `<text class="sb" x="${mid}" y="${y + 13}" text-anchor="middle">${row.sip} → ${row.dip}</text>`;
+  });
+  return `<svg class="dh-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="DHCP 메시지 흐름 사다리 그림">${g}</svg>`;
+}
+function dhRenderFig() {
+  const el = document.getElementById('dh-fig'); if (!el) return;
+  const S = NAT.st, N = S.rows.length, sel = S.sel != null ? S.rows[S.sel] : null, shown = !!(S.marks || S.revealed);
+  let why = '<div class="dh-why">칸이나 줄을 누르면 그림에서 그 메시지가 강조돼요. 풀이 보기 · 채점 뒤에는 이유가 나옵니다.</div>';
+  if (sel && shown) { const e = dhExplain(sel, S.c); why = `<div class="dh-why on"><b>${S.sel + 1}. ${sel.msg}${sel.leg ? (sel.leg === 'A' ? ' · 단말 쪽' : ' · 서버 쪽') : ''}</b><div class="v">${e.hdr}</div>${e.why}</div>`; }
+  else if (sel) why = `<div class="dh-why on"><b>${S.sel + 1}. ${sel.msg}</b> — 이 메시지의 주소 · 포트를 표에 채워 보세요.</div>`;
+  const lab = S.step ? `${S.step} / ${N} · ${S.rows[S.step - 1].msg}` : `전체 ${N}단계`;
+  el.innerHTML = `<div class="dh-fig-hd"><h4>🖼️ 그림 <span class="dh-fignm">— 시간 순서 사다리</span></h4>
+      <button type="button" class="dh-fig-toggle" aria-expanded="${NAT.figOpen ? 'true' : 'false'}" onclick="dhToggleFig()">${NAT.figOpen ? '그림 접기 ▲' : '그림 보기 ▼'}</button></div>
+    <div class="dh-fig-body"${NAT.figOpen ? '' : ' hidden'}>
+      <div class="dh-stepper"><button type="button" onclick="dhStep(-1)" aria-label="이전 단계">◀</button><button type="button" onclick="dhStep(1)" aria-label="다음 단계">▶</button><button type="button" onclick="dhStep(0)">전체</button><span class="lab">${escHtml(lab)}</span></div>
+      ${why}${dhSvg(S)}</div>`;
+}
+function dhResize() { dhFit(); }
+
 const NAT_MODES = {
   pkt: { make() { natMakePkt(); }, render: natRenderPkt, check: natCheckPkt },
   table: { make() { natMakeTable(); }, render: natRenderTable, check: natCheckTable },
   role: { make: natMakeRole, render: natRenderRole, check: natCheckRole },
+  dhcp: { make() { dhMake(); }, render: dhRender, check: dhCheckAll },
 };
 
 registerPractice({

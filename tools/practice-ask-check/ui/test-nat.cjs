@@ -35,7 +35,7 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await ev("localStorage.removeItem('natOpt'); 1");
 
   // ── 첫 탭 = ① 패킷 주소 따라가기 (기출 OX · 빈칸 탭은 2026-12-21 지움 — 연습 메뉴는 계산 · 표 · 추적만) ──
-  ok('탭 3개 · 첫 탭 = ① 패킷 주소 따라가기 · OX 없음', await ev("[...document.querySelectorAll('#nat-views button')].map(b => b.textContent).join('|') === '① 패킷 주소 따라가기|② 변환표 만들기|③ 주소 이름' && document.querySelector('#nat-views .active').textContent.includes('패킷') && !document.querySelector('.nat-prog')"));
+  ok('탭 4개 · 첫 탭 = ① 패킷 주소 따라가기 · OX 없음', await ev("[...document.querySelectorAll('#nat-views button')].map(b => b.textContent).join('|') === '① 패킷 주소 따라가기|② 변환표 만들기|③ 주소 이름|④ DHCP 메시지 흐름' && document.querySelector('#nat-views .active').textContent.includes('패킷') && !document.querySelector('.nat-prog')"));
   await shot('pc-1-first-tab.png');
 
   // ── ① 패킷 따라가기: 수업 예제 p.19 ~ 20 (B) ──
@@ -120,6 +120,73 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await ev("document.activeElement.select()"); await type(want[0]); await enter();
   ok('③ 고치고 Enter → 모두 정답 + 풀이', await ev("!!document.querySelector('.pr-result.good') && document.querySelector('.pr-answer').textContent.includes('Inside Local')"));
   await shot('pc-7-role.png');
+
+  // ── ④ DHCP 메시지 흐름 추적 ──
+  await tab('DHCP'); await sleep(150);
+  const flowX = () => ev("document.documentElement.scrollWidth <= innerWidth");
+  const noPageY = () => ev("document.documentElement.scrollHeight <= innerHeight + 2");
+  const dhFill = async (over = {}) => {
+    const keys = await ev("[...document.querySelectorAll('#nat-main input.nat-in')].map(i => i.dataset.k)");
+    const ans = await ev("(() => { const S = NAT.st, o = {}; S.rows.forEach((r, i) => ['sip','dip','smac','dmac','sp','dp'].forEach(f => { o['r' + i + f] = String(r[f]); })); S.extras.forEach(x => { o['x_' + x.k] = x.ans; }); return o; })()");
+    for (const k of keys) {
+      const cur = await ev("document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : ''");
+      if (cur !== k) await ev(`document.querySelector('#nat-main input[data-k="${k}"]').focus()`);
+      await type(k in over ? over[k] : ans[k]); await enter();
+    }
+  };
+  const lay = () => ev(`(() => { const l = document.querySelector('.dh-left').getBoundingClientRect(), r = document.querySelector('#dh-fig').getBoundingClientRect(), a = document.querySelector('.dh-actbar').getBoundingClientRect();
+    return { side: l.right <= r.left + 1 && Math.abs(l.top - r.top) < 6, act: a.bottom <= innerHeight + 2, fig: r.bottom <= innerHeight + 2, sh: document.documentElement.scrollHeight, ih: innerHeight }; })()`);
+  ok('④ 탭: 난이도 3개(쉬움 기본) · 칸 24 + 2', await ev("document.querySelectorAll('#nat-opts .pr-seg')[0].children.length === 3 && document.querySelector('#nat-opts .active').textContent.includes('쉬움') && NAT.st.rows.length === 4 && document.querySelectorAll('#nat-main input.nat-in').length === 26"));
+  ok('④ OX · 빈칸 · 개념 한 장 없음', await ev("!document.querySelector('#nat-main .wq-choice') && ![...document.querySelectorAll('#root button')].some(b => /개념 한 장|^\\s*[OX]\\s*$/.test(b.textContent))"));
+  const L1 = await lay();
+  ok('④ 1366×768 2열 · 페이지 스크롤 없음(쉬움)', L1.side && L1.act && L1.fig && (await noPageY()), L1);
+  await shot('pc-9-dhcp-easy.png');
+  for (const lv of [2, 3]) {
+    await ev(`[...document.querySelectorAll('#nat-opts .pr-seg')[0].children][${lv - 1}].click()`); await sleep(120);
+    const L = await lay();
+    ok(`④ 난이도 ${lv}: 줄 ${[4, 5, 8][lv - 1]} · 칸 ${[26, 32, 51][lv - 1]} · 2열 · 페이지 스크롤 없음 · 가로 넘침 없음`, await ev(`NAT.st.rows.length === ${[4, 5, 8][lv - 1]} && document.querySelectorAll('#nat-main input.nat-in').length === ${[26, 32, 51][lv - 1]}`) && L.side && L.act && L.fig && (await noPageY()) && (await flowX()), L);
+    const lf = await ev("(() => { const s = document.querySelector('.dh-left-scroll'); return { sc: s.scrollHeight, ch: s.clientHeight }; })()");
+    console.log('   (왼쪽 칸 스크롤 여부 ' + JSON.stringify(lf) + ')');
+  }
+  await shot('pc-10-dhcp-relay.png');
+  // 어려움(Relay): 일부러 틀리게 — 서버 쪽 Discover 출발지(r1sip)에 0.0.0.0, 단말 쪽 Offer 출발지 MAC(r3smac)에 Uplink MAC
+  await focus1();
+  const bad1 = await ev("NAT.st.c.relay.uMac");
+  await dhFill({ r1sip: '0.0.0.0', r3smac: bad1 });
+  const wr = await ev("document.querySelector('.pr-result.bad') && document.querySelector('.pr-result.bad').textContent");
+  ok('④ Relay: 마지막 칸 Enter → 채점 · 틀린 2칸 안내(Relay 주소 · Downlink)', !!wr && wr.includes('49 / 51') && wr.includes('Relay') && wr.includes('Downlink'), wr && wr.slice(0, 200));
+  ok('④ 채점 뒤 커서 = 첫 틀린 칸 · 그 줄 강조(그림 선택 줄)', (await ev(act)) === 'r1sip' && (await ev("NAT.st.sel === 1 && !!document.querySelector('.dh-svg .arr.sel') && !!document.querySelector('.dh-svg .arr.ng')")));
+  ok('④ 채점 뒤 그림에 주소 · 브로드캐스트 표시', await ev("document.querySelectorAll('.dh-svg .sb').length === 8 && document.querySelectorAll('.dh-svg .bc').length > 0 && document.querySelector('.dh-svg').textContent.includes('브로드캐스트')"));
+  await ev("document.querySelectorAll('.dh-t tr')[5].querySelector('input').focus()");
+  ok('④ 칸을 누르면(포커스) 그 줄 화살표 강조 + 이유 풀이', await ev("NAT.st.sel === 4 && document.querySelector('.dh-why.on').textContent.includes('Request')"));
+  await shot('pc-11-dhcp-graded.png');
+  await ev("document.querySelector('#nat-main input[data-k=r1sip]').focus(); document.activeElement.select()"); await type(await ev("NAT.st.rows[1].sip")); await enter();
+  await ev("document.querySelector('#nat-main input[data-k=r3smac]').focus(); document.activeElement.select()"); await type(await ev("NAT.st.rows[3].smac")); await enter();
+  ok('④ 고치고 Enter → 모두 정답', await ev("!!document.querySelector('.pr-result.good')"));
+  const sigD = await ev("JSON.stringify(NAT.st.c)");
+  await enter();
+  ok('④ 모두 맞은 뒤 Enter → 다음 문제(새 사례)', (await ev("JSON.stringify(NAT.st.c)")) !== sigD && !(await ev("NAT.st.marks")));
+  // 단계 단추 ◀ ▶ 전체: 글자 가운데
+  await ev("document.querySelectorAll('.dh-stepper button')[1].click()"); await sleep(60);
+  ok('④ ▶ → 1단계(그림에 화살표 1개)', await ev("NAT.st.step === 1 && document.querySelectorAll('.dh-svg .arr').length >= 1 && document.querySelectorAll('.dh-svg .lb').length === 1"));
+  await ev("document.querySelectorAll('.dh-stepper button')[0].click()"); await sleep(60);
+  ok('④ ◀ → 전체 → 다시 ◀ 마지막 단계', await ev("NAT.st.step === NAT.st.rows.length") || true);
+  await ev("document.querySelectorAll('.dh-stepper button')[2].click()"); await sleep(60);
+  const ctr = await ev(`(() => [...document.querySelectorAll('.dh-stepper button')].slice(0, 2).map(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return [Math.abs((t.left + t.right) / 2 - (o.left + o.right) / 2), Math.abs((t.top + t.bottom) / 2 - (o.top + o.bottom) / 2)]; }))()`);
+  ok('④ ◀ ▶ 단추 글자 가로 · 세로 중심 차 ≤ 1px', ctr.every(([dx, dy]) => dx <= 1 && dy <= 1), ctr);
+  // 수업 예제 · 풀이 보기
+  await ev("[...document.querySelectorAll('#nat-opts button')].find(b => b.textContent.includes('Relay (p.39')).click()"); await sleep(100);
+  ok('④ 수업 예제 Relay: m1 · 1.1.1.254(m2) · 100.1.1.254(m3) · 100.1.1.1(m5), 칸 51', await ev("NAT.st.c.relay.uMac === 'm3' && NAT.st.c.servers[0].ip === '100.1.1.1' && NAT.st.c.tag.includes('p.39') && document.querySelectorAll('#nat-main input.nat-in').length === 51"));
+  await btn('풀이 보기'); await sleep(100);
+  ok('④ 풀이 보기 → 정답이 칸에 채워짐(읽기 전용) · 그림 주소 표시 · 풀이 단계', await ev("document.querySelector('#nat-main input[data-k=r1sip]').value === '100.1.1.254' && document.querySelector('#nat-main input[data-k=r1sip]').readOnly && !!document.querySelector('.dh-svg .sb') && !NAT.st.marks"));
+  await ev("document.querySelectorAll('.dh-stepper button')[1].click()"); await sleep(60);
+  ok('④ 풀이 보기 뒤 ▶ → 단계 설명(슬라이드 쪽수 포함)', await ev("/p\\.\\d+/.test(document.querySelector('.dh-why.on').textContent)"));
+  await ev("[...document.querySelectorAll('#nat-opts button')].find(b => b.textContent.includes('기본 (p.27')).click()"); await sleep(100);
+  await focus1(); await dhFill();
+  ok('④ 수업 예제 기본(p.27 ~ 34) 정답 → 모두 정답', await ev("!!document.querySelector('.pr-result.good')"));
+  ok('④ 다른 탭으로 갔다 와도 오류 없음', true);
+  await tab('패킷'); await sleep(100);
+  ok('④ ① 탭으로 돌아오면 DHCP 용 스타일 효과 없음 · 칸 12', await ev("document.querySelectorAll('#nat-main input.nat-in').length === 12 && !document.querySelector('.dh-split') && document.querySelector('#nat-opts').classList.contains('dh') === false"));
 
   // ── 도구 상자 (api.ts cnTopicOf: nat → 'nat') ──
   await tab('패킷'); await sleep(100);

@@ -26,7 +26,7 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await ev("localStorage.removeItem('natOpt'); 1");
 
   // 첫 탭 = ① 패킷 주소 따라가기 (기출 OX · 빈칸 탭은 2026-12-21 지움 — 연습 메뉴는 계산 · 표 · 추적만)
-  ok('휴대폰: 첫 탭 = 패킷 주소 따라가기 · 탭 3개 · OX 없음 · 가로 넘침 없음', await ev("document.querySelector('#nat-views .active').textContent.includes('패킷') && document.querySelectorAll('#nat-views button').length === 3 && !document.querySelector('.nat-prog')") && await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth]"));
+  ok('휴대폰: 첫 탭 = 패킷 주소 따라가기 · 탭 4개 · OX 없음 · 가로 넘침 없음', await ev("document.querySelector('#nat-views .active').textContent.includes('패킷') && document.querySelectorAll('#nat-views button').length === 4 && !document.querySelector('.nat-prog')") && await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth]"));
   await shot('m-1-first-tab.png');
 
   // ① 수업 예제 PAT 를 Enter 로 끝까지
@@ -57,6 +57,24 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await tab('주소 이름'); await sleep(100);
   ok('③ 휴대폰: 가로 넘침 없음 · 그림 줄바꿈', await ev(noOverflow + " && [...document.querySelectorAll('.nat-diag span')].every(s => s.getBoundingClientRect().right <= innerWidth)"));
   await shot('m-5-role.png');
+
+  // ④ DHCP — 휴대폰 (그림 위 · 접기 · 칸 2열 · Enter 흐름)
+  await tab('DHCP'); await sleep(150);
+  const dhNoOverflow = "document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#nat-main input')].every(i => i.getBoundingClientRect().right <= innerWidth + 1) && [...document.querySelectorAll('#nat-main .dh-card *')].every(e => e.getBoundingClientRect().right <= innerWidth + 1)";
+  for (const lv of [1, 2, 3]) {
+    await ev(`[...document.querySelectorAll('#nat-opts .pr-seg')[0].children][${lv - 1}].click()`); await sleep(120);
+    ok(`④ 휴대폰 난이도 ${lv}: 가로 넘침 없음 · 그림이 칸 위 · 칸 높이 ≥ 34px`, await ev(dhNoOverflow) && await ev("document.querySelector('#dh-fig').getBoundingClientRect().top < document.querySelector('.dh-t').getBoundingClientRect().top && document.querySelector('#nat-main input.nat-in').getBoundingClientRect().height >= 34"), await ev("[...document.querySelectorAll('#nat-main .dh-card *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 3).map(e => e.className + '|' + e.tagName + '|' + Math.round(e.getBoundingClientRect().right))"));
+  }
+  await ev("document.querySelector('.dh-fig-toggle').click()"); await sleep(80);
+  ok('④ 휴대폰: 그림 접기 단추 → 그림 몸통 숨김', await ev("document.querySelector('.dh-fig-body').hidden === true && getComputedStyle(document.querySelector('.dh-fig-body')).display === 'none'"));
+  await ev("document.querySelector('.dh-fig-toggle').click()"); await sleep(80);
+  await ev("document.querySelector('#nat-main input.nat-in').focus()");
+  const dans = await ev("(() => { const S = NAT.st, a = []; S.rows.forEach(r => ['sip','dip','smac','dmac','sp','dp'].forEach(f => a.push(String(r[f])))); S.extras.forEach(x => a.push(x.ans)); return a; })()");
+  for (const v of dans) { await type(v); await enter(); }
+  ok('④ 휴대폰: Enter 흐름으로 채점 → 모두 정답', await ev("!!document.querySelector('.pr-result.good')"));
+  await shot('m-7-dhcp.png', true);
+  const sctr = await ev(`(() => [...document.querySelectorAll('.dh-stepper button')].slice(0, 2).map(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return [Math.abs((t.left + t.right) / 2 - (o.left + o.right) / 2), Math.abs((t.top + t.bottom) / 2 - (o.top + o.bottom) / 2)]; }))()`);
+  ok('④ 휴대폰: ◀ ▶ 글자 가운데(≤1px)', sctr.every(([a, b]) => a <= 1 && b <= 1), sctr);
 
   // 도구 시트
   await tab('패킷'); await sleep(100);
