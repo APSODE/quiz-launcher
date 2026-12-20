@@ -64,14 +64,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await shot('m-5-recv-table.png', true);
   await opt('답만'); await sleep(100);
 
-  // ④
-  await tab('함정'); await sleep(100);
-  await ev("(() => { const o = CRC.st.order, j = o.findIndex(i => !CRC_OX[i].b); const t = o[0]; o[0] = o[j]; o[j] = t; crcRender(); })()");
-  await ev("document.querySelector('.crc-choices button').click()"); await sleep(100);
-  ok('④ 휴대폰: O 버튼 누르면 해설', await ev("!!document.querySelector('.pr-answer')"));
-  ok('④ O/X 버튼 높이 ≥ 44px', await ev("document.querySelector('.crc-choices button').getBoundingClientRect().height >= 44"));
-  ok('④ 가로 넘침 없음', await ev("document.documentElement.scrollWidth <= innerWidth"));
-  await shot('m-6-trap.png');
+  // 함정 OX 탭은 2026-12-21 지움(연습 메뉴는 계산 · 표 · 추적만)
+  ok('휴대폰: 탭 3개 · 용어 · 함정 OX 없음', await ev("document.querySelectorAll('#crc-views button').length === 3 && ![...document.querySelectorAll('#crc-views button')].some(b => b.textContent.includes('OX'))"));
 
   // 도구 시트
   await tab('기출형'); await sleep(100);

@@ -1,4 +1,4 @@
-// 12_CRC.js — quiz_launcher 플러그인: CRC(순환 중복 검사) 보내는 비트열 · 긴 나눗셈 한 줄씩 · 받는 쪽 검사 · 용어 / 함정 OX 연습
+// 12_CRC.js — quiz_launcher 플러그인: CRC(순환 중복 검사) 보내는 비트열 · 긴 나눗셈 한 줄씩 · 받는 쪽 검사 연습
 // 실행기가 일반 <script>로 실행한다. 실행기 공통 함수(escHtml, prRand, registerPractice 등)를 전역으로 쓴다.
 // 문항 데이터 없이 문제를 무작위로 만든다. 최상위 이름은 모두 crc / CRC 접두어 (다른 컴네 플러그인: gb · dns · rr · sn · rt · tc · fg).
 //
@@ -17,9 +17,9 @@
 //   p.6-68  이더넷: 받는 쪽에서 CRC 오류가 나면 프레임을 버린다(dropped)
 //
 // 기출: 2018-5 (10점) 생성자 "1001", 데이터 "10100011" → 보내는 비트열 10100011101 (나머지 101, 정답_대조표 코드 확인)
-//   OX: 2019 ⑥ CRC 는 모든 에러 검출(X) · 2020 ② 이더넷은 체크섬(X) · 2021 ④ 33비트 생성자 → CRC 32비트(O)
-//   빈칸: 2025 ②⑤ "Ethernet 프레임에서 오류 검출을 위해 사용하는 필드" → FCS · CRC 둘 다 정답 (2026-12-18 사용자 "추천대로" 결정,
-//         강의 그림의 필드 이름은 CRC, 시험 용어는 FCS 로 보임)
+// 연습 메뉴에는 OX · 빈칸 · 용어 문항을 넣지 않는다(2026-12-19 · 21 사용자 확정) — 계산 · 표 채우기 · 단계 추적만.
+//   예전 ④ 용어 · 함정 OX 28문항(OX 22 + 빈칸 6, 기출 OX 2019 ⑥ · 2020 ② · 2021 ④ · 빈칸 2025 ②⑤ FCS/CRC 포함)은 지웠다
+//   → ~/.local/share/quiz-tools/mockups/cn-ox-removed-2026-12-21/REMOVED.md
 // 문제 고르기: G 는 맨 앞 · 맨 끝 비트가 1(예제 1101 · 1001, p.16 다항식이 모두 +1 로 끝남 — 채점 규칙이 아니라 문제 고르는 기준),
 //   D 도 맨 앞 1. 몫이 0 인 단계(0000 으로 XOR)가 있는 문제를 85% 로 낸다.
 //
@@ -218,7 +218,7 @@ function crcNewRecvCase(size, hidden) {
 //  화면
 // ════════════════════════════════════════════════════════
 let CRC = null;
-const CRC_VIEWS = [['send', '① 기출형 보내는 비트열'], ['long', '② 긴 나눗셈 한 줄씩'], ['recv', '③ 받는 쪽 검사'], ['trap', '④ 용어 · 함정 OX']];
+const CRC_VIEWS = [['send', '① 기출형 보내는 비트열'], ['long', '② 긴 나눗셈 한 줄씩'], ['recv', '③ 받는 쪽 검사']];
 const CRC_CSS = `
   .crc-in { font-family: var(--mono); letter-spacing: 1px; }
   .crc-in.ok { border-bottom-color: var(--ok); background: var(--sage-bg); }
@@ -256,16 +256,6 @@ const CRC_CSS = `
   .crc-div .crc-a.sub { border-bottom: 1.5px solid var(--ink); }
   .crc-div .crc-a.rem { background: var(--hl); }
   .crc-div .crc-a.qo { color: var(--sub); }
-  .crc-ox { font-size: 16px; line-height: 1.75; margin: 4px 0 12px; }
-  .crc-choices { display: flex; gap: 10px; }
-  .crc-choices button { min-width: 86px; min-height: 48px; border: 1px solid var(--off-line); background: var(--card); border-radius: 12px; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  .crc-choices button.ok { background: var(--hl); border-color: var(--hl); }
-  .crc-choices button.ng { background: var(--bad-bg); border-color: var(--bad-bg); }
-  .crc-choices button:disabled { cursor: default; }
-  .crc-choices kbd { font-size: 10px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  .crc-blank { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .crc-blank .crc-in { width: 200px; font-family: var(--sans); letter-spacing: 0; }
-  .crc-prog { font-size: 12px; color: var(--sub); margin-bottom: 8px; font-family: var(--mono); }
   .crc-recv { display: inline-block; font-family: var(--mono); font-size: 18px; font-weight: 600; letter-spacing: 2px; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: 8px; margin: 2px 0 10px; }
   .crc-recv .fl { background: var(--bad-bg); color: var(--bad-tag); border-radius: 3px; }
   @media (max-width: 560px) {
@@ -309,7 +299,7 @@ function crcSeg(k, pairs) {
 function crcRenderOpts() {
   const v = CRC.view;
   let h = '';
-  if (v !== 'trap') h += `<span class="k">크기</span>${crcSeg('size', [['exam', '기출 크기 (G 4비트 · D 6~8비트)'], ['mix', '섞기 (G 3~5비트 · D 5~10비트)']])}`;
+  h += `<span class="k">크기</span>${crcSeg('size', [['exam', '기출 크기 (G 4비트 · D 6~8비트)'], ['mix', '섞기 (G 3~5비트 · D 5~10비트)']])}`;
   if (v === 'send') h += `<span class="k">칸</span>${crcSeg('send', [['steps', '단계별 4칸 (r · 나눌 값 · 나머지 · 보내는 비트열)'], ['answer', '기출처럼 답만 (보내는 비트열)']])}`;
   if (v === 'recv') h += `<span class="k">나눗셈 표</span>${crcSeg('table', [['off', '답만 (나머지 · 판정)'], ['on', '표도 쓰기 (② 와 같은 계단 표)']])}`;
   if (v === 'recv') h += `<span class="k">오류</span>${crcSeg('hidden', [['off', '찾을 수 있는 오류만'], ['on', '못 찾는 오류도 가끔 (p.10)']])}`;
@@ -337,7 +327,6 @@ function crcAllOk() { const S = CRC.st; return !!S && !!S.marks && Object.keys(S
 function crcKey(e) {
   if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault(); e.stopPropagation();
-  if (CRC.view === 'trap') { crcTrapEnter(); return; }
   if (crcAllOk()) { crcNext(); crcFocusFirst(); return; }
   const ins = [...crcMain().querySelectorAll('input.crc-in')], k = ins.indexOf(e.target);
   if (!e.ctrlKey && !e.metaKey) {
@@ -512,125 +501,18 @@ function crcCheckRecv() {
   } else crcGradeKeys([['rem', 'rem'], ['judge', 'judge']], ctx);
 }
 
-// ── ④ 용어 · 함정 OX — 강의 슬라이드에 있는 내용만, 문항마다 쪽 번호. b = 빈칸(정답 낱말 목록) ──
-const CRC_OX = [
-  { q: 'CRC 는 모든 비트 오류를 검출할 수 있다.', a: false, p: 'p.6-10', src: '2019 기출 ⑥', why: 'r 비트 CRC 가 모두 검출한다고 보장하는 건 r+1 비트 미만의 버스트 오류입니다(can detect all burst errors less than r+1 bits).' },
-  { q: 'r 비트 CRC 는 길이가 r+1 비트 미만인 버스트 오류를 모두 검출한다.', a: true, p: 'p.6-10', why: '"can detect all burst errors less than r+1 bits".' },
-  { q: 'CRC 계산에서 생성자(Generator)가 33비트이면 CRC 길이는 32비트이다.', a: true, p: 'p.6-10', src: '2021 기출 ④', why: '생성자 r+1 비트 → CRC r 비트, 33 − 1 = 32.' },
-  { q: '생성자 G 가 r 비트이면 CRC(R)도 r 비트이다.', a: false, p: 'p.6-10', why: '생성자는 r+1 비트, CRC 는 r 비트 — 하나 적습니다.' },
-  { q: '이더넷에서는 오류 검출을 위해 체크섬을 이용한다.', a: false, p: 'p.6-9 · 6-11', src: '2020 기출 ②', why: '이더넷 프레임 끝에는 CRC(4바이트)가 붙습니다. 인터넷 체크섬은 전송 계층에서만 씁니다.' },
-  { q: '인터넷 체크섬은 (강의 기준) 전송 계층에서만 쓰인다.', a: true, p: 'p.6-9', why: '"used at transport layer only".' },
-  { q: '받는 쪽은 받은 <D, R> 을 G 로 나눈 나머지가 0 이 아니면 오류로 판단한다.', a: true, p: 'p.6-10', why: '"If non-zero remainder: error detected!"' },
-  { q: '받는 쪽은 받은 <D, R> 뒤에 0 을 r 개 더 붙인 다음 G 로 나눈다.', a: false, p: 'p.6-14', why: '받는 쪽은 받은 비트열 그대로 나눕니다(100100001 ÷ 1101 → 000).' },
-  { q: '송신자는 D 뒤에 생성자의 비트 수와 같은 개수의 0 을 붙여 나눈다.', a: false, p: 'p.6-13', why: '"The number of zeros is one less than the number of bits in the divisor" — G 가 4비트면 0 은 3개.' },
-  { q: 'CRC 나눗셈 중 나머지의 맨 앞 비트가 0 이면 생성자 대신 모두 0(예: 0000)을 써서 XOR 한다.', a: true, p: 'p.6-13', why: '"When the leftmost bit of the remainder is zero, we must use 0000 instead of the original divisor."' },
-  { q: 'CRC 계산의 나눗셈은 모듈로 2 로, 빼기 대신 XOR 을 쓴다.', a: true, p: 'p.6-10 · 6-12', why: '<D,R> 이 G 로 modulo 2 나누어떨어지게, D·2^r XOR R = nG.' },
-  { q: 'D = 100100, G = 1101 이면 CRC(나머지)는 001 이다.', a: true, p: 'p.6-13', why: '100100000 ÷ 1101 → 몫 111101, 나머지 001.' },
-  { q: 'D = 101110, G = 1001 이면 보내는 비트열은 101110011 이다.', a: true, p: 'p.6-15', why: '나머지 R = 011 → D 뒤에 붙여 101110011.' },
-  { q: '생성자가 1001, 데이터가 10100011 이면 전송되는 비트열은 10100011101 이다.', a: true, p: 'p.6-13 방식', src: '2018 기출 5번', why: '10100011000 ÷ 1001 → 나머지 101 → 10100011 + 101.' },
-  { q: '이더넷 프레임의 CRC 필드는 4바이트이다.', a: true, p: 'p.6-11', why: 'CRC (4 bytes).' },
-  { q: '이더넷 CRC 는 Payload 에만 계산하고 MAC 헤더는 계산에서 뺀다.', a: false, p: 'p.6-11', why: 'CRC 적용 범위는 MAC 헤더 14바이트 + Payload 46~1500바이트입니다.' },
-  { q: '이더넷 수신 어댑터가 CRC 로 오류를 발견하면 그 프레임을 버린다.', a: true, p: 'p.6-68', why: '"error detected: frame is dropped".' },
-  { q: '단일 비트 패리티로 단일 비트 오류를 검출하고 정정까지 할 수 있다.', a: false, p: 'p.6-8', why: '단일 비트 패리티는 검출만, 2차원 비트 패리티가 검출 + 정정.' },
-  { q: '2차원 비트 패리티는 단일 비트 오류를 검출하고 정정할 수 있다.', a: true, p: 'p.6-8', why: '"detect and correct single bit errors".' },
-  { q: 'CRC 는 이더넷 · 802.11 WiFi · ATM 에서 널리 쓰인다.', a: true, p: 'p.6-10', why: '"widely used in practice (Ethernet, 802.11 WiFi, ATM)".' },
-  { q: 'CRC 는 틀린 비트의 위치를 찾아 고쳐 주는 오류 정정 방식이다.', a: false, p: 'p.6-10', why: 'CRC 는 "error-detection coding" — 오류가 있는지만 알아냅니다(이더넷은 버림).' },
-  { q: 'CRC-32 생성 다항식의 최고차항은 x^32 이다.', a: true, p: 'p.6-16', why: 'CRC-32: x^32 + x^26 + … + x + 1.' },
-  // 빈칸
-  { b: ['crc', 'fcs', '순환중복검사', 'cyclicredundancycheck', 'framechecksequence'], q: 'Ethernet 프레임에서 오류 검출을 위해 사용하는 필드는 (   ) 이다.', a: 'CRC 또는 FCS', p: 'p.6-11 · 6-67', src: '2025 기출 ②⑤', why: '강의 그림의 필드 이름은 CRC(4바이트), 시험 용어는 FCS — 둘 다 정답으로 받습니다(12-18 결정).' },
-  { b: ['3', '3개', '세개'], q: '생성자가 1101 이면 송신자는 데이터 D 뒤에 0 을 (   ) 개 붙여 나눈다.', a: '3', p: 'p.6-13', why: '0 의 개수는 나누는 수의 비트 수(4)보다 하나 적습니다.' },
-  { b: ['오류', '에러', 'error', '비트오류', '오류있음'], q: '받는 쪽이 <D, R> 을 G 로 나눈 나머지가 0 이 아니면 (   ) 가 있다고 판단한다.', a: '오류', p: 'p.6-10', why: '"If non-zero remainder: error detected!"' },
-  { b: ['2차원', '2차원비트', '2차원패리티', '2차원비트패리티', '이차원', 'two-dimensional', 'twodimensional', '2d'], q: '단일 비트 오류를 검출하고 정정까지 할 수 있는 패리티는 (   ) 패리티이다.', a: '2차원 (비트)', p: 'p.6-8', why: 'two-dimensional bit parity: detect and correct single bit errors.' },
-  { b: ['16', '16비트'], q: '생성자가 17비트이면 CRC 는 (   ) 비트이다.', a: '16', p: 'p.6-10', why: 'r+1 = 17 → r = 16.' },
-  { b: ['4', '4바이트', '4byte', '4bytes'], q: '이더넷 프레임의 CRC 필드 크기는 (   ) 바이트이다.', a: '4', p: 'p.6-11', why: 'CRC (4 bytes).' },
-];
-function crcBlankNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\s()·.\-_]/g, '').replace(/^\((.*)\)$/, '$1'); }
-function crcBlankOk(it, raw) { const t = crcBlankNorm(raw); return !!t && it.b.some(x => crcBlankNorm(x) === t); }
-function crcMakeTrap() {
-  // 10문항: 빈칸 2~3 + OX
-  const ox = CRC_OX.map((x, i) => i).filter(i => !CRC_OX[i].b).sort(() => Math.random() - 0.5);
-  const bl = CRC_OX.map((x, i) => i).filter(i => CRC_OX[i].b).sort(() => Math.random() - 0.5);
-  const nb = prRand(2, 3), order = ox.slice(0, 10 - nb).concat(bl.slice(0, nb)).sort(() => Math.random() - 0.5);
-  CRC.st = { order, i: 0, pick: null, score: 0, done: false, vals: {}, labels: {} };
-}
-function crcTrapPick(b) {
-  const S = CRC.st, it = CRC_OX[S.order[S.i]];
-  if (S.done || S.pick != null || it.b) return;
-  S.pick = b; if (b === it.a) S.score++;
-  crcRender();
-}
-function crcTrapBlank() {
-  const S = CRC.st, it = CRC_OX[S.order[S.i]];
-  if (S.done || S.pick != null || !it.b) return;
-  const v = S.vals.blank || '';
-  if (!v.trim()) return;
-  S.pick = crcBlankOk(it, v); if (S.pick) S.score++;
-  crcRender();
-}
-function crcTrapNext() {
-  const S = CRC.st;
-  if (S.pick == null) return;
-  if (S.i + 1 >= S.order.length) S.done = true; else { S.i++; S.pick = null; S.vals = {}; }
-  crcRender();
-  const x = crcMain().querySelector('input.crc-in'); if (x) x.focus();
-}
-function crcTrapEnter() {
-  const S = CRC.st;
-  if (S.done) { crcNext(); return; }
-  if (S.pick == null) { crcTrapBlank(); return; }
-  crcTrapNext();
-}
-function crcRenderTrap() {
-  const S = CRC.st;
-  if (S.done) {
-    crcMain().innerHTML = `<div class="pr-card"><h3 class="pr-h">④ 용어 · 함정 OX</h3>
-      <div class="pr-result ${S.score === S.order.length ? 'good' : 'bad'}" style="font-size:15px"><b>${S.score} / ${S.order.length}</b> 맞았습니다.</div>
-      <div class="pr-actions"><button class="pr-btn" onclick="crcNext()">🔁 새 세트 (Enter)</button></div></div>`;
-    return;
-  }
-  const it = CRC_OX[S.order[S.i]], p = S.pick, a = p != null;
-  let body;
-  if (it.b) {
-    S.labels.blank = '빈칸';
-    const mk = !a ? '' : p ? ' ok' : ' ng';
-    body = `<div class="crc-ox">${it.src ? `<span class="pr-chip">${escHtml(it.src)}</span> ` : ''}<span class="pr-chip">빈칸</span> ${escHtml(it.q)}</div>
-      <div class="crc-blank"><input class="pr-num crc-in${mk}" data-k="blank" value="${escHtml(S.vals.blank || '')}" placeholder="낱말" spellcheck="false" autocomplete="off" ${a ? 'readonly' : ''}
-        aria-label="빈칸" oninput="CRC.st.vals.blank = this.value" onkeydown="crcKey(event)">${a ? '' : '<button class="pr-btn indigo" onclick="crcTrapBlank()">✅ 확인 (Enter)</button>'}</div>
-      ${a ? `<div class="pr-answer">${p ? '⭕ 맞았습니다.' : '❌ 틀렸습니다.'} 정답 <b>${escHtml(it.a)}</b> — ${escHtml(it.why)} <span class="pr-chip">${it.p}</span></div>
-        <div class="pr-actions"><button class="pr-btn" onclick="crcTrapNext()">다음 → (Enter)</button></div>` : ''}`;
-  } else {
-    const cls = b => (!a ? '' : b === it.a ? 'ok' : b === p ? 'ng' : '');
-    body = `<div class="crc-ox">${it.src ? `<span class="pr-chip">${escHtml(it.src)}</span> ` : ''}${escHtml(it.q)}</div>
-      <div class="crc-choices"><button class="${cls(true)}" ${a ? 'disabled' : ''} onclick="crcTrapPick(true)">O<kbd>O</kbd></button><button class="${cls(false)}" ${a ? 'disabled' : ''} onclick="crcTrapPick(false)">X<kbd>X</kbd></button></div>
-      ${a ? `<div class="pr-answer">${p === it.a ? '⭕ 맞았습니다.' : '❌ 틀렸습니다.'} 정답 <b>${it.a ? 'O' : 'X'}</b> — ${escHtml(it.why)} <span class="pr-chip">${it.p}</span></div>
-        <div class="pr-actions"><button class="pr-btn" onclick="crcTrapNext()">다음 → (Enter)</button></div>` : ''}`;
-  }
-  crcMain().innerHTML = `<div class="pr-card">
-    <h3 class="pr-h">④ 용어 · 함정 OX</h3>
-    <div class="crc-prog">${S.i + 1} / ${S.order.length} · 맞음 ${S.score}</div>
-    ${body}</div>`;
-}
-
 const CRC_MODES = {
   send: { make(c) { crcMakeSend(c); }, render: crcRenderSend, check: crcCheckSend },
   long: { make(c) { crcMakeSend(c); }, render: crcRenderLong, check: crcCheckLong },
   recv: { make(c) { crcMakeRecv(c); }, render: crcRenderRecv, check: crcCheckRecv },
-  trap: { make: crcMakeTrap, render: crcRenderTrap, check() {} },
 };
 
 registerPractice({
   id: 'crc', subject: '컴퓨터네트워크', exams: ['기말고사'], icon: '🧮', title: 'CRC 오류 검출 계산',
   desc: '생성자 G 와 데이터 D 로 보내는 비트열을 구하고(2018 기출형), 모듈로 2 긴 나눗셈을 한 줄씩 따라 쓰고, 받은 비트열의 오류를 판정해 보세요. 틀린 칸에는 흔한 실수(0 개수, 0000 단계, 받는 쪽에서 0 또 붙이기 등)를 알려 줍니다',
   mount: crcMount,
-  onKey(act, e) {
-    if (!CRC || CRC.view !== 'trap' || (act !== 'o' && act !== 'x')) return;
-    const it = CRC_OX[CRC.st.order[CRC.st.i]];
-    if (!it || it.b) return;
-    e.preventDefault(); crcTrapPick(act === 'o');
-  },
   onEnter(e) {
     if (!CRC) return;
-    if (CRC.view === 'trap') { e.preventDefault(); crcTrapEnter(); return; }
     if (crcAllOk() || CRC.st.revealed) { e.preventDefault(); crcNext(); crcFocusFirst(); }
   },
 });

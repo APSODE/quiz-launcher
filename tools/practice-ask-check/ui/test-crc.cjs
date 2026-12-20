@@ -129,32 +129,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   ok('표 쓰기: p.14 표 전부 + O → 정답', await ev("!!document.querySelector('.pr-result.good')"), (await ev(res)).slice(0, 200));
   await opt('답만'); await sleep(100);
 
-  // ── ④ 용어 · 함정 OX ──
-  await tab('함정'); await sleep(100);
-  await ev("document.activeElement && document.activeElement.blur(); 1");
-  ok('④: 1 / 10, 설정 줄 숨김', await ev("document.querySelector('.crc-prog').textContent.startsWith('1 / 10') && document.querySelector('#crc-opts').textContent === ''"));
-  // 첫 문항을 2025 빈칸으로 바꿔 FCS 로 답해 본다
-  await ev("(() => { const b = CRC_OX.findIndex(x => x.src && x.src.startsWith('2025')); const o = CRC.st.order.filter(i => i !== b); CRC.st.order = [b].concat(o).slice(0, 10); crcRender(); })()");
-  ok('2025 빈칸 문항 + 입력 칸', await ev("document.querySelector('.crc-ox').textContent.includes('Ethernet') && !!document.querySelector('#crc-main input[data-k=blank]')"));
-  await first(); await type('FCS'); await enter();
-  ok('빈칸 FCS + Enter → 정답 · 해설에 CRC/FCS 둘 다', await ev("document.querySelector('.pr-answer').textContent.includes('맞았습니다') && document.querySelector('.pr-answer').textContent.includes('CRC 또는 FCS')"));
-  await shot('pc-7-blank-fcs.png');
-  await enter();
-  ok('Enter → 2 / 10', await ev("document.querySelector('.crc-prog').textContent.startsWith('2 / 10')"));
-  let oxShot = false;
-  for (let i = 0; i < 9; i++) {
-    const isBlank = await ev("!!CRC_OX[CRC.st.order[CRC.st.i]].b");
-    if (isBlank) { await first(); await type(await ev("CRC_OX[CRC.st.order[CRC.st.i]].b[0]")); await enter(); }
-    else {
-      await ev("document.activeElement && document.activeElement.blur(); 1");
-      await key('o', 'KeyO', 'o');
-      if (!oxShot) { oxShot = true; ok('O 키 → 답 표시 + 쪽 번호', await ev("!!document.querySelector('.pr-answer') && /p\\.6-\\d/.test(document.querySelector('.pr-answer').textContent)")); await shot('pc-8-ox.png'); }
-    }
-    await enter();
-  }
-  ok('10문항 끝 → 점수', await ev("document.querySelector('.pr-result').textContent.includes('/ 10')"));
-  await enter();
-  ok('Enter → 새 세트', await ev("document.querySelector('.crc-prog').textContent.startsWith('1 / 10')"));
+  // 연습 메뉴는 계산 · 표 · 추적만(2026-12-21) — 함정 OX 탭이 없어야 한다
+  ok('탭 3개 · 용어 · 함정 OX 없음', await ev("[...document.querySelectorAll('#crc-views button')].map(b => b.textContent).join('|') === '① 기출형 보내는 비트열|② 긴 나눗셈 한 줄씩|③ 받는 쪽 검사'"));
 
   // ── 도구 상자 연결 (api.ts cnTopicOf: crc → 'crc') ──
   await tab('기출형'); await sleep(100);

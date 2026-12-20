@@ -25,43 +25,37 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Page.reload'); await sleep(2000);
   await ev("localStorage.removeItem('natOpt'); 1");
 
-  // ① OX: 버튼 누르기
-  ok('① 휴대폰: 가로 넘침 없음', await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth]"));
-  await ev("(() => { const S = NAT.st; const i = S.order.findIndex(x => x.t === 'ox'); S.i = i; natRender(); })()");
-  ok('① O/X 버튼 높이 ≥ 44px', await ev("document.querySelector('.nat-oxb button').getBoundingClientRect().height >= 44"));
-  await ev("document.querySelector('.nat-oxb button').click()"); await sleep(100);
-  ok('① O 버튼 → 해설', await ev("!!document.querySelector('.pr-answer')"));
-  await shot('m-1-exam.png');
-  await ev("(() => { const S = NAT.st; const i = S.order.findIndex(x => x.t === 'bl'); S.i = i; S.pick = null; S.res = null; natRender(); })()");
-  ok('① 빈칸 입력칸이 화면 폭 안', await ev(noOverflow));
+  // 첫 탭 = ① 패킷 주소 따라가기 (기출 OX · 빈칸 탭은 2026-12-21 지움 — 연습 메뉴는 계산 · 표 · 추적만)
+  ok('휴대폰: 첫 탭 = 패킷 주소 따라가기 · 탭 3개 · OX 없음 · 가로 넘침 없음', await ev("document.querySelector('#nat-views .active').textContent.includes('패킷') && document.querySelectorAll('#nat-views button').length === 3 && !document.querySelector('.nat-prog')") && await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth]"));
+  await shot('m-1-first-tab.png');
 
-  // ② 수업 예제 PAT 를 Enter 로 끝까지
+  // ① 수업 예제 PAT 를 Enter 로 끝까지
   await tab('패킷'); await sleep(100);
   await btn('수업 예제 PAT'); await sleep(100);
-  ok('② 휴대폰: 가로 넘침 없음(표 · 칸 화면 안)', await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth]"));
-  ok('② 입력 칸 높이 ≥ 36px (손가락)', await ev("document.querySelector('#nat-main input.nat-in').getBoundingClientRect().height >= 36"));
+  ok('① 휴대폰: 가로 넘침 없음(표 · 칸 화면 안)', await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth]"));
+  ok('① 입력 칸 높이 ≥ 36px (손가락)', await ev("document.querySelector('#nat-main input.nat-in').getBoundingClientRect().height >= 36"));
   await ev("document.querySelector('#nat-main input.nat-in').focus()");
   for (const v of ['32.8.2.66', '8888', '28.2.4.6', '80', '28.2.4.6', '80', '32.8.2.66', '8888', '28.2.4.6', '80', '10.6.6.62', '3333']) { await type(v); await enter(); }
-  ok('② Enter 흐름으로 채점 → 모두 정답', await ev("!!document.querySelector('.pr-result.good')"));
+  ok('① Enter 흐름으로 채점 → 모두 정답', await ev("!!document.querySelector('.pr-result.good')"));
   await shot('m-2-pkt.png', true);
   await btn('수업 예제 PAT'); await sleep(100);
   await ev("document.querySelector('#nat-main input.nat-in').focus()");
   for (const v of ['10.6.6.62', '3333', '28.2.4.6', '80', '28.2.4.6', '80', '32.8.2.66', '8888', '28.2.4.6', '80', '32.8.2.66', '8888']) { await type(v); await enter(); }
-  ok('② 틀린 칸 안내가 화면 안에 보임', await ev("(() => { const r = document.querySelector('.pr-result.bad').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })()"));
+  ok('① 틀린 칸 안내가 화면 안에 보임', await ev("(() => { const r = document.querySelector('.pr-result.bad').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })()"));
   await shot('m-3-pkt-mistakes.png');
 
-  // ③ 변환표
+  // ② 변환표
   await tab('변환표'); await sleep(100);
   await btn('수업 예제 PAT (p.19'); await sleep(100);
-  ok('③ 휴대폰: 가로 넘침 없음', await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth, [...document.querySelectorAll('#nat-main .pr-tablewrap')].map(w => [w.scrollWidth, w.clientWidth])]"));
+  ok('② 휴대폰: 가로 넘침 없음', await ev(noOverflow), await ev("[document.documentElement.scrollWidth, innerWidth, [...document.querySelectorAll('#nat-main .pr-tablewrap')].map(w => [w.scrollWidth, w.clientWidth])]"));
   await ev("document.querySelector('#nat-main input.nat-in').focus()");
   for (const v of ['O', 'X', 'O', 'O', '32.8.2.66', '7777', '32.8.2.66', '8888', '32.8.2.66', '9999']) { await type(v); await enter(); }
-  ok('③ 수업 예제 정답', await ev("!!document.querySelector('.pr-result.good')"));
+  ok('② 수업 예제 정답', await ev("!!document.querySelector('.pr-result.good')"));
   await shot('m-4-table.png', true);
 
-  // ④ 주소 이름
+  // ③ 주소 이름
   await tab('주소 이름'); await sleep(100);
-  ok('④ 휴대폰: 가로 넘침 없음 · 그림 줄바꿈', await ev(noOverflow + " && [...document.querySelectorAll('.nat-diag span')].every(s => s.getBoundingClientRect().right <= innerWidth)"));
+  ok('③ 휴대폰: 가로 넘침 없음 · 그림 줄바꿈', await ev(noOverflow + " && [...document.querySelectorAll('.nat-diag span')].every(s => s.getBoundingClientRect().right <= innerWidth)"));
   await shot('m-5-role.png');
 
   // 도구 시트

@@ -1,4 +1,7 @@
-// 11_CSMA_CA.js — quiz_launcher 플러그인: 무선 랜 CSMA/CA 백오프 — 시간 축 따라가기 · 경쟁 창 표 · 충돌 따라가기 · 함정 OX
+// 11_CSMA_CA.js — quiz_launcher 플러그인: 무선 랜 CSMA/CA 백오프 — 시간 축 따라가기 · 경쟁 창 표 · 충돌 따라가기
+// ※ 2026-12-21 사용자 결정: 이 메뉴는 숨김(지우지 않음). registerPractice 의 exams: [] — 어느 시험 화면에도 안 보이고 주소로 열어도
+//   '없는 연습' 이 된다(apps/web/src/legacy/runtime.ts practiceInExam, tools/check.js 는 경고만). 다시 켜려면 exams: ['기말고사'] 로 되돌린다.
+//   1_GBN_SR · 2 · 3_DNS 는 exams: ['중간고사'] 로 기말 화면에서 빠지는 같은 장치(시험별 보이기)를 쓴다.
 // 실행기가 일반 <script>로 실행한다. 실행기 공통 함수(escHtml, prRand, registerPractice 등)를 전역으로 쓴다.
 // 문항 데이터 없이 문제를 무작위로 만든다. 최상위 이름은 모두 cs / CS 접두어 (다른 컴네 플러그인: gb · dns · rr · sn · rt · tc · fg).
 //
@@ -26,7 +29,9 @@
 //
 // 기출 (정답_대조표.md): 무선 LAN · CSMA/CA 6문항은 모두 OX · 서술 — 시간 축 계산 문항은 없다.
 //   OX 2024 ⑪ 전파지연 미감지 방지 = 백오프 타이머 (X, DIFS) · 2025 ⑫ 충돌 완전 제거 (X) · 2018 ③ 이더넷 · 무선 랜 프레임 같음 (X)
-//   · 2021 ⑥ CSMA/CD 수신자 ACK/NACK (X) · 서술 2021-6 무선에서 CSMA/CD 불가 이유 → ④ 함정 OX 에 넣음.
+//   · 2021 ⑥ CSMA/CD 수신자 ACK/NACK (X) · 서술 2021-6 무선에서 CSMA/CD 불가 이유 → 예전 ④ 함정 OX 에 있었음.
+// 연습 메뉴에는 OX · 빈칸 · 용어 문항을 넣지 않는다(2026-12-19 · 21 사용자 확정) — 계산 · 표 채우기 · 단계 추적만.
+//   예전 ④ 함정 OX 20문항은 지웠다 → ~/.local/share/quiz-tools/mockups/cn-ox-removed-2026-12-21/REMOVED.md
 //   Address 3 (2020 ⑨ · 2024 ⑬) 은 판정이 갈려(대조표 '사용자 확인') 넣지 않았다.
 //
 // ════════════════════════════════════════════════════════
@@ -41,7 +46,7 @@
 //                          drawFn(n, m) 가 있으면 값이 모자랄 때 그 함수로 뽑아 draws 에 적는다(문제 만들기용)
 //   csParseNum(s) · csParseWho(s)   칸 해석
 //   csCellCheck(kind, raw, c)       칸 채점 + 실수 안내 → { ok, why }   kind = 'who' | 'at' | 'cnt' | 'm' | 'bm' | 'bmax' | 'bwait'
-//   CS_STD · CS_EXAMPLES · CS_OX
+//   CS_STD · CS_EXAMPLES
 // ════════════════════════════════════════════════════════
 const CS_STD = { b: { name: '802.11b', slot: 20, difs: 50 }, a: { name: '802.11a', slot: 9, difs: 34 } };
 function csM(k) { return Math.min(5 + k, 10); }
@@ -233,7 +238,7 @@ function csNewWindow(std) {
 //  화면
 // ════════════════════════════════════════════════════════
 let CS = null;
-const CS_VIEWS = [['trace', '① 시간 축 따라가기'], ['window', '② 경쟁 창 표'], ['collide', '③ 충돌 따라가기'], ['trap', '④ 함정 OX']];
+const CS_VIEWS = [['trace', '① 시간 축 따라가기'], ['window', '② 경쟁 창 표'], ['collide', '③ 충돌 따라가기']];
 const CS_CSS = `
   .cs-in { width: 74px; font-family: var(--mono); }
   .cs-in.ok { border-bottom-color: var(--ok); background: var(--sage-bg); }
@@ -273,14 +278,6 @@ const CS_CSS = `
   .cs-tl .tk { font-size: 12px; fill: var(--sub); }
   .cs-tl .hint { font-size: 13px; fill: var(--sub); font-family: var(--sans); }
   .cs-legend { font-size: 12px; color: var(--sub); margin-top: -4px; }
-  .cs-ox { font-size: 16px; line-height: 1.75; margin: 4px 0 12px; }
-  .cs-oxb { display: flex; gap: 10px; }
-  .cs-oxb button { min-width: 86px; min-height: 48px; border: 1px solid var(--off-line); background: var(--card); border-radius: 12px; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  .cs-oxb button.ok { background: var(--hl); border-color: var(--hl); }
-  .cs-oxb button.ng { background: var(--bad-bg); border-color: var(--bad-bg); }
-  .cs-oxb button:disabled { cursor: default; }
-  .cs-oxb kbd { font-size: 10px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  .cs-prog { font-size: 12px; color: var(--sub); margin-bottom: 8px; font-family: var(--mono); }
   @media (max-width: 560px) {
     .cs-tbl { width: 100%; table-layout: fixed; }
     .cs-tbl th, .cs-tbl td { padding: 6px 3px; font-size: 12px; }
@@ -319,7 +316,7 @@ function csSeg(k, pairs) {
 function csRenderOpts() {
   const v = CS.view;
   let h = '';
-  if (v !== 'trap') h += `<span class="k">표준</span>${csSeg('std', [['b', '802.11b (슬롯 20 · DIFS 50µs)'], ['a', '802.11a (슬롯 9 · DIFS 34µs)']])}`;
+  h += `<span class="k">표준</span>${csSeg('std', [['b', '802.11b (슬롯 20 · DIFS 50µs)'], ['a', '802.11a (슬롯 9 · DIFS 34µs)']])}`;
   if (v === 'trace') h += `<span class="k">단말 수</span>${csSeg('n', [[2, '2대 (A · C)'], [3, '3대 (A · C · D)']])}`;
   if (v === 'trace' || v === 'collide') h += `<span class="k">시각 칸</span>${csSeg('time', [['on', '시각(µs)도 쓰기'], ['off', '카운터만 (쉬움)']])}`;
   document.getElementById('cs-opts').innerHTML = h;
@@ -525,82 +522,18 @@ function csCheckWindow() {
   });
 }
 
-// ── ④ 함정 OX — 강의 슬라이드에 있는 내용만, 문항마다 쪽 번호 ──
-const CS_OX = [
-  { q: 'CSMA/CA 에서 전파지연 시간 차이로 인한 미 감지 문제를 피하기 위해 백오프 타이머를 사용한다.', a: false, p: 'p.13', src: '2024 기출 ⑪', why: '전파지연 차이로 인한 미감지를 피하려는 것은 1단계 — DIFS 동안 여러 번 감지하는 이유입니다. 백오프는 2단계(전송 전 대기).' },
-  { q: 'CSMA/CA 는 충돌을 완전히 제거한다.', a: false, p: 'p.16', src: '2025 기출 ⑫', why: '동시에 1단계를 시작하고 같은 백오프 값을 고르면 여전히 충돌합니다 → 재전송.' },
-  { q: '이더넷과 무선 랜은 동일한 프레임 구조를 갖는다.', a: false, p: 'p.22', src: '2018 기출 ③', why: '802.11 프레임은 주소 칸이 4개(Address 1~4) 등 802.3 과 다릅니다.' },
-  { q: 'CSMA/CD 에서 수신자는 송신자에게 ACK/NACK 와 같은 피드백 정보를 제공한다.', a: false, p: 'p.17', src: '2021 기출 ⑥', why: '"CSMA/CD 는 응답(ACK) 없음" — ACK 는 CSMA/CA(무선)에서 씁니다.' },
-  { q: '무선 랜에서 CSMA/CD 를 쓰기 어려운 까닭 하나는, 신호가 거리에 따라 급격히 약해져 송신 중 충돌을 감지하기 어렵기 때문이다.', a: true, p: 'p.6 · 9', src: '2021 서술 6 대비', why: '신호 세기 감소 → A 와 C 는 서로의 신호를 거의 못 받아 충돌 감지 불가.' },
-  { q: 'CSMA/CA 1단계에서는 DIFS 동안 채널을 여러 번 감지한다.', a: true, p: 'p.13', why: 'CSMA/CD 는 한 번 감지, CSMA/CA 는 DIFS 동안 여러 번.' },
-  { q: 'CSMA/CA 에서 DIFS 동안 채널이 Idle 이면 곧바로 데이터를 보낸다.', a: false, p: 'p.13', why: 'Idle 이어도 2단계 — 백오프 타이머만큼 더 기다린 뒤 보냅니다. 바로 보내는 것은 CSMA/CD.' },
-  { q: '백오프 중 채널이 Busy 가 되면 타이머를 멈추고, 다시 1 · 2단계를 할 때 남은 값부터 이어 간다.', a: true, p: 'p.15 · 20', why: '"백오프 타이머는 다시 선택하지 않고 기존 타이머 사용" — p.20 C 는 8 → 3 에서 멈췄다가 3 을 이어 갑니다.' },
-  { q: '백오프 중 채널이 Busy 가 되면, 다음 경쟁 때 백오프 값을 새로 뽑는다.', a: false, p: 'p.15', why: '다시 선택하지 않고 기존(멈춘) 타이머를 씁니다.' },
-  { q: '백오프 타이머는 채널이 Idle 인 타임 슬롯마다 1 씩 줄고, 0 이 되면 데이터를 보낸다.', a: true, p: 'p.15', why: '매 타임 슬롯마다 채널 감지 — Idle: 1 감소, 0 이면 전송.' },
-  { q: '802.11 의 백오프 타이머는 rand(0, 2^m − 1) × 타임 슬롯이고, 처음 m 은 5 이다.', a: true, p: 'p.14', why: 'm: 5, 6, 7, 8, 9, 10, 10, 10, … (충돌 수). 처음에는 0 ~ 31.' },
-  { q: '충돌이 거듭될수록 m 이 계속 1 씩 커져 상한 없이 늘어난다.', a: false, p: 'p.14', why: 'm 은 10 에서 멈춥니다(…, 10, 10, 10).' },
-  { q: '처음 전송할 때 뽑을 수 있는 백오프 값은 0 ~ 32 이다.', a: false, p: 'p.14', why: 'm = 5 → rand(0, 2^5 − 1) = 0 ~ 31.' },
-  { q: '수신자는 받은 데이터에 에러가 있으면 송신자에게 NACK 를 보낸다.', a: false, p: 'p.17', why: '에러가 있으면 데이터를 폐기하고 무응답 — 송신자는 타임아웃으로 압니다.' },
-  { q: 'CSMA/CA 송신자는 ACK 를 받지 못하면 타임아웃 뒤 데이터를 재전송한다.', a: true, p: 'p.17 · 19', why: 'ACK 미수신 → 타임아웃 발생 후 재전송(충돌 회피 1 · 2단계부터).' },
-  { q: 'CSMA/CA 에서 두 단말이 같은 백오프 값을 고르면 충돌이 날 수 있다.', a: true, p: 'p.16', why: '같은 백오프 타이머 → 같은 슬롯에 0 → 동시 전송.' },
-  { q: '무선 랜의 기본 모드인 DCF 는 CSMA/CA 기반의 경쟁 방식이다.', a: true, p: 'p.11', why: 'DCF: 제어 장치 없음 · 경쟁 기반 · CSMA/CA · 기본. PCF 는 선택.' },
-  { q: 'PCF 모드는 제어 장치 없이 경쟁으로 채널을 얻는다.', a: false, p: 'p.11', why: 'PCF 는 AP 가 폴링하는 비경쟁 방식입니다. 경쟁 방식은 DCF.' },
-  { q: 'CSMA/CD 는 채널이 Idle 이면 바로 전송하고, 충돌이 난 뒤 백오프하고 재전송한다.', a: true, p: 'p.12 · 13', why: 'CSMA/CD: 미사용이면 바로 전송, 충돌 발생 후 대기 & 재전송. CSMA/CA 는 충돌 "전" 에 대기.' },
-  { q: 'DIFS 는 DCF Inter Frame Space 의 줄임말이다.', a: true, p: 'p.13', why: '채널 감지 시간: DIFS (DCF Inter Frame Space).' },
-];
-function csMakeTrap() {
-  const order = CS_OX.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 10);
-  CS.st = { order, i: 0, pick: null, score: 0, done: false };
-}
-function csTrapPick(b) {
-  const S = CS.st;
-  if (S.done || S.pick != null) return;
-  S.pick = b; if (b === CS_OX[S.order[S.i]].a) S.score++;
-  csRender();
-}
-function csTrapNext() {
-  const S = CS.st;
-  if (S.pick == null) return;
-  if (S.i + 1 >= S.order.length) S.done = true; else { S.i++; S.pick = null; }
-  csRender();
-}
-function csRenderTrap() {
-  const S = CS.st;
-  if (S.done) {
-    csMain().innerHTML = `<div class="pr-card"><h3 class="pr-h">④ 함정 OX</h3>
-      <div class="pr-result ${S.score === S.order.length ? 'good' : 'bad'}" style="font-size:15px"><b>${S.score} / ${S.order.length}</b> 맞았습니다.</div>
-      <div class="pr-actions"><button class="pr-btn" onclick="csNext()">🔁 새 세트 (Enter)</button></div></div>`;
-    return;
-  }
-  const it = CS_OX[S.order[S.i]], p = S.pick, a = p != null;
-  const cls = b => (!a ? '' : b === it.a ? 'ok' : b === p ? 'ng' : '');
-  csMain().innerHTML = `<div class="pr-card">
-    <h3 class="pr-h">④ 함정 OX</h3>
-    <div class="cs-prog">${S.i + 1} / ${S.order.length} · 맞음 ${S.score}</div>
-    <div class="cs-ox">${it.src ? `<span class="pr-chip">${escHtml(it.src)}</span> ` : ''}${escHtml(it.q)}</div>
-    <div class="cs-oxb cs-choices"><button class="${cls(true)}" ${a ? 'disabled' : ''} onclick="csTrapPick(true)">O<kbd>O</kbd></button><button class="${cls(false)}" ${a ? 'disabled' : ''} onclick="csTrapPick(false)">X<kbd>X</kbd></button></div>
-    ${a ? `<div class="pr-answer">${p === it.a ? '⭕ 맞았습니다.' : '❌ 틀렸습니다.'} 정답 <b>${it.a ? 'O' : 'X'}</b> — ${escHtml(it.why)} <span class="pr-chip">${it.p}</span></div>
-      <div class="pr-actions"><button class="pr-btn" onclick="csTrapNext()">다음 → (Enter)</button></div>` : ''}</div>`;
-}
-
 const CS_MODES = {
   trace: { make() { csMakeTrace(csNewBasic(CS.opt.std, CS.opt.n)); }, render: csRenderTrace, check: csCheckTrace },
   window: { make: csMakeWindow, render: csRenderWindow, check: csCheckWindow },
   collide: { make() { csMakeTrace(csNewCollide(CS.opt.std) || csNewBasic(CS.opt.std, 2)); }, render: csRenderTrace, check: csCheckTrace },
-  trap: { make: csMakeTrap, render: csRenderTrap, check() {} },
 };
 
 registerPractice({
-  id: 'csma', subject: '컴퓨터네트워크', exams: ['기말고사'], icon: '📶', title: 'CSMA/CA 백오프 따라가기',
+  id: 'csma', subject: '컴퓨터네트워크', exams: [] /* 숨김(2026-12-21) — 다시 켜려면 ['기말고사'] */, icon: '📶', title: 'CSMA/CA 백오프 따라가기',
   desc: 'DIFS · 백오프 카운터(Idle 이면 슬롯마다 1 감소, Busy 면 멈췄다가 이어감) · ACK 를 시간 축 그림으로 따라가며 다음에 보내는 단말 · 시각 · 카운터를 채우고, 충돌 뒤 경쟁 창(m)이 어떻게 커지는지 연습하세요. 틀린 칸에는 흔한 실수(DIFS · ACK 빠뜨림, 카운터를 새로 뽑음 등)를 알려 줍니다',
   mount: csMount,
-  onKey(act, e) {
-    if (!CS || CS.view !== 'trap' || (act !== 'o' && act !== 'x')) return;
-    e.preventDefault(); csTrapPick(act === 'o');
-  },
   onEnter(e) {
     if (!CS) return;
-    if (CS.view === 'trap') { e.preventDefault(); if (CS.st.done) csNext(); else csTrapNext(); return; }
     if (csAllOk() || CS.st.revealed) { e.preventDefault(); csNext(); csFocusFirst(); }
   },
 });

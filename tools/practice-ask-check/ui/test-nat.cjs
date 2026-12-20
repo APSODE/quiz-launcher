@@ -34,35 +34,13 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await sleep(1200);
   await ev("localStorage.removeItem('natOpt'); 1");
 
-  // ── ① 기출 OX · 빈칸 ──
-  ok('처음 탭 = ① 기출 OX · 빈칸, 1 / 10', await ev("document.querySelector('#nat-views .active').textContent.includes('기출') && document.querySelector('.nat-prog').textContent.startsWith('1 / 10')"));
-  ok('세트에 기출 문장 6개(2018 · 2020 · 2021 · 2024 · 2025 ⑦ · 2025 빈칸) 모두 들어감', await ev("NAT.st.order.filter(x => (x.t === 'ox' ? NAT_OX[x.i] : NAT_BLANK[x.i]).src).length === 6"));
-  ok('설정 줄 숨김(① 은 종류 설정 없음)', await ev("document.querySelector('#nat-opts').textContent === ''"));
-  let wrongDone = false, blankWrongDone = false, shotOX = false, shotBl = false;
-  for (let i = 0; i < 10; i++) {
-    const it = await ev("(() => { const x = NAT.st.order[NAT.st.i]; return Object.assign({ t: x.t }, x.t === 'ox' ? NAT_OX[x.i] : NAT_BLANK[x.i]); })()");
-    if (it.t === 'ox') {
-      await ev("document.activeElement && document.activeElement.blur && document.activeElement.blur(); 1");
-      const right = it.a ? 'o' : 'x', press = wrongDone ? right : (right === 'o' ? 'x' : 'o');
-      await key(press, press === 'o' ? 'KeyO' : 'KeyX', press);
-      if (!wrongDone) { ok('OX 틀린 키 → ❌ + 정답 + 쪽 번호', await ev("(() => { const t = document.querySelector('.pr-answer').textContent; return t.includes('틀렸습니다') && /p\\.\\d/.test(t); })()")); wrongDone = true; }
-      else if (!shotOX) { ok('OX 맞은 키 → ⭕', await ev("document.querySelector('.pr-answer').textContent.includes('맞았습니다')")); await shot('pc-1-exam-ox.png'); shotOX = true; }
-      await enter();
-    } else {
-      if (i === 0) await focus1();   // 처음 문항은 탭을 연 직후라 커서를 직접 둔다(다른 연습 메뉴와 같이 열자마자 커서를 옮기지 않음)
-      ok('빈칸 문항: 입력칸에 커서', (await ev("document.activeElement && document.activeElement.classList.contains('nat-in')")) === true);
-      if (!blankWrongDone && it.wrong) { await type(it.wrong[0].k[0]); await enter(); ok('빈칸 오답 → 왜 틀렸는지 안내 + 정답', await ev(`document.querySelector('.pr-answer').textContent.includes(${JSON.stringify(it.wrong[0].why.slice(0, 8))}) && document.querySelector('.pr-answer').textContent.includes(${JSON.stringify(it.show)})`)); blankWrongDone = true; if (!shotBl) { await shot('pc-2-exam-blank.png'); shotBl = true; } }
-      else { await type(it.a[0]); await enter(); ok('빈칸 정답 Enter → ⭕', await ev("document.querySelector('.pr-answer').textContent.includes('맞았습니다')")); if (!shotBl) { await shot('pc-2-exam-blank.png'); shotBl = true; } }
-      await enter();
-    }
-  }
-  ok('10문항 끝 → 점수 + 감점제 요령', await ev("document.querySelector('.pr-result').textContent.includes('/ 10') && document.querySelector('.pr-result').textContent.includes('1/3')"));
-  await enter();
-  ok('Enter → 새 세트', await ev("document.querySelector('.nat-prog').textContent.startsWith('1 / 10')"));
+  // ── 첫 탭 = ① 패킷 주소 따라가기 (기출 OX · 빈칸 탭은 2026-12-21 지움 — 연습 메뉴는 계산 · 표 · 추적만) ──
+  ok('탭 3개 · 첫 탭 = ① 패킷 주소 따라가기 · OX 없음', await ev("[...document.querySelectorAll('#nat-views button')].map(b => b.textContent).join('|') === '① 패킷 주소 따라가기|② 변환표 만들기|③ 주소 이름' && document.querySelector('#nat-views .active').textContent.includes('패킷') && !document.querySelector('.nat-prog')"));
+  await shot('pc-1-first-tab.png');
 
-  // ── ② 패킷 따라가기: 수업 예제 p.19 ~ 20 (B) ──
+  // ── ① 패킷 따라가기: 수업 예제 p.19 ~ 20 (B) ──
   await tab('패킷'); await sleep(100);
-  ok('② 탭: 종류 설정 PAT 기본 · 칸 12개', await ev("document.querySelector('#nat-opts .active').textContent.includes('PAT') && document.querySelectorAll('#nat-main input.nat-in').length === 12"));
+  ok('① 탭: 종류 설정 PAT 기본 · 칸 12개', await ev("document.querySelector('#nat-opts .active').textContent.includes('PAT') && document.querySelectorAll('#nat-main input.nat-in').length === 12"));
   await btn('수업 예제 PAT'); await sleep(100);
   ok('수업 예제 p.19: B 10.6.6.62:3333 → 28.2.4.6:80, 표 3줄', await ev("NAT.st.c.start.sip === '10.6.6.62' && document.querySelector('.nat-start').textContent.includes('10.6.6.62:3333') && document.querySelectorAll('.nat-net .nat-tbl tr').length === 4"));
   await focus1();
@@ -104,11 +82,11 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   ok('무작위 동적 문제 정답 → 모두 정답', await ev("!!document.querySelector('.pr-result.good')"));
   await ev("[...document.querySelectorAll('#nat-opts button')].find(b => b.textContent.includes('PAT')).click()"); await sleep(100);
 
-  // ── ③ 변환표 만들기 ──
+  // ── ② 변환표 만들기 ──
   await tab('변환표'); await sleep(100);
-  ok('③ 탭: 정적 설정 없음(PAT · 동적 · 섞기)', await ev("[...document.querySelectorAll('#nat-opts button')].map(b => b.textContent).join('|') === 'PAT (기출 단골)|동적 NAT|섞기'"));
+  ok('② 탭: 정적 설정 없음(PAT · 동적 · 섞기)', await ev("[...document.querySelectorAll('#nat-opts button')].map(b => b.textContent).join('|') === 'PAT (기출 단골)|동적 NAT|섞기'"));
   await btn('수업 예제 PAT (p.19'); await sleep(100);
-  ok('③ 수업 예제: 사건 4개(응답 1) · 표 3줄 · 포트 조건 7777 → 8888 → 9999', await ev("NAT.st.c.events.length === 4 && document.querySelector('.nat-given').textContent.includes('7777 → 8888 → 9999') && document.querySelectorAll('#nat-main input.nat-in').length === 4 + 6"));
+  ok('② 수업 예제: 사건 4개(응답 1) · 표 3줄 · 포트 조건 7777 → 8888 → 9999', await ev("NAT.st.c.events.length === 4 && document.querySelector('.nat-given').textContent.includes('7777 → 8888 → 9999') && document.querySelectorAll('#nat-main input.nat-in').length === 4 + 6"));
   await focus1();
   await fill(['O', 'O', 'O', 'O', '32.8.2.66', '7777', '32.8.2.66', '9999', '32.8.2.66']);
   await type('9999'); await enter();
@@ -130,17 +108,17 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await enter();
   ok('Enter → 무작위 문제', await ev("!NAT.st.c.tag && !NAT.st.marks"));
 
-  // ── ④ 주소 이름 ──
+  // ── ③ 주소 이름 ──
   await tab('주소 이름'); await sleep(100);
   const want = await ev("NAT.st.c.items.map(it => it.want[0])");
-  ok('④ 칸 수 3 또는 4 · 그림', (want.length === 3 || want.length === 4) && await ev("!!document.querySelector('.nat-diag')"));
+  ok('③ 칸 수 3 또는 4 · 그림', (want.length === 3 || want.length === 4) && await ev("!!document.querySelector('.nat-diag')"));
   await focus1();
   const wrong = { IL: 'IG', IG: 'IL', OG: 'IL', OL: 'IL' };
   await fill([wrong[want[0]]].concat(want.slice(1, -1)));
   await type(want[want.length - 1] === 'IL' ? 'inside local' : want[want.length - 1]); await enter();
-  ok('④ 첫 칸 틀림 → 안내, 나머지 맞음(전체 이름도 받음)', await ev(`document.querySelectorAll('#nat-main input.nat-in.ok').length === ${want.length - 1} && document.querySelector('.pr-result.bad').textContent.includes('p.10')`));
+  ok('③ 첫 칸 틀림 → 안내, 나머지 맞음(전체 이름도 받음)', await ev(`document.querySelectorAll('#nat-main input.nat-in.ok').length === ${want.length - 1} && document.querySelector('.pr-result.bad').textContent.includes('p.10')`));
   await ev("document.activeElement.select()"); await type(want[0]); await enter();
-  ok('④ 고치고 Enter → 모두 정답 + 풀이', await ev("!!document.querySelector('.pr-result.good') && document.querySelector('.pr-answer').textContent.includes('Inside Local')"));
+  ok('③ 고치고 Enter → 모두 정답 + 풀이', await ev("!!document.querySelector('.pr-result.good') && document.querySelector('.pr-answer').textContent.includes('Inside Local')"));
   await shot('pc-7-role.png');
 
   // ── 도구 상자 (api.ts cnTopicOf: nat → 'nat') ──

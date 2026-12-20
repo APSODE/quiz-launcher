@@ -1,4 +1,4 @@
-// 7_IP_단편화.js — quiz_launcher 플러그인: IPv4 단편화(Fragmentation) 조각 표 · 다시 쪼개기 · 거꾸로 읽기 · 함정 OX 연습
+// 7_IP_단편화.js — quiz_launcher 플러그인: IPv4 단편화(Fragmentation) 조각 표 · 다시 쪼개기 · 거꾸로 읽기 연습
 // 실행기가 일반 <script>로 실행한다. 실행기 공통 함수(escHtml, prRand, registerPractice 등)를 전역으로 쓴다.
 // 문항 데이터 없이 문제를 무작위로 만든다. 최상위 이름은 모두 fg / FG 접두어 (다른 컴네 플러그인: gb · dns · rr · sn · rt · tc).
 //
@@ -24,7 +24,8 @@
 //
 // 기출: 2018-3 (4000B · ID 422 · MTU 1500), 2021-3 (4000B · ID 123), 2024-2 (2520B · ID 422) — 모두 Length · ID · Flag · Offset 을 쓰는 형식.
 //   2021 선배 오답: Length 1480 · 1480 · 1020 (헤더 20 빠짐), Offset 185 · 185 · 127.5 (조각 크기 ÷ 8) → 실수 안내에 넣었다.
-//   OX: 2018 ⑦ IPv6 라우터 단편화 지원 안 함(O) · 2024 ③ 데이터그램 최대 크기 = MTU (X) · 2025 ⑧ 단편화는 MTU 때문(O)
+// 연습 메뉴에는 OX · 빈칸 · 용어 문항을 넣지 않는다(2026-12-19 · 21 사용자 확정) — 계산 · 표 채우기 · 단계 추적만.
+//   예전 ④ 함정 OX 25문항(기출 OX 2018 ⑦ · 2024 ③ · 2025 ⑧ 포함)은 지웠다 → ~/.local/share/quiz-tools/mockups/cn-ox-removed-2026-12-21/REMOVED.md
 // 설정 '조각 개수'(2026-12-18 사용자 결정): 기본은 조각 표의 행 수(조각 개수)를 미리 보여 준다(기출은 표 틀이 주어짐).
 //   '직접 정하기'를 켜면 1행에서 시작해 ＋ · － 로 행을 맞추고, 개수 자체도 채점한다(모자람 · 많음 · MTU 로 나눈 실수 안내).
 //
@@ -241,7 +242,7 @@ function fgNewRefragCase(mtuMode) {
 //  화면
 // ════════════════════════════════════════════════════════
 let FG = null;
-const FG_VIEWS = [['basic', '① 기출형 조각 표'], ['refrag', '② 다시 쪼개기'], ['reverse', '③ 거꾸로 읽기'], ['trap', '④ 함정 OX']];
+const FG_VIEWS = [['basic', '① 기출형 조각 표'], ['refrag', '② 다시 쪼개기'], ['reverse', '③ 거꾸로 읽기']];
 const FG_CSS = `
   .fg-in { width: 74px; font-family: var(--mono); }
   .fg-in.ok { border-bottom-color: var(--ok); background: var(--sage-bg); }
@@ -272,14 +273,6 @@ const FG_CSS = `
   .fg-qs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; max-width: 620px; }
   .fg-qs label { font-size: 14px; line-height: 1.5; }
   .fg-qs label small { color: var(--sub); }
-  .fg-ox { font-size: 16px; line-height: 1.75; margin: 4px 0 12px; }
-  .fg-oxb { display: flex; gap: 10px; }
-  .fg-oxb button { min-width: 86px; min-height: 48px; border: 1px solid var(--off-line); background: var(--card); border-radius: 12px; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  .fg-oxb button.ok { background: var(--hl); border-color: var(--hl); }
-  .fg-oxb button.ng { background: var(--bad-bg); border-color: var(--bad-bg); }
-  .fg-oxb button:disabled { cursor: default; }
-  .fg-oxb kbd { font-size: 10px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  .fg-prog { font-size: 12px; color: var(--sub); margin-bottom: 8px; font-family: var(--mono); }
   .fg-note { font-size: 12px; color: var(--sub); line-height: 1.7; margin-top: 8px; }
   .fg-rows { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
   .fg-rows .fg-cnt { font-size: 14px; padding: 4px 10px; border-radius: 8px; border-bottom: 2px solid var(--line); }
@@ -325,8 +318,8 @@ function fgSeg(k, pairs) {
 function fgRenderOpts() {
   const v = FG.view;
   let h = '';
-  if (v !== 'trap') h += `<span class="k">Flag 칸</span>${fgSeg('flag', [['mf', 'MF 한 자리 (기출 형식, 예 1)'], ['bits', '3비트 0 · DF · MF (예 001)']])}`;
-  if (v !== 'trap') h += `<span class="k">MTU</span>${fgSeg('mtu', [['exam', '1500 만 (기출)'], ['mix', '여러 MTU (1420 · 1220 · 1020 · 820 · 620)']])}`;
+  h += `<span class="k">Flag 칸</span>${fgSeg('flag', [['mf', 'MF 한 자리 (기출 형식, 예 1)'], ['bits', '3비트 0 · DF · MF (예 001)']])}`;
+  h += `<span class="k">MTU</span>${fgSeg('mtu', [['exam', '1500 만 (기출)'], ['mix', '여러 MTU (1420 · 1220 · 1020 · 820 · 620)']])}`;
   if (v === 'basic' || v === 'refrag') h += `<span class="k">조각 개수</span>${fgSeg('count', [['given', '미리 보여 주기 (행 수 고정)'], ['self', '직접 정하기 (행 더하기 · 빼기, 개수도 채점)']])}`;
   document.getElementById('fg-opts').innerHTML = h;
 }
@@ -530,87 +523,18 @@ function fgCheckReverse() {
   S.Q.forEach(([k]) => { const x = fgReadCheck(k, S.vals[k], { r: S.r, h: S.h }); S.marks[k] = x.ok; S.whys[k] = x.why; });
 }
 
-// ── ④ 함정 OX — 강의 슬라이드에 있는 내용만, 문항마다 쪽 번호 ──
-const FG_OX = [
-  { q: 'DF 비트가 1 인 데이터그램이 MTU 보다 커서 단편화가 필요하면, 라우터는 그 데이터그램을 버린다.', a: true, p: 'p.4-9', why: 'DF = 1 은 단편화 금지 — 단편화가 필요하면 패킷을 버립니다.' },
-  { q: 'DF 비트가 1 이어도 MTU 보다 크면 라우터가 어쩔 수 없이 단편화한다.', a: false, p: 'p.4-9', why: 'DF = 1 이면 단편화하지 않고 버립니다.' },
-  { q: '나뉜 조각의 재조합은 다음 라우터에서 이루어진다.', a: false, p: 'p.4-8', why: '재조합은 최종 목적지(final destination)에서만 합니다.' },
-  { q: 'IP 단편화된 조각들은 최종 목적지에서만 재조합된다.', a: true, p: 'p.4-8', why: '"reassembled only at final destination".' },
-  { q: 'IPv6 라우터는 IP 데이터그램의 단편화를 지원하지 않는다.', a: true, p: 'p.4-13 · 4-14', src: '2018 기출 ⑦', why: 'IPv6 는 no fragmentation allowed, No hop-by-hop segmentation.' },
-  { q: 'IPv6 에서도 IPv4 처럼 중간 라우터가 큰 데이터그램을 나눈다.', a: false, p: 'p.4-13 · 4-14', why: 'IPv6 는 라우터 단편화를 허용하지 않습니다.' },
-  { q: 'IP 데이터그램의 최대 크기는 프레임의 MTU 와 같다.', a: false, p: 'p.4-7 · 4-8', src: '2024 기출 ③', why: 'MTU 보다 큰 데이터그램은 단편화로 나뉘어 지나갑니다(4000B 예제). IP 데이터그램은 Total Length 16비트까지(UDP 최대 65,535 − 8, p.4-7).' },
-  { q: 'IP 단편화는 링크의 MTU 제한 때문에 일어날 수 있다.', a: true, p: 'p.4-8', src: '2025 기출 ⑧', why: '링크마다 MTU(가장 큰 링크 계층 프레임)가 달라 큰 데이터그램을 나눕니다.' },
-  { q: 'Fragment Offset 은 8바이트 단위로 적는다.', a: true, p: 'p.4-9', why: 'Fragment Offset (13 bits, unit: 8 bytes).' },
-  { q: 'Fragment Offset 은 조각 데이터의 시작 위치를 바이트 단위 그대로 적는다.', a: false, p: 'p.4-9 · 4-10', why: '8바이트 단위 — 1480 바이트부터면 1480 / 8 = 185.' },
-  { q: 'Offset 은 그 조각의 데이터 크기를 8 로 나눈 값이다.', a: false, p: 'p.4-10', why: '조각 크기가 아니라 시작 바이트 ÷ 8 (2021 선배 오답: 185 · 185 · 127.5 → 정답 0 · 185 · 370).' },
-  { q: 'MF 비트가 0 인 조각은 원본 데이터그램의 마지막 조각이다.', a: true, p: 'p.4-9', why: 'MF = 0: This is the last fragment.' },
-  { q: 'MF 비트가 1 이면 이 조각이 마지막 조각이라는 뜻이다.', a: false, p: 'p.4-9', why: 'MF = 1 은 뒤에 조각이 더 있다는 뜻입니다.' },
-  { q: '같은 원본 데이터그램에서 나온 조각들은 Identification 값이 같다.', a: true, p: 'p.4-9 · 4-10', why: '원본 데이터그램의 조각을 식별하는 값이라 모두 같습니다(예제 ID = x).' },
-  { q: '단편화하면 조각마다 새 Identification 값을 붙인다.', a: false, p: 'p.4-9 · 4-10', why: 'ID 는 원본과 같습니다.' },
-  { q: '조각의 Length(Total Length)는 헤더를 뺀 데이터 크기만 적는다.', a: false, p: 'p.4-4 · 4-10', why: 'Total Length 는 데이터그램 전체(헤더 포함) — 1480 + 20 = 1500.' },
-  { q: '4000바이트 데이터그램(헤더 20)이 MTU 1500 링크를 지나면 세 번째 조각의 Length 는 1040 이다.', a: true, p: 'p.4-10', why: '데이터 3980 = 1480 + 1480 + 1020 → 1020 + 20 = 1040.' },
-  { q: '4000바이트 데이터그램(헤더 20)이 MTU 1500 링크를 지나면 두 번째 조각의 Offset 은 185 이다.', a: true, p: 'p.4-10', why: '두 번째 조각은 1480 바이트부터 → 1480 / 8 = 185.' },
-  { q: 'Flags 3비트 중 첫 비트는 예약 비트로 항상 0 이다.', a: true, p: 'p.4-9', why: 'X: Reserved Bit (unused, must be 0).' },
-  { q: 'Identification 은 16비트, Fragment Offset 은 13비트이다.', a: true, p: 'p.4-9', why: 'Identification (16 bits), Fragment Offset (13 bits).' },
-  { q: '원본의 마지막이 아닌 조각을 다시 나누면, 그 끝 조각은 MF = 0 이 된다.', a: false, p: 'p.4-11', why: '원래 조각이 MF = 1 이면 다시 나눈 조각도 모두 MF = 1 (Fragment 2.2 = 1).' },
-  { q: '이미 나뉜 조각을 다시 나눌 때도 Offset 은 원본 데이터 기준으로 적는다.', a: true, p: 'p.4-11', why: 'Fragment 2.1 · 2.2 의 Offset 은 175 · 275 (원본 바이트 1400 · 2200 ÷ 8).' },
-  { q: 'UDP 데이터그램이 단편화되면 조각 하나만 잃어도 UDP 데이터그램 전체가 버려진다.', a: true, p: 'p.4-7', why: '손실 취약성 — 그래서 UDP 는 1472 바이트 이하가 권장됩니다.' },
-  { q: '이더넷(MTU 1500)에서 TCP MSS 는 1460 바이트이다.', a: true, p: 'p.4-6', why: 'MSS = MTU − (IP 20 + TCP 20) = 1460.' },
-  { q: 'IP 단편화는 큰 데이터그램을 망 안(라우터)에서 여러 개의 작은 데이터그램으로 나누는 것이다.', a: true, p: 'p.4-8', why: '"large IP datagram divided (fragmented) within net".' },
-];
-function fgMakeTrap() {
-  const order = FG_OX.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 10);
-  FG.st = { order, i: 0, pick: null, score: 0, done: false };
-}
-function fgTrapPick(b) {
-  const S = FG.st;
-  if (S.done || S.pick != null) return;
-  S.pick = b; if (b === FG_OX[S.order[S.i]].a) S.score++;
-  fgRender();
-}
-function fgTrapNext() {
-  const S = FG.st;
-  if (S.pick == null) return;
-  if (S.i + 1 >= S.order.length) S.done = true; else { S.i++; S.pick = null; }
-  fgRender();
-}
-function fgRenderTrap() {
-  const S = FG.st;
-  if (S.done) {
-    fgMain().innerHTML = `<div class="pr-card"><h3 class="pr-h">④ 함정 OX</h3>
-      <div class="pr-result ${S.score === S.order.length ? 'good' : 'bad'}" style="font-size:15px"><b>${S.score} / ${S.order.length}</b> 맞았습니다.</div>
-      <div class="pr-actions"><button class="pr-btn" onclick="fgNext()">🔁 새 세트 (Enter)</button></div></div>`;
-    return;
-  }
-  const it = FG_OX[S.order[S.i]], p = S.pick, a = p != null;
-  const cls = b => (!a ? '' : b === it.a ? 'ok' : b === p ? 'ng' : '');
-  fgMain().innerHTML = `<div class="pr-card">
-    <h3 class="pr-h">④ 함정 OX</h3>
-    <div class="fg-prog">${S.i + 1} / ${S.order.length} · 맞음 ${S.score}</div>
-    <div class="fg-ox">${it.src ? `<span class="pr-chip">${escHtml(it.src)}</span> ` : ''}${escHtml(it.q)}</div>
-    <div class="fg-oxb fg-choices"><button class="${cls(true)}" ${a ? 'disabled' : ''} onclick="fgTrapPick(true)">O<kbd>O</kbd></button><button class="${cls(false)}" ${a ? 'disabled' : ''} onclick="fgTrapPick(false)">X<kbd>X</kbd></button></div>
-    ${a ? `<div class="pr-answer">${p === it.a ? '⭕ 맞았습니다.' : '❌ 틀렸습니다.'} 정답 <b>${it.a ? 'O' : 'X'}</b> — ${escHtml(it.why)} <span class="pr-chip">${it.p}</span></div>
-      <div class="pr-actions"><button class="pr-btn" onclick="fgTrapNext()">다음 → (Enter)</button></div>` : ''}</div>`;
-}
-
 const FG_MODES = {
   basic: { make() { fgMakeBasic(); }, render: fgRenderBasic, check: fgCheckBasic },
   refrag: { make() { fgMakeRefrag(); }, render: fgRenderRefrag, check: fgCheckRefrag },
   reverse: { make: fgMakeReverse, render: fgRenderReverse, check: fgCheckReverse },
-  trap: { make: fgMakeTrap, render: fgRenderTrap, check() {} },
 };
 
 registerPractice({
   id: 'frag', subject: '컴퓨터네트워크', exams: ['기말고사'], icon: '✂️', title: 'IP 단편화 계산',
   desc: '데이터그램 크기 · MTU 로 조각마다 Length · ID · Flag · Offset 을 채우고(기출형), 조각을 다시 쪼개거나 조각 헤더를 거꾸로 읽어 보세요. 틀린 칸에는 흔한 실수(헤더 20 빠짐, 조각 크기 ÷ 8 등)를 알려 줍니다',
   mount: fgMount,
-  onKey(act, e) {
-    if (!FG || FG.view !== 'trap' || (act !== 'o' && act !== 'x')) return;
-    e.preventDefault(); fgTrapPick(act === 'o');
-  },
   onEnter(e) {
     if (!FG) return;
-    if (FG.view === 'trap') { e.preventDefault(); if (FG.st.done) fgNext(); else fgTrapNext(); return; }
     if (fgAllOk() || FG.st.revealed) { e.preventDefault(); fgNext(); fgFocusFirst(); }
   },
 });

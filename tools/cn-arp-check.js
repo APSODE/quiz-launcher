@@ -334,10 +334,8 @@ for (let t = 0; t < N; t++) {
 }
 ok(`③ 허브 '버림' 문제도 나옴 (${drops}/${N})`, drops > N * 0.05);
 
-// 8) OX
-const OX = E.get('AR_OX');
-ok(`OX ${OX.length}문항 · 모두 쪽 번호 · O/X 섞임`, OX.length >= 15 && OX.every(x => typeof x.a === 'boolean' && /p\.6-|s\.\d/.test(x.p)) && OX.some(x => x.a) && OX.some(x => !x.a));
-ok('OX 기출 6문항 표시', OX.filter(x => x.src).length >= 6);
+// 8) OX 탭 없음 (연습 메뉴는 계산 · 표 · 추적만 — 2026-12-21, 지운 문항은 mockups/cn-ox-removed-2026-12-21/REMOVED.md)
+ok('탭 3개(exam · hop · learn) · 함정 OX 없음', JSON.stringify(E.get('AR_VIEWS.map(function (v) { return v[0]; })')) === '["exam","hop","learn"]' && E.get('typeof AR_OX') === 'undefined');
 
 console.log(`계산 검사: 통과 ${pass} · 실패 ${fail}`);
 console.log(`  참조 비교 ${cmp}건(무작위 토폴로지 ${N}개 × strict/full · 헤더 · 라우터 대신 스위치), 채점 만점 확인 ${gradeN}표`);

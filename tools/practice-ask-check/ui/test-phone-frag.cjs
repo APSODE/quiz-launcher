@@ -51,11 +51,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   ok('③ 휴대폰: 가로 넘침 없음 · 헤더 상자 화면 안', await ev(noOverflow + " && document.querySelector('.fg-hd').getBoundingClientRect().right <= innerWidth"));
   await shot('m-4-reverse.png', true);
 
-  await tab('함정'); await sleep(100);
-  await ev("document.querySelector('.fg-oxb button').click()"); await sleep(100);
-  ok('④ 휴대폰: O 버튼 누르면 해설', await ev("!!document.querySelector('.pr-answer')"));
-  ok('④ O/X 버튼 높이 ≥ 44px', await ev("document.querySelector('.fg-oxb button').getBoundingClientRect().height >= 44"));
-  await shot('m-5-trap.png');
+  // 함정 OX 탭은 2026-12-21 지움(연습 메뉴는 계산 · 표 · 추적만)
+  ok('휴대폰: 탭 3개 · 함정 OX 없음', await ev("document.querySelectorAll('#fg-views button').length === 3 && ![...document.querySelectorAll('#fg-views button')].some(b => b.textContent.includes('OX'))"));
 
   // 조각 개수 직접 정하기 (휴대폰)
   await tab('기출형'); await sleep(100);

@@ -85,7 +85,7 @@ ok('p.19 C 10.6.6.63:3333 (B 와 같은 사설 포트) ⇒ 32.8.2.66:9999', eq(E
 ok('p.20 82.6.4.2:443 → 32.8.2.66:7777 ⇒ DST 10.6.6.61:2222', eq(E.call('natTranslate', p19, P('82.6.4.2', 443, '32.8.2.66', 7777), 'in').p, P('82.6.4.2', 443, '10.6.6.61', 2222)));
 ok('p.20 28.2.4.6:80 → 32.8.2.66:8888 ⇒ 10.6.6.62:3333', eq(E.call('natTranslate', p19, P('28.2.4.6', 80, '32.8.2.66', 8888), 'in').p, P('28.2.4.6', 80, '10.6.6.62', 3333)));
 ok('p.20 28.2.4.6:80 → 32.8.2.66:9999 ⇒ 10.6.6.63:3333', eq(E.call('natTranslate', p19, P('28.2.4.6', 80, '32.8.2.66', 9999), 'in').p, P('28.2.4.6', 80, '10.6.6.63', 3333)));
-ok('수업 예제 ② PAT(B) 세 단계', eq(E.call('natLegs', p19, EX.pat.start, 'out').legs, [P('32.8.2.66', 8888, '28.2.4.6', 80), P('28.2.4.6', 80, '32.8.2.66', 8888), P('28.2.4.6', 80, '10.6.6.62', 3333)]));
+ok('수업 예제 ① PAT(B) 세 단계', eq(E.call('natLegs', p19, EX.pat.start, 'out').legs, [P('32.8.2.66', 8888, '28.2.4.6', 80), P('28.2.4.6', 80, '32.8.2.66', 8888), P('28.2.4.6', 80, '10.6.6.62', 3333)]));
 const p16 = { kind: 'dyn', rows: EX.dyn.rows };
 ok('p.16 A 10.7.7.71:1111 → 86.8.6.6:443 ⇒ 54.5.4.1:1111 (포트 그대로)', eq(E.call('natTranslate', p16, P('10.7.7.71', 1111, '86.8.6.6', 443), 'out').p, P('54.5.4.1', 1111, '86.8.6.6', 443)));
 ok('p.16 C ⇒ 54.5.4.3:3333', eq(E.call('natTranslate', p16, P('10.7.7.73', 3333, '86.8.6.8', 443), 'out').p, P('54.5.4.3', 3333, '86.8.6.8', 443)));
@@ -98,37 +98,29 @@ const p18 = E.call('natSimulate', { kind: 'pat', pub: '212.31.126.65', ports: [1
   [{ t: 'out', sip: '192.168.0.2', sp: 111, dip: '1.1.1.1', dp: 80 }, { t: 'out', sip: '192.168.0.2', sp: 222, dip: '1.1.1.1', dp: 80 }, { t: 'out', sip: '192.168.0.3', sp: 333, dip: '1.1.1.1', dp: 80 }]);
 ok('p.18 표: 192.168.0.2:111 → 212.31.126.65:1111 · .2:222 → 1222 · .3:333 → 1333', eq(p18.rows, [{ li: '192.168.0.2', lp: 111, gi: '212.31.126.65', gp: 1111 }, { li: '192.168.0.2', lp: 222, gi: '212.31.126.65', gp: 1222 }, { li: '192.168.0.3', lp: 333, gi: '212.31.126.65', gp: 1333 }]));
 const simP = E.call('natSimulate', EX.simPat.setup, EX.simPat.events);
-ok('③ 수업 예제 PAT: 응답은 새 줄 X, 공인 포트 7777 · 8888 · 9999', eq(simP.steps.map(s => s.isNew), [true, false, true, true]) && eq(simP.rows.map(r => r.gp), [7777, 8888, 9999]));
+ok('② 수업 예제 PAT: 응답은 새 줄 X, 공인 포트 7777 · 8888 · 9999', eq(simP.steps.map(s => s.isNew), [true, false, true, true]) && eq(simP.rows.map(r => r.gp), [7777, 8888, 9999]));
 ok('p.7 사설 대역 판정', E.call('natIsPrivate', '10.0.0.1') && E.call('natIsPrivate', '172.16.0.1') && E.call('natIsPrivate', '172.31.255.255') && !E.call('natIsPrivate', '172.32.0.1') && !E.call('natIsPrivate', '172.15.0.1') && E.call('natIsPrivate', '192.168.10.5') && !E.call('natIsPrivate', '192.169.0.1'));
 ok('표에 없는 공인 포트로 들어오면 줄 없음(null)', E.call('natTranslate', p19, P('82.6.4.2', 443, '32.8.2.66', 7778), 'in').p === null);
 
-// 3) 기출 문항 (정답_대조표 2026-12-18) — OX 다섯 · 빈칸 하나가 은행에 있고 정답이 같은지
-const OX = E.get('NAT_OX'), BL = E.get('NAT_BLANK');
-const exam = { '2018 기말 ⑨': true, '2020 기말 ④': true, '2021 기말 ②': true, '2024 기말 ⑫': true, '2025 기말 ⑦': true };
-for (const [k, a] of Object.entries(exam)) { const it = OX.find(x => x.src === k); ok(`기출 ${k} 있음 · 정답 ${a ? 'O' : 'X'}`, !!it && it.a === a); }
-const b25 = BL.find(x => x.src === '2025 기말 2-③');
-ok('기출 2025 빈칸 ③ PAT · NAT 오버로딩 정답, 동적 NAT · MTU 오답', !!b25 && E.call('natBlankCheck', 'PAT', b25).ok && E.call('natBlankCheck', 'NAT 오버로딩', b25).ok && E.call('natBlankCheck', ' pat ', b25).ok
-  && !E.call('natBlankCheck', '동적 NAT', b25).ok && E.call('natBlankCheck', '동적 NAT', b25).why.includes('1:1') && !E.call('natBlankCheck', 'MTU', b25).ok);
-ok('OX 모두 쪽 번호 · 해설 · 문장 겹침 없음', OX.every(x => /^p\.\d/.test(x.p) && x.why && typeof x.a === 'boolean') && new Set(OX.map(x => x.q)).size === OX.length, String(OX.length));
-ok('OX 은 O · X 가 둘 다 넉넉히 (각 8개 이상)', OX.filter(x => x.a).length >= 8 && OX.filter(x => !x.a).length >= 8);
-ok('빈칸 모두 정답 자기 자신을 받음', BL.every(b => b.a.every(a => E.call('natBlankCheck', a, b).ok)));
+// 3) 기출 OX · 빈칸 탭 없음 (연습 메뉴는 계산 · 표 · 추적만 — 2026-12-21, 지운 문항은 mockups/cn-ox-removed-2026-12-21/REMOVED.md) — 첫 탭은 패킷 주소 따라가기
+ok('탭 3개(pkt · table · role) · 기출 OX · 빈칸 없음', eq(E.get('NAT_VIEWS.map(function (v) { return v[0]; })'), ['pkt', 'table', 'role']) && E.get('typeof NAT_OX') === 'undefined' && E.get('typeof NAT_BLANK') === 'undefined');
 
-// 4) ② 무작위: 플러그인 생성기 → 플러그인 natLegs 와 참조 장치 비교 + 생성기 조건
+// 4) ① 무작위: 플러그인 생성기 → 플러그인 natLegs 와 참조 장치 비교 + 생성기 조건
 let dupSeen = 0, pat = 0, kinds = { pat: 0, dyn: 0, static: 0 }, inDir = 0;
 for (let n = 0; n < N; n++) {
   const kind = ['pat', 'dyn', 'static'][n % 3];
   const c = E.call('natNewPktCase', kind); kinds[c.kind]++;
   const mine = E.call('natLegs', { kind: c.kind, rows: c.rows }, c.start, c.dir), ref = refLegs(c.kind, c.rows, c.start, c.dir);
-  ok(`② ${kind} 세 단계 = 참조 장치`, !!mine && !!ref && eq(mine.legs, ref), JSON.stringify(c));
-  ok(`② ${kind} 사설 · 공인 구분`, c.rows.every(r => isPriv(r.li) && !isPriv(r.gi)) && c.servers.every(s => !isPriv(s)), JSON.stringify(c.rows));
-  ok(`② ${kind} 응답이 처음 보낸 쪽으로 돌아옴`, eq(mine.legs[2], reply(c.dir === 'out' ? c.start : { sip: c.start.sip, sp: c.start.sp, dip: mine.row.li, dp: c.start.dp })) || c.dir === 'in' && eq(mine.legs[2].dip, c.start.sip));
+  ok(`① ${kind} 세 단계 = 참조 장치`, !!mine && !!ref && eq(mine.legs, ref), JSON.stringify(c));
+  ok(`① ${kind} 사설 · 공인 구분`, c.rows.every(r => isPriv(r.li) && !isPriv(r.gi)) && c.servers.every(s => !isPriv(s)), JSON.stringify(c.rows));
+  ok(`① ${kind} 응답이 처음 보낸 쪽으로 돌아옴`, eq(mine.legs[2], reply(c.dir === 'out' ? c.start : { sip: c.start.sip, sp: c.start.sp, dip: mine.row.li, dp: c.start.dp })) || c.dir === 'in' && eq(mine.legs[2].dip, c.start.sip));
   if (c.kind === 'pat') {
     pat++;
     const keys = c.rows.map(r => r.li + ':' + r.lp), gps = c.rows.map(r => r.gp);
-    ok('② PAT 줄은 (사설 IP, 포트) 가 겹치지 않고 공인 포트도 겹치지 않음', new Set(keys).size === keys.length && new Set(gps).size === gps.length && c.rows.every(r => r.gi === c.pub));
+    ok('① PAT 줄은 (사설 IP, 포트) 가 겹치지 않고 공인 포트도 겹치지 않음', new Set(keys).size === keys.length && new Set(gps).size === gps.length && c.rows.every(r => r.gi === c.pub));
     if (c.rows.some(r => r !== mine.row && r.lp === c.start.sp && r.li !== c.start.sip)) dupSeen++;
   } else {
-    ok('② 정적 · 동적 줄은 사설 IP 가 겹치지 않음', new Set(c.rows.map(r => r.li)).size === c.rows.length && new Set(c.rows.map(r => r.gi)).size === c.rows.length);
+    ok('① 정적 · 동적 줄은 사설 IP 가 겹치지 않음', new Set(c.rows.map(r => r.li)).size === c.rows.length && new Set(c.rows.map(r => r.gi)).size === c.rows.length);
     if (c.dir === 'in') inDir++;
   }
   // 칸 채점: 정답 12칸 모두 맞음, 처음 패킷을 그대로 베끼면 바뀌는 칸은 틀림
@@ -142,25 +134,25 @@ for (let n = 0; n < N; n++) {
     if (r.ok !== (prevs[i][f] === mine.legs[i][f])) copyOk = false;
     if (!r.ok && !r.why) copyOk = false;                       // 베끼기 실수에는 늘 안내가 있어야 함
   }));
-  ok(`② ${kind} 정답 12칸 모두 맞음`, allOk);
-  ok(`② ${kind} 앞 단계 베끼기 → 바뀐 칸만 틀림 + 안내`, copyOk, JSON.stringify(c));
+  ok(`① ${kind} 정답 12칸 모두 맞음`, allOk);
+  ok(`① ${kind} 앞 단계 베끼기 → 바뀐 칸만 틀림 + 안내`, copyOk, JSON.stringify(c));
 }
-ok(`② PAT 문제 중 사설 포트 겹침(p.19 B · C)이 자주 나옴 (${dupSeen}/${pat})`, dupSeen / pat > 0.3);
-ok(`② 정적 NAT 는 바깥에서 먼저 접속(p.14)도 나옴 (${inDir})`, inDir > N / 3 * 0.4);
+ok(`① PAT 문제 중 사설 포트 겹침(p.19 B · C)이 자주 나옴 (${dupSeen}/${pat})`, dupSeen / pat > 0.3);
+ok(`① 정적 NAT 는 바깥에서 먼저 접속(p.14)도 나옴 (${inDir})`, inDir > N / 3 * 0.4);
 
-// 5) ③ 무작위: natSimulate = 참조 장치, 생성기 조건
+// 5) ② 무작위: natSimulate = 참조 장치, 생성기 조건
 let failSeen = 0, respSeen = 0;
 for (let n = 0; n < N; n++) {
   const kind = n % 2 ? 'pat' : 'dyn';
   const c = E.call('natNewSimCase', kind), sim = E.call('natSimulate', c.setup, c.events);
   let ref;
-  try { ref = refSim(c.setup, c.events); } catch (e) { ok('③ 참조 장치 오류 없음', false, e.message + JSON.stringify(c)); continue; }
-  ok(`③ ${kind} 새 줄 여부 = 참조`, eq(sim.steps.map(s => s.isNew), ref.isNew) && eq(sim.steps.map(s => s.fail), ref.fail), JSON.stringify(c));
-  ok(`③ ${kind} 마지막 표 = 참조`, eq(sim.rows, ref.rows));
+  try { ref = refSim(c.setup, c.events); } catch (e) { ok('② 참조 장치 오류 없음', false, e.message + JSON.stringify(c)); continue; }
+  ok(`② ${kind} 새 줄 여부 = 참조`, eq(sim.steps.map(s => s.isNew), ref.isNew) && eq(sim.steps.map(s => s.fail), ref.fail), JSON.stringify(c));
+  ok(`② ${kind} 마지막 표 = 참조`, eq(sim.rows, ref.rows));
   const outs = c.events.filter(e => e.t === 'out');
-  ok(`③ ${kind} 같은 출발지(${kind === 'pat' ? 'IP:포트' : 'IP'})를 두 번 내보내지 않음`, new Set(outs.map(e => kind === 'pat' ? e.sip + ':' + e.sp : e.sip)).size === outs.length);
-  ok(`③ ${kind} 응답은 앞의 성공한 사건만 가리킴`, c.events.every((e, k) => e.t !== 'resp' || (e.ref < k && c.events[e.ref].t === 'out' && !sim.steps[e.ref].fail)));
-  if (kind === 'pat') ok('③ PAT 공인 포트 수 = 나가는 사건 수, 겹치지 않음', c.setup.ports.length === outs.length && new Set(c.setup.ports).size === outs.length);
+  ok(`② ${kind} 같은 출발지(${kind === 'pat' ? 'IP:포트' : 'IP'})를 두 번 내보내지 않음`, new Set(outs.map(e => kind === 'pat' ? e.sip + ':' + e.sp : e.sip)).size === outs.length);
+  ok(`② ${kind} 응답은 앞의 성공한 사건만 가리킴`, c.events.every((e, k) => e.t !== 'resp' || (e.ref < k && c.events[e.ref].t === 'out' && !sim.steps[e.ref].fail)));
+  if (kind === 'pat') ok('② PAT 공인 포트 수 = 나가는 사건 수, 겹치지 않음', c.setup.ports.length === outs.length && new Set(c.setup.ports).size === outs.length);
   if (sim.steps.some(s => s.fail)) failSeen++;
   respSeen += c.events.filter(e => e.t === 'resp').length ? 1 : 0;
   // 칸 채점: 정답 · 흔한 실수
@@ -168,31 +160,31 @@ for (let n = 0; n < N; n++) {
   c.events.forEach((e, k) => {
     const st = sim.steps[k], ctx = { kind: c.setup.kind, step: st, ev: e, setup: c.setup, k, rowIndex: e.t === 'out' && !st.fail ? idx++ : undefined };
     if (!E.call('natSimCheck', 'new', st.isNew ? 'O' : 'X', ctx).ok) allOk = false;
-    if (e.t === 'resp') ok('③ 응답에 O → 새 줄 아님 안내', E.call('natSimCheck', 'new', 'O', ctx).why.includes('응답 패킷은'));
+    if (e.t === 'resp') ok('② 응답에 O → 새 줄 아님 안내', E.call('natSimCheck', 'new', 'O', ctx).why.includes('응답 패킷은'));
     if (e.t !== 'out') return;
     if (st.fail) {
       if (!E.call('natSimCheck', 'gi', '없음', ctx).ok) allOk = false;
-      ok('③ 할당 실패 칸에 IP → 없음 안내', E.call('natSimCheck', 'gi', c.setup.pool[0], ctx).why.includes('없음'));
+      ok('② 할당 실패 칸에 IP → 없음 안내', E.call('natSimCheck', 'gi', c.setup.pool[0], ctx).why.includes('없음'));
       return;
     }
     if (!E.call('natSimCheck', 'gi', st.row.gi, ctx).ok) allOk = false;
     if (kind === 'pat') {
       if (!E.call('natSimCheck', 'gp', String(st.row.gp), ctx).ok) allOk = false;
       const r = E.call('natSimCheck', 'gp', String(e.sp), ctx);
-      ok('③ PAT 사설 포트 그대로 → 안내', !r.ok && r.why.includes('사설 포트를 그대로'));
+      ok('② PAT 사설 포트 그대로 → 안내', !r.ok && r.why.includes('사설 포트를 그대로'));
       const other = c.setup.ports.find(p => p !== st.row.gp);
-      if (other != null) { const r2 = E.call('natSimCheck', 'gp', String(other), ctx); ok('③ PAT 다른 순번 공인 포트 → 새 줄 순번 안내', !r2.ok && r2.why.includes('번째 새 줄')); }
+      if (other != null) { const r2 = E.call('natSimCheck', 'gp', String(other), ctx); ok('② PAT 다른 순번 공인 포트 → 새 줄 순번 안내', !r2.ok && r2.why.includes('번째 새 줄')); }
     } else {
       const other = c.setup.pool.find(p => p !== st.row.gi);
-      const r2 = E.call('natSimCheck', 'gi', other, ctx); ok('③ 동적 풀 순서 틀림 → 차례 안내', !r2.ok && r2.why.includes('차례로'));
+      const r2 = E.call('natSimCheck', 'gi', other, ctx); ok('② 동적 풀 순서 틀림 → 차례 안내', !r2.ok && r2.why.includes('차례로'));
     }
   });
-  ok(`③ ${kind} 정답 칸 모두 맞음`, allOk, JSON.stringify(c));
+  ok(`② ${kind} 정답 칸 모두 맞음`, allOk, JSON.stringify(c));
 }
-ok(`③ 동적 NAT 할당 실패(p.16 D)가 자주 나옴 (${failSeen})`, failSeen > N / 2 * 0.5);
-ok(`③ 응답 사건이 늘 있음 (${respSeen}/${N})`, respSeen === N);
+ok(`② 동적 NAT 할당 실패(p.16 D)가 자주 나옴 (${failSeen})`, failSeen > N / 2 * 0.5);
+ok(`② 응답 사건이 늘 있음 (${respSeen}/${N})`, respSeen === N);
 
-// 6) ② 고정 실수 안내 (수업 예제 p.19 ~ 20 의 B)
+// 6) ① 고정 실수 안내 (수업 예제 p.19 ~ 20 의 B)
 {
   const c = EX.pat, L = E.call('natLegs', p19, c.start, 'out'), base = { kind: 'pat', rows: c.rows, row: L.row, hosts: { '10.6.6.61': 'A', '10.6.6.62': 'B', '10.6.6.63': 'C' } };
   const a = Object.assign({ ans: L.legs[0], prev: c.start, op: 'out' }, base), b = Object.assign({ ans: L.legs[1], prev: L.legs[0], op: 'swap', side: 'net' }, base), cc = Object.assign({ ans: L.legs[2], prev: L.legs[1], op: 'in' }, base);
@@ -218,19 +210,19 @@ ok(`③ 응답 사건이 늘 있음 (${respSeen}/${N})`, respSeen === N);
   ok('정적 ⓑ 서버 응답 출발지에 공인 → 자기 사설 주소', E.call('natPktCheck', 'sip', '73.8.2.33', { ans: Ls.legs[1], prev: Ls.legs[0], op: 'swap', side: 'in', kind: 'static', rows: s.rows, row: Ls.row }).why.includes('사설 주소'));
 }
 
-// 7) ④ 주소 이름
+// 7) ③ 주소 이름
 for (let n = 0; n < 500; n++) {
   const c = E.call('natNewRoleCase');
-  ok('④ 주소 수 = 목적지 NAT 있으면 4, 없으면 3', c.items.length === (c.destNat ? 4 : 3));
-  ok('④ IL · OL 은 사설, IG · OG 는 공인', isPriv(c.a) && !isPriv(c.ig) && !isPriv(c.og) && (c.destNat ? isPriv(c.ol) : c.ol === c.og));
+  ok('③ 주소 수 = 목적지 NAT 있으면 4, 없으면 3', c.items.length === (c.destNat ? 4 : 3));
+  ok('③ IL · OL 은 사설, IG · OG 는 공인', isPriv(c.a) && !isPriv(c.ig) && !isPriv(c.og) && (c.destNat ? isPriv(c.ol) : c.ol === c.og));
   c.items.forEach(it => {
-    it.want.forEach(w => ok('④ 정답 받음', E.call('natRoleCheck', w, { want: it.want }).ok && E.call('natRoleCheck', E.get('NAT_ROLE_NAME')[w], { want: it.want }).ok));
-    ['IL', 'IG', 'OG', 'OL'].filter(w => !it.want.includes(w)).forEach(w => { const r = E.call('natRoleCheck', w, { want: it.want }); ok('④ 오답 → 안내 있음', !r.ok && !!r.why); });
+    it.want.forEach(w => ok('③ 정답 받음', E.call('natRoleCheck', w, { want: it.want }).ok && E.call('natRoleCheck', E.get('NAT_ROLE_NAME')[w], { want: it.want }).ok));
+    ['IL', 'IG', 'OG', 'OL'].filter(w => !it.want.includes(w)).forEach(w => { const r = E.call('natRoleCheck', w, { want: it.want }); ok('③ 오답 → 안내 있음', !r.ok && !!r.why); });
   });
 }
-ok('④ 목적지 공인이면 OG · OL 둘 다 정답(p.10)', E.call('natRoleCheck', 'outside local', { want: ['OG', 'OL'] }).ok && E.call('natRoleCheck', '아웃사이드 글로벌', { want: ['OG', 'OL'] }).ok);
-ok('④ IL ↔ IG 헷갈림 → Local/Global 안내', E.call('natRoleCheck', 'IG', { want: ['IL'] }).why.includes('Local'));
-ok('④ IL ↔ OL 헷갈림 → Inside/Outside 안내', E.call('natRoleCheck', 'OL', { want: ['IL'] }).why.includes('Inside'));
+ok('③ 목적지 공인이면 OG · OL 둘 다 정답(p.10)', E.call('natRoleCheck', 'outside local', { want: ['OG', 'OL'] }).ok && E.call('natRoleCheck', '아웃사이드 글로벌', { want: ['OG', 'OL'] }).ok);
+ok('③ IL ↔ IG 헷갈림 → Local/Global 안내', E.call('natRoleCheck', 'IG', { want: ['IL'] }).why.includes('Local'));
+ok('③ IL ↔ OL 헷갈림 → Inside/Outside 안내', E.call('natRoleCheck', 'OL', { want: ['IL'] }).why.includes('Inside'));
 
 console.log(`\n계산 검사: 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

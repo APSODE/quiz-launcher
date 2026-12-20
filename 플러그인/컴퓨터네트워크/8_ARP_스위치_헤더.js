@@ -39,8 +39,10 @@
 //            ② 는 "③ 전 상태(불포함)" 로 못 박아 A-a, B-b 만 정답. ④ 는 지문대로 포함(어느 해석이든 c 3 이 더해질 뿐 같음)
 //   2025-6② (일부) 오른쪽 PC 202.31.20.66 → 왼쪽 위 PC 210.92.10.33, MAC = IP 넷째 자리: 받음 IP 202.31.20.66 → 210.92.10.33, MAC 34 → 33
 //          (2025 PDF 학생 답 66 · 65 는 첫 구간 MAC — 실수 안내에 넣음). 중간 경로는 6① 라우팅 표 문제라 ② 탭 예제는 첫 · 마지막 구간만
-//   OX: 2018① ARP = MAC→IP (X) · 2019③ ARP 는 MAC 알고 IP 모를 때 (X) · 2019⑦ 스위치 표는 목적지 주소로 (X) · 2020⑥ 스위치여도 충돌 (X)
+//   (지운 함정 OX 의 기출 근거) OX: 2018① ARP = MAC→IP (X) · 2019③ ARP 는 MAC 알고 IP 모를 때 (X) · 2019⑦ 스위치 표는 목적지 주소로 (X) · 2020⑥ 스위치여도 충돌 (X)
 //       2020⑧ 다른 서브넷 두 PC MAC 같아도 됨 (O, 추론 근거 s.10 · s.16) · 2025⑬ ARP 는 링크 · 네트워크 계층 사이 (O)
+// 연습 메뉴에는 OX · 빈칸 · 용어 문항을 넣지 않는다(2026-12-19 · 21 사용자 확정) — 계산 · 표 채우기 · 단계 추적만.
+//   예전 ④ 함정 OX 20문항은 지웠다 → ~/.local/share/quiz-tools/mockups/cn-ox-removed-2026-12-21/REMOVED.md
 //
 // 슬라이드에 없어 넣지 않은 것: 받은 쪽이 질의자를 저장(위 'full' 해석은 애매함 검사에만 씀) · ARP 표 TTL 만료로 지워지는 시점 계산 ·
 //   스위치 표 TTL · VLAN(범위 밖) · 프록시 ARP · 같은 IP 대역 판정(서브넷 마스크로 같은 LAN 인지 고르기 — 그림의 LAN 으로만 판단)
@@ -476,36 +478,10 @@ function arLearnActCheck(raw, c) {
 function arLearnRowKey(raw) { const t = String(raw == null ? '' : raw).trim().replace(/\s+/g, '').replace(/’/g, "'").toUpperCase(); return t; }
 
 // ════════════════════════════════════════════════════════
-//  ④ 함정 OX
-// ════════════════════════════════════════════════════════
-const AR_OX = [
-  { q: 'ARP 는 MAC 주소로 IP 주소를 알아내는 프로토콜이다.', a: false, why: '반대예요 — IP 주소를 알 때 그 인터페이스의 MAC 주소를 알아내요.', p: 'p.6-53', src: '2018 기말 1②' },
-  { q: 'ARP 는 MAC 주소는 알고 있으나 IP 주소를 모를 때 사용한다.', a: false, why: 'IP 를 알고 MAC 을 모를 때 써요.', p: 'p.6-53', src: '2019 기말 1③' },
-  { q: 'ARP 는 링크 계층과 네트워크 계층 사이에서 동작한다.', a: true, why: 'L2 와 L3 사이, Layer 2.5(매핑 계층)로 분류해요.', p: 'p.6-52', src: '2025 기말 1⑬' },
-  { q: 'ARP 질의(Request)는 목적지 MAC 을 FF-FF-FF-FF-FF-FF 로 해 같은 LAN 전체에 보낸다.', a: true, why: '브로드캐스트 질의라 LAN 의 모든 노드가 받아요.', p: 'p.6-54' },
-  { q: 'ARP 응답(Reply)도 질의처럼 LAN 전체에 브로드캐스트한다.', a: false, why: '응답은 질의한 A 의 MAC 으로 보내요(유니캐스트).', p: 'p.6-54' },
-  { q: 'ARP 테이블 항목은 시간이 지나면(TTL, 보통 20분) 지워진다.', a: true, why: '<IP; MAC; TTL> — TTL 이 지나면 잊어요(soft state).', p: 'p.6-53~54' },
-  { q: 'ARP 테이블은 네트워크 관리자가 직접 입력해야 만들어진다.', a: false, why: 'plug-and-play — 노드가 관리자 개입 없이 스스로 만들어요.', p: 'p.6-54' },
-  { q: 'ARP 테이블에는 같은 LAN 에 있는 노드의 IP · MAC 만 들어간다.', a: true, why: 'LAN 위 노드들의 IP/MAC 짝이에요. 다른 LAN 으로는 게이트웨이(라우터) MAC 으로 보내요.', p: 'p.6-53, 6-58' },
-  { q: '다른 LAN 의 컴퓨터 B 에게 보낼 때, A 가 만든 프레임의 목적지 MAC 은 B 의 MAC 이다.', a: false, why: '첫 홉 라우터 R(A 쪽 인터페이스)의 MAC 이에요. 목적지 IP 만 B.', p: 'p.6-58' },
-  { q: '라우터를 지나면 IP 헤더의 출발지 IP 가 라우터 인터페이스의 IP 로 바뀐다.', a: false, why: 'IP 주소는 종단 간 유지 — 바뀌는 것은 MAC 이에요.', p: '데이터 흐름 s.16, p.6-60' },
-  { q: '라우터를 거칠 때마다 출발지 MAC 은 현재 장치, 목적지 MAC 은 다음 장치의 MAC 으로 바뀐다.', a: true, why: 'MAC 은 로컬 네트워크에서만 유효해요.', p: '데이터 흐름 s.15~16' },
-  { q: '스위치 테이블은 프레임의 목적지 주소를 이용하여 유지 관리된다.', a: false, why: '학습은 출발지 MAC + 들어온 포트로 해요. 목적지 MAC 은 표를 찾아볼 때 써요.', p: 'p.6-75~76', src: '2019 기말 1⑦' },
-  { q: '스위치 테이블에 목적지 MAC 이 없으면 들어온 포트를 뺀 모든 포트로 보낸다.', a: true, why: '플러딩(flood).', p: 'p.6-76~77' },
-  { q: '목적지가 프레임이 들어온 포트와 같은 세그먼트에 있으면 스위치는 그 프레임을 버린다.', a: true, why: 'if destination on segment from which frame arrived then drop frame.', p: 'p.6-76' },
-  { q: '허브 뒤에 두 컴퓨터가 있으면 스위치는 두 MAC 을 서로 다른 포트로 기록한다.', a: false, why: '허브는 1계층이라 둘 다 허브가 꽂힌 같은 포트(들어온 LAN 세그먼트)로 기록돼요.', p: 'p.6-75, 네트워크 모델 s.30' },
-  { q: '스위치를 이용하여 여러 컴퓨터를 연결해도 패킷 간 충돌은 발생한다.', a: false, why: '스위치 링크마다 따로 충돌 영역이라 충돌이 없어요.', p: 'p.6-66, 6-73', src: '2020 기말 1⑥' },
-  { q: '스위치는 호스트에게 투명해서 호스트는 스위치가 있는지 모른다.', a: true, why: 'transparent — 스위치는 프레임의 MAC 을 바꾸지 않아요.', p: 'p.6-72' },
-  { q: '스위치도 라우터처럼 IP 주소를 보고 포워딩 테이블을 만든다.', a: false, why: '스위치는 링크 계층(MAC) 장비 — 스스로 배워요. IP 로 표를 계산하는 것은 라우터.', p: 'p.6-81' },
-  { q: '다른 서브넷에 있는 두 컴퓨터의 MAC 주소가 같아도 동작에 문제없다.', a: true, why: 'MAC 은 로컬(같은 네트워크) 통신에만 쓰이고 라우터를 지나면 바뀌어요 — 슬라이드에 이 문장 자체는 없고 두 사실에서 나온 답.', p: '데이터 흐름 s.10, s.16', src: '2020 기말 1⑧' },
-  { q: '허브는 2계층(데이터 링크) 장비다.', a: false, why: '리피터 · 허브는 1계층, 스위치가 2계층, 라우터가 3계층.', p: '네트워크 모델 s.30' },
-];
-
-// ════════════════════════════════════════════════════════
 //  화면
 // ════════════════════════════════════════════════════════
 let AR = null;
-const AR_VIEWS = [['exam', '① 기출형 표 채우기'], ['hop', '② 구간별 헤더'], ['learn', '③ 스위치 학습'], ['trap', '④ 함정 OX']];
+const AR_VIEWS = [['exam', '① 기출형 표 채우기'], ['hop', '② 구간별 헤더'], ['learn', '③ 스위치 학습']];
 const AR_CSS = `
   .ar-in { width: 64px; font-family: var(--mono); }
   .ar-in.wide { width: 140px; }
@@ -550,14 +526,6 @@ const AR_CSS = `
   .ar-chain .nd small { display: block; font-family: var(--mono); font-size: 12px; }
   .ar-chain .ln { color: var(--sub); font-family: var(--mono); font-size: 11px; text-align: center; line-height: 1.3; }
   .ar-chain .gap { color: var(--sub); font-size: 12px; padding: 0 6px; }
-  .ar-ox { font-size: 16px; line-height: 1.75; margin: 4px 0 12px; }
-  .ar-oxb { display: flex; gap: 10px; }
-  .ar-oxb button { min-width: 86px; min-height: 48px; border: 1px solid var(--off-line); background: var(--card); border-radius: 12px; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  .ar-oxb button.ok { background: var(--hl); border-color: var(--hl); }
-  .ar-oxb button.ng { background: var(--bad-bg); border-color: var(--bad-bg); }
-  .ar-oxb button:disabled { cursor: default; }
-  .ar-oxb kbd { font-size: 10px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  .ar-prog { font-size: 12px; color: var(--sub); margin-bottom: 8px; font-family: var(--mono); }
   .ar-note { font-size: 12px; color: var(--sub); line-height: 1.7; margin-top: 8px; }
   @media (max-width: 560px) {
     .ar-topo { flex-direction: column; }
@@ -915,47 +883,18 @@ function arLearnRender() {
   </div>`;
 }
 
-// ── ④ 함정 OX ──
-function arTrapMake() { AR.st = { order: arShuffle(AR_OX.map((x, i) => i)).slice(0, 10), i: 0, pick: null, score: 0, done: false }; }
-function arTrapPick(b) { const S = AR.st; if (S.done || S.pick != null) return; S.pick = b; if (b === AR_OX[S.order[S.i]].a) S.score++; arRender(); }
-function arTrapNext() { const S = AR.st; if (S.pick == null) return; S.i++; S.pick = null; if (S.i >= S.order.length) S.done = true; arRender(); }
-function arTrapRender() {
-  const S = AR.st;
-  if (S.done) {
-    arMain().innerHTML = `<div class="pr-card"><h3 class="pr-h">④ 함정 OX</h3>
-      <div class="pr-result ${S.score === S.order.length ? 'good' : 'bad'}" style="font-size:15px"><b>${S.score} / ${S.order.length}</b> 맞았습니다.</div>
-      <div class="pr-actions"><button class="pr-btn" onclick="arNext()">🔁 새 세트 (Enter)</button></div></div>`;
-    return;
-  }
-  const it = AR_OX[S.order[S.i]], p = S.pick, a = p != null;
-  const cls = b => (!a ? '' : b === it.a ? 'ok' : b === p ? 'ng' : '');
-  arMain().innerHTML = `<div class="pr-card">
-    <h3 class="pr-h">④ 함정 OX</h3>
-    <div class="ar-prog">${S.i + 1} / ${S.order.length} · 맞음 ${S.score}</div>
-    <div class="ar-ox">${it.src ? `<span class="pr-chip">${escHtml(it.src)}</span> ` : ''}${escHtml(it.q)}</div>
-    <div class="ar-oxb ar-choices"><button class="${cls(true)}" ${a ? 'disabled' : ''} onclick="arTrapPick(true)">O<kbd>O</kbd></button><button class="${cls(false)}" ${a ? 'disabled' : ''} onclick="arTrapPick(false)">X<kbd>X</kbd></button></div>
-    ${a ? `<div class="pr-answer">${p === it.a ? '⭕ 맞았습니다.' : '❌ 틀렸습니다.'} 정답 <b>${it.a ? 'O' : 'X'}</b> — ${escHtml(it.why)} <span class="pr-chip">${escHtml(it.p)}</span></div>
-      <div class="pr-actions"><button class="pr-btn" onclick="arTrapNext()">다음 → (Enter)</button></div>` : ''}</div>`;
-}
-
 const AR_MODES = {
   exam: { make() { arExamMake(); }, render: arExamRender, check: arExamCheck },
   hop: { make() { arHopMake(); }, render: arHopRender, check: arHopCheck },
   learn: { make() { arLearnMake(); }, render: arLearnRender, check: arLearnCheck },
-  trap: { make: arTrapMake, render: arTrapRender, check() {} },
 };
 
 registerPractice({
   id: 'arp', subject: '컴퓨터네트워크', exams: ['기말고사'], icon: '🔀', title: 'ARP · 스위치 테이블 · 패킷 헤더',
-  desc: '누가 누구와 통신했는지 보고 ARP 테이블 · 스위치 테이블 · 헤더(출발지/목적지 IP · MAC)를 채워 보세요(기출형). 여러 라우터를 지나는 구간별 헤더, 스위치 자가 학습(플러딩 · 버림), 함정 OX 도 있습니다. 틀린 칸에는 흔한 실수(다른 LAN 상대를 ARP 에 넣음, 받은 프레임의 출발지 MAC 을 처음 PC 로 씀 등)를 알려 줍니다',
+  desc: '누가 누구와 통신했는지 보고 ARP 테이블 · 스위치 테이블 · 헤더(출발지/목적지 IP · MAC)를 채워 보세요(기출형). 여러 라우터를 지나는 구간별 헤더, 스위치 자가 학습(플러딩 · 버림). 틀린 칸에는 흔한 실수(다른 LAN 상대를 ARP 에 넣음, 받은 프레임의 출발지 MAC 을 처음 PC 로 씀 등)를 알려 줍니다',
   mount: arMount,
-  onKey(act, e) {
-    if (!AR || AR.view !== 'trap' || (act !== 'o' && act !== 'x')) return;
-    e.preventDefault(); arTrapPick(act === 'o');
-  },
   onEnter(e) {
     if (!AR) return;
-    if (AR.view === 'trap') { e.preventDefault(); if (AR.st.done) arNext(); else arTrapNext(); return; }
     if (arAllOk() || AR.st.revealed) { e.preventDefault(); arNext(); arFocusFirst(); }
   },
 });

@@ -1,4 +1,4 @@
-// 9_신호_인코딩.js — quiz_launcher 플러그인: 신호 인코딩 연습 (PCM 부호화 · 맨체스터 · FM/PM 그래프 · 디지털 변조와 멀티레벨 계산 · 함정 OX)
+// 9_신호_인코딩.js — quiz_launcher 플러그인: 신호 인코딩 연습 (PCM 부호화 · 맨체스터 · FM/PM 그래프 · 디지털 변조와 멀티레벨 계산)
 // 실행기가 일반 <script>로 실행한다. 실행기 공통 함수(escHtml, prRand, registerPractice 등)를 전역으로 쓴다.
 // 문항 데이터 없이 문제를 무작위로 만든다. 최상위 이름은 모두 enc / ENC 접두어 (다른 컴네 플러그인: gb · dns · rr · sn · rt · tc · fg).
 //
@@ -20,12 +20,13 @@
 //   p.57~61 AM · p.62 각도 변조 · p.63 각도 → 주파수(5초 동안 5400° → 15주기 → 3Hz)
 //   p.64 PM 식에 (1/2π)·dm/dt, FM 식에 m(t) — "주파수의 변화량으로 신호 인코딩" · p.65 그림: FM 은 m(t) 큰 곳, PM 은 dm/dt 큰 곳이 촘촘
 //   음수 범위(기출 −5 ~ +5): 레벨은 가장 작은 값부터 δ 간격, 가장 작은 레벨 = 0…0 (p.44 D 정의 + p.46 0.00 = 000 을 그대로 옮김)
-// 전송매체(13장 추가9_전송매체.ppt) p.19 저주파 = 감쇄 작음 · 회절 큼, p.24 파장이 길수록 회절 — OX 2개에만 씀.
 //
 // 기출: 2018-7 (−5 ~ +5, 3비트, −3.72 → 001 · 4.76 → 111), 2020-6 (−16 ~ +16, 4비트, −13.72 → 0001 · 4.76 → 1010),
 //       2024-6 (FM · PM 가장 고 · 저주파 시간, m(t): 0→0.5 오르다 1초에 −0.5 로 뚝, 2초까지 0 으로),
-//       OX 2019⑩ · 2020⑩ · 2024⑮ · 2021⑩ · 2024⑭. 서술 2019-7 · 2025-5 와 OX 2021⑨("신호 수↑ → 에러↑")는 슬라이드에 문장이 없어
-//       OX 2021⑨ 는 '보충 · 슬라이드 밖(기출 전제)' 칩을 달고 켬(ENC_EXTRA = true, 12-18 사용자 확인: 추천안). 서술 2019-7 · 2025-5 는 넣지 않음.
+//       서술 2019-7 · 2025-5 는 넣지 않음.
+// 연습 메뉴에는 OX · 빈칸 · 용어 문항을 넣지 않는다(2026-12-19 · 21 사용자 확정) — 계산 · 표 채우기 · 단계 추적만.
+//   예전 ⑤ 함정 OX 32문항(기출 OX 2019⑩ · 2020⑩ · 2024⑮ · 2021⑩ · 2024⑭ · 보충 2021⑨, 전송매체 p.19 · 24 문항 포함)은 지웠다
+//   → ~/.local/share/quiz-tools/mockups/cn-ox-removed-2026-12-21/REMOVED.md
 //
 // ════════════════════════════════════════════════════════
 //  계산 (순수 함수 — 검사 tools/cn-encoding-check.js 가 vm 에서 불러 참조 구현과 비교한다)
@@ -44,7 +45,6 @@
 //   ENC_EXAMPLES                    수업 예제 · 기출
 // ════════════════════════════════════════════════════════
 const ENC_S = 1000;
-const ENC_EXTRA = true;    // 슬라이드 밖(기출 전제) 문항 — '보충 · 슬라이드 밖(기출 전제)' 칩을 달고 냄
 function encMilli(x) { return Math.round(x * ENC_S); }
 function encFmt(x) {
   const m = encMilli(x), neg = m < 0, a = Math.abs(m), ip = Math.floor(a / ENC_S), fp = a % ENC_S;
@@ -537,7 +537,7 @@ function encQamSym(b3) { const k = parseInt(b3, 2); return { a: k % 2 ? 1 : 0.5,
 //  화면
 // ════════════════════════════════════════════════════════
 let ENC = null;
-const ENC_VIEWS = [['pcm', '① PCM 부호화'], ['man', '② 맨체스터'], ['angle', '③ FM · PM 그래프'], ['digital', '④ 디지털 변조 · 계산'], ['trap', '⑤ 함정 OX']];
+const ENC_VIEWS = [['pcm', '① PCM 부호화'], ['man', '② 맨체스터'], ['angle', '③ FM · PM 그래프'], ['digital', '④ 디지털 변조 · 계산']];
 const ENC_CSS = `
   .enc-in { width: 92px; font-family: var(--mono); }
   .enc-in.wide { width: min(100%, 360px); letter-spacing: .06em; }
@@ -587,12 +587,6 @@ const ENC_CSS = `
   .enc-btns button.on { background: var(--ink); color: var(--band-ink); border-color: var(--ink); }
   .enc-btns button.ok { background: var(--hl); border-color: var(--hl); color: var(--ink); } .enc-btns button.ng { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--ink); }
   .enc-btns kbd { font-size: 10px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  .enc-ox { font-size: 16px; line-height: 1.75; margin: 4px 0 12px; }
-  .enc-oxb { display: flex; gap: 10px; }
-  .enc-oxb button { min-width: 86px; min-height: 48px; border: 1px solid var(--off-line); background: var(--card); border-radius: 12px; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
-  .enc-oxb button.ok { background: var(--hl); border-color: var(--hl); } .enc-oxb button.ng { background: var(--bad-bg); border-color: var(--bad-bg); }
-  .enc-oxb button:disabled { cursor: default; } .enc-oxb kbd { font-size: 10px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  .enc-prog { font-size: 12px; color: var(--sub); margin-bottom: 8px; font-family: var(--mono); }
   .enc-note { font-size: 12px; color: var(--sub); line-height: 1.7; margin-top: 8px; }
   .enc-scroll { overflow-x: auto; }
   @media (max-width: 560px) {
@@ -936,80 +930,19 @@ function encCheckDigital() {
   }
 }
 
-// ── ⑤ 함정 OX — 강의 슬라이드에 있는 내용만, 문항마다 쪽 번호 ──
-const ENC_OX = [
-  { q: '비트 0 을 맨체스터 인코딩하면 비트 중간에서 하향 천이(High → Low)가 생긴다.', a: true, p: 'p.20', src: '2024 기출 ⑮', why: '비트 0: 중간 하향, 비트 1: 중간 상향.' },
-  { q: '맨체스터에서 비트 1 은 비트 중간에서 하향 천이가 생긴다.', a: false, p: 'p.20', why: '비트 1 은 상향(Low → High).' },
-  { q: '맨체스터 신호는 클락 신호와 데이터를 XOR 해서 만든다.', a: true, p: 'p.19', why: '두 값이 같으면 0, 다르면 1.' },
-  { q: '맨체스터 인코딩은 DC Component 문제가 없고 자기 동기화를 제공한다.', a: true, p: 'p.21', why: '매 비트 중앙에 전이 → 동기화 쉬움, DC 문제 없음.' },
-  { q: '맨체스터 인코딩은 IEEE 802.3(이더넷)에서 쓰인다.', a: true, p: 'p.21', why: 'IEEE 802.3 사용.' },
-  { q: '비트 1 을 10V, 0 을 0V 로 나타내면 DC Component 문제가 없다.', a: false, p: 'p.15 · 16', why: '평균이 0 이 아니라 DC Component 문제가 있는 예입니다(+5V / −5V 면 없음).' },
-  { q: '비트 1 과 0 을 나타내는 전압의 평균이 0 이면 DC Component 문제가 없다.', a: true, p: 'p.15', why: '"평균이 0 이면 DC Component 문제 없음".' },
-  { q: 'PCM 은 표본화 → 양자화 → 부호화 순서로 진행된다.', a: true, p: 'p.39', why: '1단계 표본화, 2단계 양자화, 3단계 부호화.' },
-  { q: 'PCM 에서 양자화 비트 수가 클수록 데이터 품질은 좋아진다.', a: true, p: 'p.44 · 53', src: '2019 기출 ⑩', why: '비트 수가 클수록 세밀하게 표현, 오차가 작아집니다.' },
-  { q: '양자화 비트 수가 n 이면 양자화 레벨 수는 2n 개다.', a: false, p: 'p.44', why: 'L = 2ⁿ (n = 3 → 8).' },
-  { q: '양자화 단위 δ 는 D / 2ⁿ 이다 (D = 최대 입력 범위).', a: true, p: 'p.44', why: 'δ = D / L = D / 2ⁿ.' },
-  { q: '범위 0 ~ 10, 양자화 비트 수 3 이면 양자화 단위는 1.25 이다.', a: true, p: 'p.45', why: '10 / 2³ = 1.25.' },
-  { q: '최고 주파수가 4000Hz 인 음성은 초당 4000번 표본화하면 원래 데이터를 표현할 수 있다.', a: false, p: 'p.41', why: '최고 주파수의 두 배 이상 — 초당 8000번.' },
-  { q: '표본화로 얻은 펄스열을 PAM(펄스 진폭 변조)이라 한다.', a: true, p: 'p.40', why: '"추출된 펄스열을 PAM 이라고 함".' },
-  { q: 'FM 은 아날로그 데이터의 값(진폭)이 클수록 변조된 신호의 주파수가 높다.', a: true, p: 'p.65', why: 'FM 은 m(t) 가 클 때 촘촘합니다.' },
-  { q: 'PM 은 아날로그 데이터의 값이 가장 클 때 주파수가 가장 높다.', a: false, p: 'p.64 · 65', why: 'PM 은 값이 아니라 기울기(dm/dt)가 클 때 주파수가 높습니다.' },
-  { q: 'PM 은 아날로그 데이터에 대해 미분 계산 과정을 포함한다.', a: true, p: 'p.64', src: '2020 기출 ⑩', why: 'PM 식에 dm(t)/dt 가 들어갑니다.' },
-  { q: 'FM 과 PM 은 모두 주파수의 변화량으로 신호를 인코딩한다.', a: true, p: 'p.64', why: '"주파수의 변화량으로 신호 인코딩".' },
-  { q: '5초 동안 각도가 5400° 변하면 주파수는 3Hz 이다.', a: true, p: 'p.63', why: '5400 / 360 = 15주기, 15 / 5 = 3Hz.' },
-  { q: 'ASK 는 진폭 차이로 비트를 나타내며 주파수와 위상은 변하지 않는다.', a: true, p: 'p.26', why: 'ASK = 진폭만.' },
-  { q: 'FSK 는 두 개의 주파수로 비트를 나타내며 진폭도 함께 바뀐다.', a: false, p: 'p.29', why: 'FSK 는 진폭과 위상은 변하지 않습니다.' },
-  { q: 'PSK 는 진폭과 주파수는 그대로 두고 위상 차이로 비트를 나타낸다.', a: true, p: 'p.31', why: 'PSK = 위상만.' },
-  { q: 'QAM 은 ASK 와 PSK 를 섞은 방식으로, 주파수는 변하지 않는다.', a: true, p: 'p.34', why: '진폭과 위상을 이용, 주파수는 그대로.' },
-  { q: '8-QAM 은 진폭 2가지와 위상 4가지를 써서 신호 하나에 3비트를 싣는다.', a: true, p: 'p.35', why: 'ASK with 2 levels, PSK with 4 levels → 8가지, 3 bits.' },
-  { q: '8-QAM 에서 Baud rate 가 8 이면 Bit rate 는 24 이다.', a: true, p: 'p.35', why: '신호 하나에 3비트 × 8 = 24.' },
-  { q: '멀티레벨 변조에서 신호 종류 수가 늘면 신호 하나에 담는 비트 수가 늘어 전송 속도가 빨라진다.', a: true, p: 'p.27', why: '신호 종류 수 증가 → 비트 수 증가 → 전송 속도 향상.' },
-  { q: '신호 종류가 16가지이면 신호 하나에 16비트를 담는다.', a: false, p: 'p.28', why: 'L = log₂16 = 4비트.' },
-  { q: 'PSK 의 신호점은 원점에서 같은 거리에, 균일한 각도(2π / n)로 놓인다.', a: true, p: 'p.33', why: '동일 진폭, 균일 각도 2π / n.' },
-  { q: 'AM 에서 m(t) 가 음수인 구간 문제는 직류 Ac 를 더해 양수로 바꿔 해결한다.', a: true, p: 'p.59', why: 'Ac + m(t) 를 반송파에 곱합니다.' },
-  { q: '저주파수는 고주파수보다 감쇄가 더 작다.', a: true, p: '추가9 전송매체 p.19', src: '2024 기출 ⑭', why: '저주파: 감쇄 작음, 고주파: 감쇄 큼.' },
-  { q: '저주파수가 고주파수보다 회절이 잘 발생한다.', a: true, p: '추가9 전송매체 p.19 · 24', src: '2021 기출 ⑩', why: '파장이 길수록(저주파) 회절이 잘 발생.' },
-];
-// 슬라이드에 직접 문장이 없는 기출 전제 — ENC_EXTRA = true 일 때만, 문제 위에 '보충 · 슬라이드 밖(기출 전제)' 칩
-const ENC_OX_EXTRA = [
-  { q: '멀티 레벨 시그널 인코딩 방법을 사용할 경우, 에러가 증가할 수 있다.', a: true, p: '보충 · 슬라이드 밖 (p.27 은 장점만)', src: '2021 기출 ⑨', extra: true, why: '신호 종류가 많아지면 신호 사이 차이가 작아져 잡음에 잘못 판별되기 쉽습니다(시험지 전제, 강의 슬라이드엔 문장 없음).' },
-];
-function encOxList() { return ENC_EXTRA ? ENC_OX.concat(ENC_OX_EXTRA) : ENC_OX; }
-function encMakeTrap() { const L = encOxList(); ENC.st = { order: L.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 10), i: 0, pick: null, score: 0, done: false }; }
-function encTrapPick(b) { const S = ENC.st; if (S.done || S.pick != null) return; S.pick = b; if (b === encOxList()[S.order[S.i]].a) S.score++; encRender(); }
-function encTrapNext() { const S = ENC.st; if (S.pick == null) return; if (S.i + 1 >= S.order.length) S.done = true; else { S.i++; S.pick = null; } encRender(); }
-function encRenderTrap() {
-  const S = ENC.st;
-  if (S.done) {
-    encMain().innerHTML = `<div class="pr-card"><h3 class="pr-h">⑤ 함정 OX</h3>
-      <div class="pr-result ${S.score === S.order.length ? 'good' : 'bad'}" style="font-size:15px"><b>${S.score} / ${S.order.length}</b> 맞았습니다.</div>
-      <div class="pr-actions"><button class="pr-btn" onclick="encNext()">🔁 새 세트 (Enter)</button></div></div>`;
-    return;
-  }
-  const it = encOxList()[S.order[S.i]], p = S.pick, a = p != null, cls = b => (!a ? '' : b === it.a ? 'ok' : b === p ? 'ng' : '');
-  encMain().innerHTML = `<div class="pr-card"><h3 class="pr-h">⑤ 함정 OX</h3>
-    <div class="enc-prog">${S.i + 1} / ${S.order.length} · 맞음 ${S.score}</div>
-    <div class="enc-ox">${it.src ? `<span class="pr-chip">${escHtml(it.src)}</span> ` : ''}${it.extra ? '<span class="pr-chip">보충 · 슬라이드 밖(기출 전제)</span> ' : ''}${escHtml(it.q)}</div>
-    <div class="enc-oxb enc-choices"><button class="${cls(true)}" ${a ? 'disabled' : ''} onclick="encTrapPick(true)">O<kbd>O</kbd></button><button class="${cls(false)}" ${a ? 'disabled' : ''} onclick="encTrapPick(false)">X<kbd>X</kbd></button></div>
-    ${a ? `<div class="pr-answer">${p === it.a ? '⭕ 맞았습니다.' : '❌ 틀렸습니다.'} 정답 <b>${it.a ? 'O' : 'X'}</b> — ${escHtml(it.why)} <span class="pr-chip">${escHtml(it.p)}</span></div>
-      <div class="pr-actions"><button class="pr-btn" onclick="encTrapNext()">다음 → (Enter)</button></div>` : ''}</div>`;
-}
-
 const ENC_MODES = {
   pcm: { make() { encMakePcm(); }, render: encRenderPcm, check: encCheckPcm },
   man: { make() { encMakeMan(); }, render: encRenderMan, check: encCheckMan },
   angle: { make() { encMakeAngle(); }, render: encRenderAngle, check: encCheckAngle },
   digital: { make() { encMakeDigital(); }, render: encRenderDigital, check: encCheckDigital },
-  trap: { make: encMakeTrap, render: encRenderTrap, check() {} },
 };
 
 registerPractice({
   id: 'encoding', subject: '컴퓨터네트워크', exams: ['기말고사'], icon: '〰️', title: '신호 인코딩 연습',
-  desc: 'PCM 양자화 부호(δ = D / 2ⁿ, 아래 레벨로 내림 — 기출형), 맨체스터 파형 그리기 · 읽기, FM · PM 가장 고 · 저주파 시간(2024 기출형), ASK · FSK · PSK · QAM 파형과 멀티레벨 계산, 함정 OX. 틀린 칸에는 흔한 실수(반올림, 2ⁿ − 1, FM · PM 바꿔치기 등)를 알려 줍니다',
+  desc: 'PCM 양자화 부호(δ = D / 2ⁿ, 아래 레벨로 내림 — 기출형), 맨체스터 파형 그리기 · 읽기, FM · PM 가장 고 · 저주파 시간(2024 기출형), ASK · FSK · PSK · QAM 파형과 멀티레벨 계산. 틀린 칸에는 흔한 실수(반올림, 2ⁿ − 1, FM · PM 바꿔치기 등)를 알려 줍니다',
   mount: encMount,
   onKey(act, e) {
     if (!ENC) return;
-    if (ENC.view === 'trap' && (act === 'o' || act === 'x')) { e.preventDefault(); encTrapPick(act === 'o'); return; }
     const m = /^c([1-4])$/.exec(act);
     if (!m) return;
     const i = +m[1] - 1;
@@ -1019,7 +952,6 @@ registerPractice({
   onEnter(e) {
     if (!ENC) return;
     const S = ENC.st;
-    if (ENC.view === 'trap') { e.preventDefault(); if (S.done) encNext(); else encTrapNext(); return; }
     if (ENC.view === 'angle' && S.kind === 'wave') { if (S.chosen != null) { e.preventDefault(); encNext(); } return; }
     if (encAllOk() || S.revealed) { e.preventDefault(); encNext(); encFocusFirst(); return; }
     if (ENC.view === 'digital' && S.kind === 'wave' && S.chosen != null && !S.marks) { e.preventDefault(); encCheck(); }

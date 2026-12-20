@@ -199,17 +199,12 @@ ok('② m 7 · 최대 127 · 2540µs 정답', cc('bm', '7', W).ok && cc('bmax', 
 ok('② 2^m(128) → −1 안내 · 2560 → −1 안내 · 127 → × 슬롯 안내 · +DIFS 안내', /2\^m − 1/.test(cc('bmax', '128', W).why) && /2\^m − 1/.test(cc('bwait', '2560', W).why) && /슬롯 시간/.test(cc('bwait', '127', W).why) && /DIFS/.test(cc('bwait', '2590', W).why));
 ok('② m 상한(충돌 7 → 10, 12 쓰면 안내)', cc('bm', '10', { k: 7, m: 10 }).ok && /10 에서/.test(cc('bm', '12', { k: 7, m: 10 }).why));
 
-// ════ 6. 함정 OX · 기출 정답 재현 · 범위 ════
-sec('6. 함정 OX (기출 정답 재현 · 쪽 번호 · 범위 제외어)');
-const OX = E.get('CS_OX');
-ok('문항 20개 이상', OX.length >= 20, OX.length);
-ok('모든 문항에 쪽 번호 · 해설', OX.every(o => /^p\.\d/.test(o.p) && o.why && typeof o.a === 'boolean'));
-const ex = { '2024 기출 ⑪': false, '2025 기출 ⑫': false, '2018 기출 ③': false, '2021 기출 ⑥': false };
-Object.keys(ex).forEach(k => { const o = OX.find(x => x.src === k); ok(`기출 ${k} 정답 ${ex[k] ? 'O' : 'X'} (정답_대조표)`, !!o && o.a === ex[k], o); });
-ok('O · X 가 한쪽으로 쏠리지 않음(각 7개 이상)', OX.filter(o => o.a).length >= 7 && OX.filter(o => !o.a).length >= 7);
-const shown = JSON.stringify(OX) + E.get('__reg && __reg.desc') + E.get('__reg && __reg.title');
+// ════ 6. 탭 · 범위 · 등록(숨김) ════
+sec('6. 탭 (함정 OX 없음) · 범위 제외어 · 등록(숨김)');
+ok('탭 3개(trace · window · collide) · 함정 OX 없음 (연습 메뉴는 계산 · 표 · 추적만 — 2026-12-21, 지운 문항은 mockups/cn-ox-removed-2026-12-21/REMOVED.md)', JSON.stringify(E.get('CS_VIEWS.map(function (v) { return v[0]; })')) === '["trace","window","collide"]' && E.get('typeof CS_OX') === 'undefined');
+const shown = E.get('__reg && __reg.desc') + E.get('__reg && __reg.title');
 ok('보이는 글에 범위 밖 말 없음(숨은 단말 · RTS · CTS · SIFS)', !/숨은|숨겨진|RTS|CTS|SIFS|hidden/i.test(shown));
-ok('등록: id csma · 컴퓨터네트워크 · 기말고사', E.get('__reg && [__reg.id, __reg.subject, __reg.exams[0]]').join() === 'csma,컴퓨터네트워크,기말고사');
+ok('등록: id csma · 컴퓨터네트워크 · exams [] (2026-12-21 메뉴 숨김 — 다시 켜면 [\'기말고사\'] 로 이 줄도 고침)', E.get('__reg && [__reg.id, __reg.subject, JSON.stringify(__reg.exams)]').join() === 'csma,컴퓨터네트워크,[]');
 
 // 최상위 이름 접두어
 const src = fs.readFileSync(PLUGIN, 'utf8');

@@ -39,7 +39,7 @@ const pick = a => a[rnd(0, a.length - 1)];
 const reg = E.get('__reg && { id: __reg.id, subject: __reg.subject, exams: __reg.exams, title: __reg.title }');
 ok('registerPractice: id encoding · 컴퓨터네트워크 · 기말고사', reg && reg.id === 'encoding' && reg.subject === '컴퓨터네트워크' && eq(reg.exams, ['기말고사']), JSON.stringify(reg));
 const views = E.get('ENC_VIEWS').map(v => v[0]);
-ok('탭 5개: pcm · man · angle · digital · trap', eq(views, ['pcm', 'man', 'angle', 'digital', 'trap']), views.join());
+ok('탭 4개: pcm · man · angle · digital (함정 OX 없음)', eq(views, ['pcm', 'man', 'angle', 'digital']), views.join());
 
 // ══════════ PCM ══════════
 const M = x => Math.round(x * 1000);
@@ -221,13 +221,8 @@ ok('ASK 는 진폭만 다름 (p.26)', eq(diff(sy('ASK')), ['a']));
 ok('FSK 는 주파수만 다름 (p.29)', eq(diff(sy('FSK')), ['f']));
 ok('PSK 는 위상만 다름 (p.31)', eq(diff(sy('PSK')), ['p']));
 
-// ══════════ OX ══════════
-const ox = E.get('ENC_OX'), extra = E.get('ENC_OX_EXTRA');
-ok('OX 30개 이상 · 모두 쪽 번호 · 정답 O/X 섞임', ox.length >= 30 && ox.every(x => /p\.\d/.test(x.p) && typeof x.a === 'boolean') && ox.some(x => x.a) && ox.some(x => !x.a), ox.length);
-ok('OX 에 범위 밖 말(숨은 단말 · 숨겨진) 없음', !ox.some(x => /숨은|숨겨진/.test(x.q + x.why)));
-ok('ENC_EXTRA 켜짐 → 보충 문항도 나옴(칩 표시)', E.get('ENC_EXTRA') === true && E.get('encOxList().length') === ox.length + extra.length && extra.every(x => x.extra === true));
-ok('보충 문항은 "슬라이드 밖" 표시', extra.every(x => /슬라이드 밖/.test(x.p)));
-ok('OX 문장에 "에러가 증가" 같은 슬라이드 밖 문장 없음', !ox.some(x => /에러|오류 확률|잡음/.test(x.q)));
+// ══════════ OX 없음 (연습 메뉴는 계산 · 표 · 추적만 — 2026-12-21, 지운 문항은 mockups/cn-ox-removed-2026-12-21/REMOVED.md) ══════════
+ok('함정 OX 문항 · ENC_EXTRA 없음', E.get('typeof ENC_OX') === 'undefined' && E.get('typeof ENC_OX_EXTRA') === 'undefined' && E.get('typeof ENC_EXTRA') === 'undefined');
 
 console.log(`\nPCM 비교 ${pcmN}건 · FM/PM 무작위 ${angN}건 · 계산 ${N}건 · 맨체스터 ${N}건`);
 console.log(fail ? `실패 ${fail}건 (통과 ${pass}건)` : `모두 통과 — ${pass}건`);

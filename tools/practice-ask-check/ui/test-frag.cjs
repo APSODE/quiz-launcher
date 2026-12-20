@@ -106,19 +106,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await enter();
   ok('Enter → 다음 문제', (await ev("JSON.stringify(FG.st.h)")) !== sig3 || (await ev("!FG.st.marks")));
 
-  // ── ④ 함정 OX (O/X 키, Enter) ──
-  await ev("[...document.querySelectorAll('#fg-views button')].find(b => b.textContent.includes('함정')).click()"); await sleep(100);
-  await ev("document.activeElement && document.activeElement.blur(); 1");
-  ok('④ 함정 OX: 1 / 10, 설정 줄 숨김', await ev("document.querySelector('.fg-prog').textContent.startsWith('1 / 10') && document.querySelector('#fg-opts').textContent === ''"));
-  await key('o', 'KeyO', 'o');
-  ok('O 키 → 답 표시 + 쪽 번호', await ev("!!document.querySelector('.pr-answer') && /p\\.4-\\d/.test(document.querySelector('.pr-answer').textContent)"));
-  await shot('pc-6-trap.png');
-  await enter();
-  ok('Enter → 2 / 10', await ev("document.querySelector('.fg-prog').textContent.startsWith('2 / 10')"));
-  for (let i = 0; i < 9; i++) { await key('x', 'KeyX', 'x'); await enter(); }
-  ok('10문항 끝 → 점수', await ev("document.querySelector('.pr-result').textContent.includes('/ 10')"));
-  await enter();
-  ok('Enter → 새 세트', await ev("document.querySelector('.fg-prog').textContent.startsWith('1 / 10')"));
+  // 연습 메뉴는 계산 · 표 · 추적만(2026-12-21) — 함정 OX 탭이 없어야 한다
+  ok('탭 3개 · 함정 OX 없음', await ev("[...document.querySelectorAll('#fg-views button')].map(b => b.textContent).join('|') === '① 기출형 조각 표|② 다시 쪼개기|③ 거꾸로 읽기'"));
 
   // ── 설정: 조각 개수도 직접 정하기 ──
   await ev("[...document.querySelectorAll('#fg-views button')].find(b => b.textContent.includes('기출형')).click()"); await sleep(100);

@@ -679,12 +679,17 @@ const TC_GEN = {
       t.Bps.toLocaleString('ko-KR'), tcRelCheck(t.Bps, 0.005), `0.75 × ${W} × ${mss} / ${rtt / 1000} = <b>${t.Bps.toLocaleString('ko-KR')}</b> B/s`);
   },
 };
-const TC_EXAM_KINDS = ['est', 'dev', 'rto', 'rto', 'first', 'karn', 'cwndAt', 'cwndAt', 'ssthAt', 'phase', 'event', 'event', 'tput'];
+// 실전 세트 비중 (2026-12-21 사용자 결정): 기출에 RTT · RTO 계산은 0회, cwnd 쪽만 나옴. 범위에는 'RTT와 타임아웃'이 있어 0 은 아님
+//   → 10문항 묶음마다 RTT 계열(est · dev · rto · first · karn)은 1문항만(그중 하나를 무작위로), 나머지 9문항은 cwnd 쪽.
+//   (예전: 13칸 중 RTT 6칸 ≈ 46%) · RTT 를 많이 풀고 싶으면 'RTT · RTO 단계별 계산' · 'RTT 연습' 탭을 쓴다.
+const TC_EXAM_RTT = ['est', 'dev', 'rto', 'first', 'karn'];
+const TC_EXAM_KINDS = ['rtt', 'cwndAt', 'cwndAt', 'ssthAt', 'ssthAt', 'phase', 'event', 'event', 'event', 'tput'];
 function tcNewExam(cnt) {
   const n = cnt || (TC.st && TC.st.exam ? TC.st.cnt : 10);
   let kinds = [];
   while (kinds.length < n) kinds = kinds.concat(TC_EXAM_KINDS.slice().sort(() => Math.random() - 0.5));
-  TC.st = { exam: true, cnt: n, items: kinds.slice(0, n).map(k => TC_GEN[k]()), vals: {}, picks: {}, graded: false };
+  kinds = kinds.slice(0, n).map(k => (k === 'rtt' ? tcPick(TC_EXAM_RTT) : k));
+  TC.st = { exam: true, cnt: n, items: kinds.map(k => TC_GEN[k]()), vals: {}, picks: {}, graded: false };
 }
 function tcExamPick(i, j) { if (TC.st.graded) return; TC.st.picks[i] = j; tcRender(); }
 function tcRenderExam() {

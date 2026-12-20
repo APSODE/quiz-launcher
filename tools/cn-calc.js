@@ -43,6 +43,7 @@ function loadEngine() {
     tput: (W, mss, rtt) => call('tcTput', W, mss, rtt),
     examples: () => JSON.parse(vm.runInContext('JSON.stringify(TC_EXAMPLES)', ctx)),
     registered: () => JSON.parse(vm.runInContext('JSON.stringify(__reg && { id: __reg.id, subject: __reg.subject, exams: __reg.exams })', ctx)),
+    get: expr => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, ctx)),
   };
 }
 
@@ -270,6 +271,9 @@ function cmdSelfTest(args) {
   expect('tcParseRounds 낱개', pr('1,2,3'), [1, 2, 3]);
   expect('tcParseNum', [E.call('tcParseNum', '4.74s'), E.call('tcParseNum', '4.74초'), E.call('tcParseNum', '1,500'), E.call('tcParseNum', 'x')], [4.74, 4.74, 1500, null]);
   expect('등록 정보', E.registered(), { id: 'rttcwnd', subject: '컴퓨터네트워크', exams: ['기말고사'] });
+  // 실전 세트 비중(2026-12-21): 10칸 중 RTT 계열 1칸(est · dev · rto · first · karn 중 무작위), 나머지는 cwnd 쪽
+  expect('실전 세트 RTT 비중', E.get(`[TC_EXAM_KINDS.length, TC_EXAM_KINDS.filter(function (k) { return k === 'rtt'; }).length,
+    TC_EXAM_KINDS.every(function (k) { return k === 'rtt' || typeof TC_GEN[k] === 'function'; }), TC_EXAM_RTT.every(function (k) { return typeof TC_GEN[k] === 'function'; })]`), [10, 1, true, true]);
   console.log(bad ? `자체 검사 실패: ${bad}건 다름 (${N}회)` : `자체 검사 통과: RTT ${N * 3}회(자릿수 규칙 3가지) · cwnd ${N}회 엔진 = 참조, 수업 예제 · 입력 해석 고정 검사 ${fixed}건 통과`);
   return bad ? 1 : 0;
 }

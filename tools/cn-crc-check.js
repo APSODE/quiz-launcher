@@ -163,16 +163,8 @@ gen.recv.forEach(([m, g, d, sent, recv, kind, pat, at]) => {
 ok('생성기(③): clean = 나머지 0, 1비트 · 버스트(≤ r) = 반드시 검출, 못 찾는 오류 = 나머지 0 · 6000건', !gBad, gBad + ' ' + JSON.stringify(kinds));
 ok('생성기(③): 종류가 다 나옴(clean · bit · burst · hidden)', ['clean', 'bit', 'burst', 'hidden'].every(k => kinds[k] > 0), JSON.stringify(kinds));
 
-// 6) OX · 빈칸 문항
-const ox = E.get('CRC_OX');
-ok(`OX · 빈칸 ${ox.length}문항 모두 쪽 번호 · 해설`, ox.length >= 25 && ox.every(x => /^p\.6-\d/.test(x.p) && x.why && (x.b ? Array.isArray(x.b) && x.b.length : typeof x.a === 'boolean')));
-ok('기출 OX 3개(2019 ⑥ · 2020 ② · 2021 ④) + 2018 · 2025 빈칸', ['2019', '2020', '2021', '2018', '2025'].every(y => ox.some(x => x.src && x.src.startsWith(y))));
-const b25 = E.get('CRC_OX.findIndex(function (x) { return x.src && x.src.indexOf("2025") === 0; })');
-const bOk = v => E.get(`crcBlankOk(CRC_OX[${b25}], ${JSON.stringify(v)})`);
-ok('2025 ②⑤ 빈칸: FCS · CRC · fcs · 순환 중복 검사 모두 정답', ['FCS', 'CRC', 'fcs', ' crc ', '순환 중복 검사', '(CRC)'].every(bOk));
-ok('2025 ②⑤ 빈칸: MTU(학생 오답) · 체크섬은 틀림', !bOk('MTU') && !bOk('체크섬') && !bOk(''));
-const sets = E.get('(function () { var a = []; for (var i = 0; i < 300; i++) { CRC = { st: null }; crcMakeTrap(); a.push(CRC.st.order); } return a; })()');
-ok('④ 세트: 10문항 · 겹침 없음 · 빈칸 2~3개', sets.every(o => o.length === 10 && new Set(o).size === 10 && (n => n >= 2 && n <= 3)(o.filter(i => ox[i].b).length)));
+// 6) 용어 · 함정 OX 탭 없음 (연습 메뉴는 계산 · 표 · 추적만 — 2026-12-21, 지운 문항은 mockups/cn-ox-removed-2026-12-21/REMOVED.md)
+ok('탭 3개(send · long · recv) · 용어 · 함정 OX 없음', JSON.stringify(E.get('CRC_VIEWS.map(function (v) { return v[0]; })')) === '["send","long","recv"]' && E.get('typeof CRC_OX') === 'undefined');
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail} (무작위 ${N}회 비교, 생성기 12,000건)`);
 process.exit(fail ? 1 : 0);

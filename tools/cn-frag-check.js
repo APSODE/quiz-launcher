@@ -190,10 +190,8 @@ gen.refrag.forEach(([m, total, mtu, id, pick, mtu2]) => {
 });
 ok('생성기(②): 실제로 2~3조각으로 다시 나뉨 · 6000건', !gBad, gBad);
 
-// 6) OX 문항: 모두 쪽 번호 · 해설 있음
-const ox = E.get('FG_OX');
-ok(`OX ${ox.length}문항 모두 쪽 번호 · 해설`, ox.length >= 20 && ox.every(x => /^p\.4-\d/.test(x.p) && x.why && typeof x.a === 'boolean'));
-ok('OX 에 기출 3개(2018 ⑦ · 2024 ③ · 2025 ⑧)', ['2018', '2024', '2025'].every(y => ox.some(x => x.src && x.src.startsWith(y))));
+// 6) OX 탭 없음 (연습 메뉴는 계산 · 표 · 추적만 — 2026-12-21, 지운 문항은 mockups/cn-ox-removed-2026-12-21/REMOVED.md)
+ok('탭 3개(basic · refrag · reverse) · 함정 OX 없음', JSON.stringify(E.get('FG_VIEWS.map(function (v) { return v[0]; })')) === '["basic","refrag","reverse"]' && E.get('typeof FG_OX') === 'undefined');
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail} (무작위 ${N}회 × 3, 조각 개수 채점 포함)`);
 process.exit(fail ? 1 : 0);

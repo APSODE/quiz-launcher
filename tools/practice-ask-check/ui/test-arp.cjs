@@ -152,19 +152,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   ok('③ 첫 프레임에 목적지 포트 → 배운 적 없음 · 플러딩 안내, 나머지 맞음', rl.includes('배운 적이 없어요') && await ev("document.querySelectorAll('#ar-main input.ar-in.ng').length === 1"), rl.slice(0, 300));
   await shot('pc-6-learn-mistake.png', true);
 
-  // ── ④ 함정 OX ──
-  await tabBtn('함정'); await sleep(100);
-  await ev("document.activeElement && document.activeElement.blur(); 1");
-  ok('④ 함정 OX: 1 / 10', await ev("document.querySelector('.ar-prog').textContent.startsWith('1 / 10')"));
-  await key('o', 'KeyO', 'o');
-  ok('O 키 → 답 · 쪽 번호', await ev("!!document.querySelector('.pr-answer') && /p\\.6-|s\\.\\d/.test(document.querySelector('.pr-answer').textContent)"));
-  await shot('pc-7-trap.png');
-  await enter();
-  ok('Enter → 2 / 10', await ev("document.querySelector('.ar-prog').textContent.startsWith('2 / 10')"));
-  for (let i = 0; i < 9; i++) { await key('x', 'KeyX', 'x'); await enter(); }
-  ok('10문항 끝 → 점수', await ev("document.querySelector('.pr-result').textContent.includes('/ 10')"));
-  await enter();
-  ok('Enter → 새 세트', await ev("document.querySelector('.ar-prog').textContent.startsWith('1 / 10')"));
+  // 연습 메뉴는 계산 · 표 · 추적만(2026-12-21) — 함정 OX 탭이 없어야 한다
+  ok('탭 3개 · 함정 OX 없음', await ev("[...document.querySelectorAll('#ar-views button')].map(b => b.textContent).join('|') === '① 기출형 표 채우기|② 구간별 헤더|③ 스위치 학습'"));
 
   // ── 도구 상자 연결 (api.ts cnTopicOf: arp → 'arp') ──
   await tabBtn('기출형'); await sleep(100);

@@ -70,11 +70,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   ok('③ 정답', await ev("!!document.querySelector('.pr-result.good')"));
   await shot('m-5-collide.png', true);
 
-  await tab('함정'); await sleep(100);
-  await ev("document.querySelector('.cs-oxb button').click()"); await sleep(100);
-  ok('④ 휴대폰: O 버튼 누르면 해설', await ev("!!document.querySelector('.pr-answer')"));
-  ok('④ O/X 버튼 높이 ≥ 44px', await ev("document.querySelector('.cs-oxb button').getBoundingClientRect().height >= 44"));
-  await shot('m-6-trap.png');
+  // 함정 OX 탭은 2026-12-21 지움(연습 메뉴는 계산 · 표 · 추적만)
+  ok('휴대폰: 탭 3개 · 함정 OX 없음', await ev("document.querySelectorAll('#cs-views button').length === 3 && ![...document.querySelectorAll('#cs-views button')].some(b => b.textContent.includes('OX'))"));
 
   // 도구 시트 (휴대폰은 아래 시트 하나)
   await tab('시간 축'); await sleep(100);

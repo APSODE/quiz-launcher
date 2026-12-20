@@ -177,19 +177,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   ok('24 → 정답', await ev("!!document.querySelector('.pr-result.good')"));
   await shot('pc-9-calc.png');
 
-  // ── ⑤ OX ──
-  await tab('함정'); await sleep(100);
-  await ev("document.activeElement && document.activeElement.blur(); 1");
-  ok('⑤ OX: 1 / 10, 설정 줄 없음', await ev("document.querySelector('.enc-prog').textContent.startsWith('1 / 10') && document.querySelector('#enc-opts').textContent === ''"));
-  await key('o', 'KeyO', 'o');
-  ok('O 키 → 답 + 쪽 번호', await ev("!!document.querySelector('.pr-answer') && /p\\.\\d/.test(document.querySelector('.pr-answer').textContent)"));
-  await shot('pc-10-trap.png');
-  await enter();
-  ok('Enter → 2 / 10', await ev("document.querySelector('.enc-prog').textContent.startsWith('2 / 10')"));
-  for (let i = 0; i < 9; i++) { await key('x', 'KeyX', 'x'); await enter(); }
-  ok('10문항 끝 → 점수', await ev("document.querySelector('.pr-result').textContent.includes('/ 10')"));
-  await enter();
-  ok('Enter → 새 세트', await ev("document.querySelector('.enc-prog').textContent.startsWith('1 / 10')"));
+  // 연습 메뉴는 계산 · 표 · 추적만(2026-12-21) — 함정 OX 탭이 없어야 한다
+  ok('탭 4개 · 함정 OX 없음', await ev("[...document.querySelectorAll('#enc-views button')].map(b => b.textContent).join('|') === '① PCM 부호화|② 맨체스터|③ FM · PM 그래프|④ 디지털 변조 · 계산'"));
 
   // ── 도구 상자 (api.ts cnTopicOf: encoding → 'encoding') ──
   await tab('PCM'); await sleep(100);

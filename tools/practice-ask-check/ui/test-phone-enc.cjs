@@ -83,11 +83,8 @@ const ok = (name, v, info) => { console.log((v ? '통과' : '실패') + ' · ' +
   await opt('계산'); await sleep(100);
   ok('④ 계산: 가로 넘침 없음', await ev("document.documentElement.scrollWidth <= innerWidth"));
 
-  // ⑤ OX
-  await tab('함정'); await sleep(100);
-  await ev("document.querySelector('.enc-oxb button').click()"); await sleep(100);
-  ok('⑤ O 버튼 누르면 해설 · O/X 버튼 높이 ≥ 44px', await ev("!!document.querySelector('.pr-answer') && document.querySelector('.enc-oxb button').getBoundingClientRect().height >= 44"));
-  await shot('m-7-trap.png');
+  // 함정 OX 탭은 2026-12-21 지움(연습 메뉴는 계산 · 표 · 추적만)
+  ok('휴대폰: 탭 4개 · 함정 OX 없음', await ev("document.querySelectorAll('#enc-views button').length === 4 && ![...document.querySelectorAll('#enc-views button')].some(b => b.textContent.includes('OX'))"));
 
   // 도구 시트 (휴대폰은 아래 시트 하나)
   await tab('PCM'); await sleep(100);
