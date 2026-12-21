@@ -22,6 +22,10 @@ export interface WatchUi {
 const EMPTY: WatchUi = { status: 'idle', no: null, room: null, countdownUntil: null, q: null, submitted: [], reveal: null, prevScores: [], scores: [], end: null, out: null };
 export const watchUi = signal<WatchUi>(EMPTY);
 const set = (p: Partial<WatchUi>) => { watchUi.value = { ...watchUi.value, ...p }; };
+/** 서버는 문항 시작 · 공개 · 카운트다운 때 방 모습(watch)을 다시 보내지 않으므로 단계(state)를 여기서 바로 맞춘다 */
+const roomAt = (state: BattleWatchView['state']): Pick<WatchUi, 'room'> | Record<string, never> => {
+  const r = watchUi.value.room; return r && r.state !== state ? { room: { ...r, state } } : {};
+};
 
 let ws: WebSocket | null = null;
 let wantNo: string | null = null;
@@ -65,11 +69,11 @@ function onMsg(m: BattleWatchMsg): void {
       return;
     }
     case 'countdown':
-      set({ countdownUntil: Date.now() + m.ms, end: null, q: null, reveal: null, prevScores: [], scores: [], submitted: [] });
+      set({ ...roomAt('countdown'), countdownUntil: Date.now() + m.ms, end: null, q: null, reveal: null, prevScores: [], scores: [], submitted: [] });
       return;
     case 'question': {
       const room = watchUi.value.room;
-      set({ q: { ...m.q, until: Date.now() + m.q.leftMs }, reveal: null, countdownUntil: null, submitted: room?.game && room.game.qi === m.q.qi ? room.game.submitted : [] });
+      set({ ...roomAt('question'), q: { ...m.q, until: Date.now() + m.q.leftMs }, reveal: null, countdownUntil: null, submitted: room?.game && room.game.qi === m.q.qi ? room.game.submitted : [] });
       return;
     }
     case 'progress':
@@ -77,7 +81,7 @@ function onMsg(m: BattleWatchMsg): void {
       return;
     case 'reveal': {
       const before = cur.scores.length ? cur.scores : (cur.room?.players ?? []).map((x) => ({ userId: x.id, score: 0, rank: 1, delta: 0, okMs: 0, correct: 0, out: null }));
-      set({ reveal: { ...m.r, until: Date.now() + m.r.nextMs }, prevScores: before, scores: m.r.scores, countdownUntil: null });
+      set({ ...roomAt('reveal'), reveal: { ...m.r, until: Date.now() + m.r.nextMs }, prevScores: before, scores: m.r.scores, countdownUntil: null });
       return;
     }
     case 'end':
