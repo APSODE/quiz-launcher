@@ -17,6 +17,10 @@ import { Spinner } from '../components/common.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { RichText } from '../components/RichText.tsx';
 import { symText } from '../components/SymText.tsx';
+import { keyAction, keyEventUsable, keyHintText, type KeyAct } from '../lib/keys.ts';
+
+/** 설정의 단축키 글자 (일반 풀이와 같은 표시) */
+const KeyHint = ({ act }: { act: KeyAct }) => { const t = keyHintText(act); return t ? <span class="key-hint">{t}</span> : null; };
 
 const fmt = (n: number) => n.toLocaleString('ko-KR');
 const sec1 = (ms: number | null | undefined) => (ms == null ? '' : (ms / 1000).toFixed(1) + '초');
@@ -575,12 +579,11 @@ function GameScreen({ b }: { b: BattleUi }) {
   const submit = (v: boolean | number | string) => { if (!q || locked || Date.now() >= q.until) return; bSend.answer(q.qi, v); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!q || locked || e.ctrlKey || e.metaKey || e.altKey) return;
-      const tg = (e.target as HTMLElement).tagName;
-      if (tg === 'INPUT' || tg === 'TEXTAREA') return;
-      const k = e.key.toLowerCase();
-      if (q.type === 'ox' && (k === 'o' || k === 'x')) { e.preventDefault(); submit(k === 'o'); }
-      if (q.type === 'choice' && /^[1-9]$/.test(k) && +k <= (q.choices?.length ?? 0)) { e.preventDefault(); submit(+k - 1); }
+      // 일반 풀이와 같은 규칙: 설정에서 정한 키(키 위치 기준이라 한글 입력 상태 · 숫자패드 · 화살표도 됨)
+      if (!q || locked || !keyEventUsable(e)) return;
+      const act = keyAction(e.code); if (!act) return;
+      if (q.type === 'ox' && (act === 'o' || act === 'x')) { e.preventDefault(); submit(act === 'o'); }
+      else if (q.type === 'choice' && act[0] === 'c') { const i = +act.slice(1) - 1; if (i < (q.choices?.length ?? 0)) { e.preventDefault(); submit(i); } }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -623,7 +626,7 @@ function GameScreen({ b }: { b: BattleUi }) {
       else if (locked && mine === val) c += ' mine-lock';
       else if (spect) c += ' dim';
       const who = pickers(val);
-      const sub = rv ? (who.length ? `${who.length}명${isMine ? ' · 나' : ''}` : '아무도 안 고름') : bLock ? (mine === val ? '틀림 · 잠김' : '') : spect || early ? '' : locked ? (mine === val ? '낸 답' : '') : <span class="key-hint">{ch}</span>;
+      const sub = rv ? (who.length ? `${who.length}명${isMine ? ' · 나' : ''}` : '아무도 안 고름') : bLock ? (mine === val ? '틀림 · 잠김' : '') : spect || early ? '' : locked ? (mine === val ? '낸 답' : '') : <KeyHint act={val ? 'o' : 'x'} />;
       return <button class={c} disabled={locked} onClick={() => submit(val)}><span class="big-ox">{ch}</span><span class="ox-word">{word}</span><span class="sub">{sub}</span></button>;
     };
     answer = <div class="panel pgrow"><div class="ox-grid">{btn(true, 'O', '맞다')}{btn(false, 'X', '아니다')}</div></div>;
@@ -635,7 +638,7 @@ function GameScreen({ b }: { b: BattleUi }) {
       else if (locked && mine === i) c += ' mine-lock';
       else if (spect) c += ' dim';
       const who = pickers(i);
-      const tg = rv ? (who.length ? <span class="tg2">{who.length}명</span> : null) : bLock ? (mine === i ? <span class="tg2 ng">틀림</span> : null) : spect || early ? null : locked ? (mine === i ? <span class="tg2">낸 답</span> : null) : i < 9 ? <span class="key-hint">{i + 1}</span> : null;
+      const tg = rv ? (who.length ? <span class="tg2">{who.length}명</span> : null) : bLock ? (mine === i ? <span class="tg2 ng">틀림</span> : null) : spect || early ? null : locked ? (mine === i ? <span class="tg2">낸 답</span> : null) : i < 6 ? <KeyHint act={('c' + (i + 1)) as KeyAct} /> : null;
       return <button key={i} class={c} disabled={locked} onClick={() => submit(i)}><span class="num">{i + 1}</span><span class="tx">{symText(t)}</span>{tg}</button>;
     })}</div>;
   } else if (rv) {
@@ -706,7 +709,7 @@ function GameScreen({ b }: { b: BattleUi }) {
   } else if (mine != null) {
     status = <div class="wait-card"><span class="bt-spin" aria-hidden="true" /><span><span class="t">답을 냈어요 · 다른 사람을 기다리는 중</span><span class="s">{mode === 'survive' ? '남은 사람이 모두 내거나 시간이 끝나면 공개돼요' : '모두 내거나 시간이 끝나면 정답이 공개돼요'}</span></span>{cnt}</div>;
   } else {
-    const kb = type === 'ox' ? 'O · X 키로 바로 낼 수 있어요' : type === 'choice' ? '숫자 키로 바로 낼 수 있어요' : '';
+    const kb = type === 'ox' ? `${keyHintText('o') || 'O'} · ${keyHintText('x') || 'X'} 키로 바로 낼 수 있어요` : type === 'choice' ? '번호 단축키로 바로 낼 수 있어요' : '';
     const tip = early ? <span class="mode-tip early-tip"><Secs until={q!.open} min={1} />초 뒤에 답할 수 있어요</span>
       : mode === 'first' ? <span class="mode-tip">기회는 한 번 · 먼저 맞히면 바로 공개</span> : mode === 'survive' ? <span class="mode-tip">틀리거나 못 내면 탈락</span> : null;
     status = <div class="lock-note" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px', marginTop: 10 }}><span class="kbd-txt">{kb}</span>{tip}<span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{mode === 'first' ? '틀림' : '제출'} {sdots}<b class="m">{subN}<small>/{activeN}명</small></b></span></div>;
