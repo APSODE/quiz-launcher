@@ -1951,6 +1951,12 @@ function rtNext() {
   if (RT.timer) { clearInterval(RT.timer); RT.timer = null; }
   rtMode().make(); rtRender();
 }
+// Enter 로 넘어갈 때도 단추와 같은 동작 (기출·예제 모드 유지)
+function rtGoNext() {
+  if (RT.view === 'as' && RT.opt.src === 'orig') rtAsNextOrig();
+  else if (RT.view === 'rip') rtRipNext();
+  else rtNext();
+}
 function rtRender() { rtMode().render(); rtFitHeight(); }
 function rtFitHeight() {
   const el = rtMain() && (rtMain().querySelector('.rt-split') || rtMain().querySelector('.rt-single'));
@@ -2413,10 +2419,8 @@ function rtNewRip() {
   }
   RT.st = { rip: S, vals: {}, marks: null, revealed: false, step: null, tag };
 }
-function rtRipNext() {
-  if (RT.opt.ripSrc === 'orig') { RT.opt.ripSrc = 'gen'; rtSave(); rtRenderOpts(); }
-  rtNext();
-}
+// 기출 그대로 모드는 그대로 유지 (기출이 한 문제뿐이라 같은 문제를 다시 풂)
+function rtRipNext() { rtNext(); }
 function rtRipFields(S) {
   const R = S.rip, F = [];
   R.nets.forEach((net, i) => {
@@ -2462,7 +2466,7 @@ function rtRenderRip() {
         <div class="pr-tablewrap"><table class="pr-table rt-t rt-at"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows}</table></div>
         ${rtFormSummary(F)}
       </div>
-      <div class="rt-left-foot">${rtActions('다음 문제', `<button type="button" class="pr-btn ghost" onclick="rtRipStep('open')">🪜 한 줄씩</button>`, 'rtRipNext()')}</div>
+      <div class="rt-left-foot">${rtActions(RT.sub.rip !== 'ex' && RT.opt.ripSrc === 'orig' ? '다시 풀기' : '다음 문제', `<button type="button" class="pr-btn ghost" onclick="rtRipStep('open')">🪜 한 줄씩</button>`, 'rtRipNext()')}</div>
     </div>
     <div class="rt-pane rt-right">
       ${rtFigFoldBtn()}
@@ -2768,6 +2772,6 @@ registerPractice({
     const S = RT.st;
     if (S.stream && S.done) { e.preventDefault(); rtNext(); }
     else if (S.stream && S.item.kind === 'text') { e.preventDefault(); const el = rtMain().querySelector('input'); if (el) el.focus(); }
-    else if (RT.view !== 'exam' && !S.stream && (rtAllOk() || S.revealed)) { e.preventDefault(); rtNext(); }
+    else if (RT.view !== 'exam' && !S.stream && (rtAllOk() || S.revealed)) { e.preventDefault(); rtGoNext(); }
   },
 });

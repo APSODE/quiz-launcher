@@ -699,6 +699,14 @@ function tfSetSrc(src) {
   if (TF.src === 'ex') tfNext(tfPrimaryEx());
   else tfNext();
 }
+// '다음 문제' — 기출·예제 모드면 다음 기출·예제로(끝나면 처음부터), 무작위면 새 무작위 문제
+function tfGoNext() {
+  const M = tfMode(), P = (M && M.presets) || [];
+  if (TF.src === 'ex' && P.length) {
+    const i = P.findIndex(p => p[0] === (TF.st && TF.st.ex));
+    tfNext(P[(i + 1) % P.length][0]);
+  } else tfNext();
+}
 function tfSetDiff(d) {
   TF.opt.diff = tfDiffNorm(d); tfSaveOpt();
   TF.src = 'rand'; tfNext();
@@ -832,7 +840,7 @@ function tfReveal() {
 function tfKey(e) {
   if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault(); e.stopPropagation();
-  if (tfAllOk() || TF.st.revealed) { tfNext(); tfFocusFirst(); return; }
+  if (tfAllOk() || TF.st.revealed) { tfGoNext(); tfFocusFirst(); return; }
   const ins = [...tfMain().querySelectorAll('input.tf-in')], k = ins.indexOf(e.target);
   if (!e.ctrlKey && !e.metaKey) {
     const nx = ins.slice(k + 1).concat(ins.slice(0, Math.max(k, 0))).find(x => !x.value.trim());
@@ -851,7 +859,7 @@ function tfInsert(t) {
 function tfActions() {
   return `<button type="button" class="pr-btn indigo" onclick="tfCheck()">✅ 채점하기</button>
     <button type="button" class="pr-btn ghost" onclick="tfReveal()">👀 풀이 보기</button>
-    <button type="button" class="pr-btn" onclick="tfNext()">다음 문제 →</button>
+    <button type="button" class="pr-btn" onclick="tfGoNext()">${TF.src === 'ex' ? '다음 기출·예제' : '다음 문제'} →</button>
     <span class="tf-khint">Enter: 다음 칸/채점 · Ctrl+Enter: 바로 채점</span>`;
 }
 function tfResult() {
@@ -1615,6 +1623,6 @@ registerPractice({
   mount: tfMount,
   onEnter(e) {
     if (!TF || !TF.st || TF.cOpen) return;
-    if (tfAllOk() || TF.st.revealed) { e.preventDefault(); tfNext(); tfFocusFirst(); }
+    if (tfAllOk() || TF.st.revealed) { e.preventDefault(); tfGoNext(); tfFocusFirst(); }
   },
 });

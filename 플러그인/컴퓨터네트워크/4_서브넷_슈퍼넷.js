@@ -1218,6 +1218,14 @@ function snFitLayout() {
 function snMode() { return SN_MODES[SN.view]; }
 function snMain() { return document.getElementById('sn-main'); }
 function snSetSrc(src) { const M = snMode(); if (src === 'ex' && M.presets.length) snNext(M.presets[0][0]); else snNext(); }
+// '다음 문제' — 기출·예제 모드면 다음 기출·예제로(끝나면 처음부터), 무작위면 새 무작위 문제
+function snGoNext() {
+  const M = snMode();
+  if (SN.src === 'ex' && M.presets.length) {
+    const i = M.presets.findIndex(p => p[0] === (SN.st && SN.st.ex));
+    snNext(M.presets[(i + 1) % M.presets.length][0]);
+  } else snNext();
+}
 function snSetDiff(d) { SN.opt.diff = snDiffNorm(d); snSaveOpt(); snNext(); }
 function snSetOpt(k, v) {
   if (k === 'zero' || k === 'lpm') v = v === true || v === 'true';
@@ -1306,7 +1314,7 @@ function snReveal() {
 function snKey(e) {
   if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault(); e.stopPropagation();
-  if (snAllOk() || SN.st.revealed) { snNext(); snFocusFirst(); return; }
+  if (snAllOk() || SN.st.revealed) { snGoNext(); snFocusFirst(); return; }
   const ins = [...snMain().querySelectorAll('input.sn-in')], k = ins.indexOf(e.target);
   if (!e.ctrlKey && !e.metaKey) {
     const nx = ins.slice(k + 1).concat(ins.slice(0, Math.max(k, 0))).find(x => !x.value.trim());
@@ -1323,7 +1331,7 @@ function snGoField(k) { const el = snMain().querySelector(`input[data-k="${k}"]`
 function snActions() {
   return `<button type="button" class="pr-btn indigo" onclick="snCheck()">✅ 채점하기</button>
     <button type="button" class="pr-btn ghost" onclick="snReveal()">👀 풀이 보기</button>
-    <button type="button" class="pr-btn" onclick="snNext()">다음 문제 →</button>
+    <button type="button" class="pr-btn" onclick="snGoNext()">${SN.src === 'ex' ? '다음 기출·예제' : '다음 문제'} →</button>
     <span class="sn-khint">Enter: 다음 칸/채점 · Ctrl+Enter: 바로 채점</span>`;
 }
 function snWhyOf(f) {
@@ -1394,6 +1402,6 @@ registerPractice({
   mount: snMount,
   onEnter(e) {
     if (!SN || !SN.st) return;
-    if (snAllOk() || SN.st.revealed) { e.preventDefault(); snNext(); snFocusFirst(); }
+    if (snAllOk() || SN.st.revealed) { e.preventDefault(); snGoNext(); snFocusFirst(); }
   },
 });
