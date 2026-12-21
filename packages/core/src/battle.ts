@@ -203,6 +203,8 @@ export type BattleState = 'waiting' | 'countdown' | 'question' | 'reveal' | 'end
 export interface BattleRoomSummary {
   no: string; name: string; host: string; subject: string; exam: Exam; scopeLabel: string;
   n: number; sec: number; max: number; state: BattleState; count: number; faces: string[];
+  /** 다음 판 대기자 수 (경기 중에만). 자리를 차지하므로 count + queue ≥ max 면 꽉 참 */
+  queue: number;
   qi: number; total: number; visible: boolean; mode: BattleMode;
   /** 중계 화면 허용 */
   watch: boolean;
@@ -276,6 +278,8 @@ export interface BattleEnd {
 /** 방 전체 모습 (들어올 때 · 바뀔 때) */
 export interface BattleRoomView {
   no: string; name: string; state: BattleState; config: BattleConfig; scopeLabel: string; hostId: number;
+  /** 다음 판 대기자 수 · 내가 대기자면 true (players 에 내가 없음, 답 · 아이템 · 준비 · 채팅 불가) */
+  queue: number; queued?: boolean;
   players: BattlePlayerView[]; chat: BattleChatMsg[];
   /** 대기실: 참가자 숨김 · 신고 대기까지 빼고 세니 정한 문제 수보다 모자랄 때 */
   short: { want: number; have: number; hidden: number } | null;
@@ -314,6 +318,8 @@ export type BattleServerMsg =
 /** 중계(관전 전용) 연결이 받는 방 모습. 참가자 전용 정보(채팅 · 내 답 · 설정 창 값)는 없다 */
 export interface BattleWatchView {
   no: string; name: string; state: BattleState; host: string;
+  /** 다음 판 대기자 수 */
+  queue: number;
   subject: string; exam: Exam; scopeLabel: string; mode: BattleMode; n: number; sec: number; max: number;
   players: { id: number; nick: string; host: boolean; ready: boolean; conn: 'on' | 'drop' | 'gone'; leftEarly: boolean; out: number | null }[];
   /** 경기 중: 점수는 공개가 끝난 문항까지, submitted = 낸 사람(무엇을 골랐는지 없음) */

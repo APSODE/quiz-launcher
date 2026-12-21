@@ -20,6 +20,12 @@
 //   - 방 설정 watch 가 꺼진 방은 거부, 방당 BATTLE_WATCH_MAX 명까지. 참가자 인원 · 준비 · 시작 · 모두 냈으면 공개 · 생존 판정 어디에도 들어가지 않고,
 //     참가자에게 가는 메시지에 중계 정보(수 · 이름)가 없다. 중계 연결이 보내는 메시지는 모두 무시.
 //   - 공개 전엔 문제 · 보기 · 시간 · 제출 여부 · 점수만. 정답 · 해설 · 고른 답은 reveal 때 참가자와 같은 내용이 나간다.
+// 다음 판 대기자(12-21): 경기 중(countdown · question · reveal)인 방에 join 하면 거부하지 않고 r.queue 에 넣는다.
+//   - r.players 와 따로라 이번 판의 점수 · 순위 · 모두 냈으면 공개 · 생존 판정 · 아이템 · 대결 기록(DB) 어디에도 안 들어간다.
+//   - 받는 것은 중계와 같은 공개 규칙: 방 모습(view, queued 표시) · 카운트다운 · 문항(watchQ, 내 답 없음) · 제출 현황 · 공개 · 아이템 사용 알림 · 결과(mine 없음).
+//     answer · item · ready · start · chat · config · kick 은 거부(queued). leave 만 받는다(대기 그만두기).
+//   - 자리 예약: 참가자(기권 제외) + 대기자 ≤ 최대 인원. 끊기면 30초(dropMs) 자리를 잡아 두고, 그 안에 다시 들어오면 대기 그대로.
+//   - 경기가 끝나면(finish) 결과를 보낸 뒤 대기자를 준비 꺼진 일반 참가자로 옮긴다(대기실 waiting 에선 r.queue 가 늘 비어 있음).
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { randomInt } from 'node:crypto';
@@ -81,6 +87,8 @@ interface Player {
 interface ItemQ { used: BattleItemKind | null; double: boolean; removed: number[]; hint: string | null; extraMs: number; blurBy: number | null; blocked: boolean }
 const noIQ = (): ItemQ => ({ used: null, double: false, removed: [], hint: null, extraMs: 0, blurBy: null, blocked: false });
 const emptySlots = (): (BattleItemKind | null)[] => Array.from({ length: BATTLE_ITEM_SLOTS }, () => null);
+/** 다음 판 대기자 (경기 중에 들어온 사람, r.players 와 따로) */
+interface Queued { id: number; nick: string; joinedAt: number; client: Client | null; conn: 'on' | 'drop'; timer: ReturnType<typeof setTimeout> | null }
 /** 문항마다 공개 때 정해진 것 (결과 화면용) */
 interface QLog { winner: number | null; winnerMs: number | null; why: 'first' | 'allwrong' | 'time'; out: number[]; tie: boolean; aliveBefore: number }
 /** id = 별칭을 따라간 최종 ID, unit = 세트의 장(없으면 '기타') */
@@ -88,6 +96,8 @@ interface QItem { item: Item; setTitle: string; subject: string; id: string; uni
 interface Room {
   no: string; name: string; hostId: number; config: BattleConfig; state: BattleState;
   players: Map<number, Player>; chat: BattleChatMsg[]; kicked: Set<number>;
+  /** 다음 판 대기자 (경기 중에만 있음, 끝나면 참가자로 옮김) */
+  queue: Map<number, Queued>;
   items: QItem[]; qi: number; qStart: number; deadline: number; limitMs: number; phaseEnd: number;
   timer: ReturnType<typeof setTimeout> | null; lastActive: number; startedAt: number; lastReveal: BattleReveal | null;
   /** B: 이번 문항 먼저 맞힌 사람, 답을 받기 시작하는 시각 */
@@ -341,7 +351,7 @@ export class BattleHub {
   }
   stop(): void {
     clearInterval(this.sweeper);
-    for (const r of this.rooms.values()) { if (r.timer) clearTimeout(r.timer); for (const p of r.players.values()) if (p.timer) clearTimeout(p.timer); }
+    for (const r of this.rooms.values()) { if (r.timer) clearTimeout(r.timer); for (const p of r.players.values()) if (p.timer) clearTimeout(p.timer); for (const q of r.queue.values()) if (q.timer) clearTimeout(q.timer); }
   }
 
   // ── 방 만들기 · 목록 ──
@@ -359,7 +369,7 @@ export class BattleHub {
     if (this.rooms.has(no)) fail(503, '방 번호를 만들지 못했어요. 다시 해 주세요.');
     const t = now();
     this.rooms.set(no, {
-      no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(),
+      no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(), queue: new Map(),
       chat: [{ from: null, nick: '', text: `방을 만들었어요. 방 번호 ${no} 을 친구에게 알려 주세요.`, at: t }, ...notes.map((text) => ({ from: null, nick: '', text, at: t }))],
       kicked: new Set(), items: [], qi: 0, qStart: 0, deadline: 0, limitMs: 0, phaseEnd: 0, timer: null, lastActive: t, startedAt: 0, lastReveal: null,
       winner: null, openAt: 0, qlog: [], have: config.n, base: config.n, mixCount: null, watchers: new Set(), lastEnd: null, uses: [],
@@ -371,7 +381,7 @@ export class BattleHub {
     const ps = [...r.players.values()].filter((p) => p.conn !== 'gone');
     return {
       no: r.no, name: r.name, host: r.players.get(r.hostId)?.nick ?? '', subject: r.config.subject, exam: r.config.exam, scopeLabel: scopeLabel(this.app, r.config.scope),
-      n: r.config.n, sec: r.config.sec, max: r.config.max, state: r.state, count: ps.length, faces: ps.map((p) => p.nick).slice(0, 8),
+      n: r.config.n, sec: r.config.sec, max: r.config.max, state: r.state, count: ps.length, queue: r.queue.size, faces: ps.map((p) => p.nick).slice(0, 8),
       qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible, mode: r.config.mode, watch: r.config.watch !== false,
       alive: r.config.mode === 'survive' && r.state !== 'waiting' ? this.alive(r).length : null,
       ...(r.config.mix.kind !== 'even' ? { mix: { ...r.config.mix } } : {}),
@@ -416,7 +426,16 @@ export class BattleHub {
   private drop(c: Client): void {
     const r = c.roomNo ? this.rooms.get(c.roomNo) : undefined;
     const p = r?.players.get(c.userId);
+    const qd = r?.queue.get(c.userId);
     c.roomNo = null;
+    if (r && qd && qd.client === c) {
+      // 대기자: 30초 자리를 잡아 두고, 넘으면 목록에서 빼서 자리 반환 (그사이 경기가 끝나 참가자가 됐으면 finish 가 타이머를 바꾼다)
+      qd.client = null; qd.conn = 'drop';
+      if (qd.timer) clearTimeout(qd.timer);
+      qd.timer = setTimeout(() => { qd.timer = null; if (qd.conn === 'drop' && r.queue.get(qd.id) === qd) this.unqueue(r, qd, null); }, this.opts.dropMs);
+      this.broadcastRoom(r);
+      return;
+    }
     if (!r || !p || p.client !== c) return;
     p.client = null;
     if (p.conn === 'gone') return;
@@ -437,6 +456,14 @@ export class BattleHub {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'join') { if (typeof m.no === 'string' && /^\d{4}$/.test(m.no)) this.join(c, m.no); else c.send(err('bad', '방 번호 4자리를 넣어 주세요.')); return; }
     const r = c.roomNo ? this.rooms.get(c.roomNo) : undefined;
+    const qd = r?.queue.get(c.userId);
+    if (r && qd && qd.client === c) {
+      // 대기자: 나가기(대기 그만두기)만 받고 나머지는 거부
+      if (m.t === 'leave') { c.roomNo = null; c.send({ t: 'left', reason: 'leave' }); qd.client = null; this.unqueue(r, qd, `${qd.nick} 님이 대기를 그만뒀어요.`); return; }
+      if (m.t === 'chat') { c.send(err('chat-closed', '경기 중에는 채팅을 할 수 없어요. 다음 판 대기 중이에요.')); return; }
+      c.send(err('queued', '다음 판 대기 중이에요. 이번 판이 끝나면 참가할 수 있어요.'));
+      return;
+    }
     const p = r?.players.get(c.userId);
     if (!r || !p || p.client !== c) { c.send(err('no-room', '방에 들어가 있지 않아요.')); return; }
     r.lastActive = now();
@@ -460,8 +487,9 @@ export class BattleHub {
     const r = this.rooms.get(no);
     if (!r) { c.send(err('no-room', '없는 방이에요. 방이 닫혔거나 번호가 틀렸어요.')); return; }
     if (c.roomNo && c.roomNo !== no) {
-      const old = this.rooms.get(c.roomNo), op = old?.players.get(c.userId);
+      const old = this.rooms.get(c.roomNo), op = old?.players.get(c.userId), oq = old?.queue.get(c.userId);
       if (old && op) this.leave(old, op, true);
+      else if (old && oq) { oq.client = null; this.unqueue(old, oq, `${oq.nick} 님이 대기를 그만뒀어요.`); }
       c.roomNo = null;
     }
     const p = r.players.get(c.userId);
@@ -477,9 +505,30 @@ export class BattleHub {
       this.catchUp(r, p);
       return;
     }
-    if (r.state !== 'waiting') { c.send(err('playing', '경기 중인 방이에요. 끝나고 대기실로 돌아오면 들어갈 수 있어요.')); return; }
+    const qd = r.queue.get(c.userId);
+    if (qd) {
+      // 대기자 다시 연결 (또는 새 탭): 대기 그대로
+      if (qd.client && qd.client !== c) { try { qd.client.send({ t: 'left', reason: 'other-tab' }); qd.client.close(); } catch { /* 무시 */ } }
+      qd.client = c; qd.conn = 'on';
+      if (qd.timer) { clearTimeout(qd.timer); qd.timer = null; }
+      c.roomNo = no;
+      this.broadcastRoom(r);
+      this.catchUpQueued(r, qd);
+      return;
+    }
     if (r.kicked.has(c.userId)) { c.send(err('kicked', '방장이 내보낸 방에는 다시 들어갈 수 없어요.')); return; }
-    if (this.active(r).length >= r.config.max) { c.send(err('full', '방이 꽉 찼어요.')); return; }
+    // 대기자도 자리를 차지한다(예약): 참가자(기권 제외) + 대기자 ≤ 최대 인원
+    if (this.active(r).length + r.queue.size >= r.config.max) { c.send(err('full', r.state === 'waiting' ? '방이 꽉 찼어요.' : '방이 꽉 찼어요. 다음 판 대기 자리도 없어요.')); return; }
+    if (r.state !== 'waiting') {
+      // 경기 중: 다음 판 대기자로 받는다 (이번 판엔 참가하지 않음)
+      const q: Queued = { id: c.userId, nick: c.nick, joinedAt: now(), client: c, conn: 'on', timer: null };
+      r.queue.set(c.userId, q);
+      c.roomNo = no;
+      this.sys(r, `${c.nick} 님이 다음 판 대기로 들어왔어요.`, false);
+      this.broadcastRoom(r);
+      this.catchUpQueued(r, q);
+      return;
+    }
     const t = now();
     r.players.set(c.userId, { id: c.userId, nick: c.nick, joinedAt: t, ready: false, conn: 'on', dropAt: null, leftEarly: false, client: c, score: 0, okMs: 0, correct: 0, answers: new Map(), lastChat: 0, timer: null, out: null, slots: emptySlots(), got: 0, usedN: 0, iq: noIQ(), pendingBlur: null });
     c.roomNo = no; r.lastActive = t;
@@ -490,6 +539,21 @@ export class BattleHub {
   }
 
   private active(r: Room): Player[] { return [...r.players.values()].filter((p) => p.conn !== 'gone'); }
+  /** 대기자를 목록에서 빼고 자리 반환 */
+  private unqueue(r: Room, q: Queued, text: string | null): void {
+    if (q.timer) { clearTimeout(q.timer); q.timer = null; }
+    if (q.client) q.client.roomNo = null;
+    r.queue.delete(q.id);
+    if (text) this.sys(r, text, false);
+    this.broadcastRoom(r);
+  }
+  /** 대기자에게 지금 경기 상황 (중계와 같은 공개 규칙: 공개 전엔 정답 · 고른 답 없음) */
+  private catchUpQueued(r: Room, q: Queued): void {
+    const c = q.client!;
+    if (r.state === 'countdown') c.send({ t: 'countdown', ms: Math.max(0, r.phaseEnd - now()) });
+    else if (r.state === 'question') c.send({ t: 'question', q: this.watchQ(r), mine: null });
+    else if (r.state === 'reveal' && r.lastReveal) { c.send({ t: 'question', q: this.watchQ(r), mine: null }); c.send({ t: 'reveal', r: { ...r.lastReveal, nextMs: Math.max(0, r.phaseEnd - now()) } }); }
+  }
   /** C: 아직 탈락하지 않은 사람(끊긴 사람 포함, 기권은 탈락으로 침) */
   private alive(r: Room): Player[] { return [...r.players.values()].filter((p) => p.out == null && p.conn !== 'gone'); }
   /** 이번 문항에 답을 낼 수 있는 사람: C 에선 생존자만 */
@@ -553,6 +617,11 @@ export class BattleHub {
       if (p.timer) clearTimeout(p.timer);
       if (p.client) { p.client.roomNo = null; if (reason) p.client.send({ t: 'left', reason }); }
     }
+    for (const q of r.queue.values()) {
+      if (q.timer) clearTimeout(q.timer);
+      if (q.client) { q.client.roomNo = null; q.client.send({ t: 'left', reason: reason ?? 'closed' }); }
+    }
+    r.queue.clear();
     this.dropWatchers(r, reason === 'restart' ? 'restart' : 'closed');
     this.rooms.delete(r.no);
   }
@@ -675,6 +744,7 @@ export class BattleHub {
     // D: 이번 문항 효과를 새로 · 지난 문항에 걸린 흐림을 이번 문항에
     for (const p of r.players.values()) { p.iq = noIQ(); if (items && p.pendingBlur != null) { p.iq.blurBy = p.pendingBlur; } p.pendingBlur = null; }
     for (const p of r.players.values()) if (p.client && p.conn === 'on') { p.client.send(this.questionMsg(r, p)); if (items) p.client.send({ t: 'items', me: this.itemMe(r, p) }); }
+    this.queueSend(r, { t: 'question', q: this.watchQ(r), mine: null });
     this.watchSend(r, this.watchQuestion(r));
     r.timer = setTimeout(() => this.onDeadline(r), r.limitMs);
   }
@@ -921,6 +991,8 @@ export class BattleHub {
     for (const p of players) if (p.client && p.conn === 'on') p.client.send({ t: 'end', end: { ...end, mine: this.mine(r, p) } });
     r.lastEnd = wasQuestion ? { ...end, questions: end.questions.slice(0, -1), total: Math.max(0, end.total - 1) } : end;
     this.watchSend(r, { t: 'end', end: r.lastEnd });
+    // 대기자: 중계와 같은 결과(공개 안 된 문항 빼고, 내 답 없음)
+    this.queueSend(r, { t: 'end', end: { ...r.lastEnd, mine: [] } });
     // 결과를 보낸 뒤 바로 대기실로. 기권한 사람은 빠지고, 끊긴 사람은 대기실 규칙(30초 뒤 자리 비움)으로
     for (const p of players) {
       if (p.conn === 'gone') { r.players.delete(p.id); continue; }
@@ -932,6 +1004,15 @@ export class BattleHub {
       }
     }
     r.state = 'waiting'; r.items = []; r.qi = 0; r.lastReveal = null; r.lastActive = t; r.winner = null; r.qlog = []; r.uses = [];
+    // 다음 판 대기자 → 준비 꺼진 일반 참가자 (끊겨 있던 대기자는 대기실 규칙으로 30초)
+    for (const q of [...r.queue.values()].sort((a, b) => a.joinedAt - b.joinedAt)) {
+      if (q.timer) { clearTimeout(q.timer); q.timer = null; }
+      const p: Player = { id: q.id, nick: q.nick, joinedAt: q.joinedAt, ready: false, conn: q.conn, dropAt: q.conn === 'drop' ? t : null, leftEarly: false, client: q.client, score: 0, okMs: 0, correct: 0, answers: new Map(), lastChat: 0, timer: null, out: null, slots: emptySlots(), got: 0, usedN: 0, iq: noIQ(), pendingBlur: null };
+      r.players.set(q.id, p);
+      if (p.conn === 'drop') p.timer = setTimeout(() => { p.timer = null; if (p.conn === 'drop' && r.state === 'waiting' && this.rooms.get(r.no) === r) this.removePlayer(r, p, `${p.nick} 님의 연결이 끊겨 자리를 비웠어요.`); }, this.opts.waitDropMs);
+      this.sys(r, `대기하던 ${q.nick} 님이 참가자가 됐어요.`, false);
+    }
+    r.queue.clear();
     if (!this.active(r).some((p) => p.conn === 'on')) { this.close(r, null); return; }
     if (!r.players.has(r.hostId)) this.passHost(r);
     r.have = r.config.n; this.recount(r);
@@ -944,6 +1025,7 @@ export class BattleHub {
     const p = r.players.get(me);
     return {
       no: r.no, name: r.name, state: r.state, config: r.config, scopeLabel: scopeLabel(this.app, r.config.scope), hostId: r.hostId,
+      queue: r.queue.size, ...(r.queue.has(me) ? { queued: true } : {}),
       players: [...r.players.values()].map((x) => ({
         id: x.id, nick: x.nick, host: x.id === r.hostId, ready: x.ready, conn: x.conn,
         dropUntil: x.conn === 'drop' && x.dropAt != null ? x.dropAt + (inGame ? this.opts.dropMs : this.opts.waitDropMs) : null, leftEarly: x.leftEarly, me: x.id === me,
@@ -962,12 +1044,18 @@ export class BattleHub {
   }
   private broadcastRoom(r: Room): void {
     for (const p of r.players.values()) if (p.client) p.client.send({ t: 'room', room: this.view(r, p.id) });
+    for (const q of r.queue.values()) if (q.client) q.client.send({ t: 'room', room: this.view(r, q.id) });
     this.watchSend(r, { t: 'watch', room: this.watchView(r) });
   }
   private broadcast(r: Room, m: BattleServerMsg): void {
     for (const p of r.players.values()) if (p.client) p.client.send(m);
     // 중계: 공개 때 참가자와 같은 내용이 나가는 reveal · 시작 카운트다운 · 제출 현황만 (그 밖의 메시지는 참가자 전용)
-    if (m.t === 'reveal' || m.t === 'countdown' || m.t === 'progress' || m.t === 'itemUse') this.watchSend(r, m);
+    if (m.t === 'reveal' || m.t === 'countdown' || m.t === 'progress' || m.t === 'itemUse') { this.watchSend(r, m); this.queueSend(r, m); }
+    else if (m.t === 'chat') this.queueSend(r, m);   // 시스템 · 대기실 채팅 글(공개 정보)
+  }
+  /** 다음 판 대기자에게 (중계와 같은 공개 규칙의 메시지만 넘긴다) */
+  private queueSend(r: Room, m: BattleServerMsg): void {
+    for (const q of r.queue.values()) if (q.client) { try { q.client.send(m); } catch { /* 무시 */ } }
   }
 
   // ── 중계 (관전 전용) ──
@@ -982,21 +1070,21 @@ export class BattleHub {
     r.watchers.clear();
   }
   /** 중계용 문항 메시지: 문제 · 보기 · 시간만 (참가자 문항 메시지와 같은 BattleQuestion, 내 답 없음) */
-  private watchQuestion(r: Room): BattleWatchMsg {
+  private watchQuestion(r: Room): BattleWatchMsg { return { t: 'question', q: this.watchQ(r) }; }
+  /** 공개 전 문항(중계 · 대기자 공용): 문제 · 보기 · 시간만, 정답 · 해설 · 힌트 없음 */
+  private watchQ(r: Room): BattleQuestion {
     const it = r.items[r.qi].item;
     return {
-      t: 'question', q: {
-        qi: r.qi, total: r.items.length, type: it.type as BattleType, question: it.question, category: it.category,
-        ...(it.type === 'choice' ? { choices: it.choices!.slice() } : {}),
-        limitMs: r.limitMs, leftMs: Math.max(0, r.deadline - now()), setTitle: r.items[r.qi].setTitle,
-        lockMs: r.config.mode === 'first' ? Math.max(0, r.openAt - now()) : 0,
-      },
+      qi: r.qi, total: r.items.length, type: it.type as BattleType, question: it.question, category: it.category,
+      ...(it.type === 'choice' ? { choices: it.choices!.slice() } : {}),
+      limitMs: r.limitMs, leftMs: Math.max(0, r.deadline - now()), setTitle: r.items[r.qi].setTitle,
+      lockMs: r.config.mode === 'first' ? Math.max(0, r.openAt - now()) : 0,
     };
   }
   watchView(r: Room): BattleWatchView {
     const inGame = r.state !== 'waiting';
     return {
-      no: r.no, name: r.name, state: r.state, host: r.players.get(r.hostId)?.nick ?? '',
+      no: r.no, name: r.name, state: r.state, host: r.players.get(r.hostId)?.nick ?? '', queue: r.queue.size,
       subject: r.config.subject, exam: r.config.exam, scopeLabel: scopeLabel(this.app, r.config.scope), mode: r.config.mode, n: r.config.n, sec: r.config.sec, max: r.config.max,
       players: [...r.players.values()].map((x) => ({ id: x.id, nick: x.nick, host: x.id === r.hostId, ready: x.ready, conn: x.conn, leftEarly: x.leftEarly, out: x.out })),
       game: inGame ? {

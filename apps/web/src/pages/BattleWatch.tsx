@@ -74,7 +74,7 @@ function Segs({ total, qi, done }: { total: number; qi: number; done: boolean })
 }
 const TopRow = ({ room, right }: { room: BattleWatchView; right: preact.ComponentChildren }) => {
   const n = room.players.filter((p) => p.conn !== 'gone').length;
-  return <div class="bc-top"><span class="bc-live"><i />중계</span><span>방 {room.no} · {BATTLE_MODE_INFO[room.mode].name} · {n}명</span><span class="bc-pg">{right}</span></div>;
+  return <div class="bc-top"><span class="bc-live"><i />중계</span><span>방 {room.no} · {BATTLE_MODE_INFO[room.mode].name} · {n}명{room.queue > 0 ? ` · 다음 판 대기 ${room.queue}명` : ''}</span><span class="bc-pg">{right}</span></div>;
 };
 const aliveOf = (room: BattleWatchView) => room.players.filter((p) => p.out == null && p.conn !== 'gone').length;
 

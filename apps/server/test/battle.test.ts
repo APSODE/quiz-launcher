@@ -205,8 +205,8 @@ describe('방 엔진', () => {
     const live = liveSummary(t.ctx, u3);
     expect(live.now.find((p) => p.nickname === '민지')!.battle).toMatchObject({ roomNo: no, qi: 1, total: 10, players: 2 });
     expect(live.battles!.find((r) => r.no === no)).toMatchObject({ playing: true, count: 2 });
-    // 들어오려 해도 경기 중
-    hub.message(c, { t: 'join', no }); expect(c.last('error')!.code).toBe('playing');
+    // 경기 중이어도 자리가 다 차면(참가자 + 대기자 ≥ 최대 인원) 대기로도 못 들어옴
+    hub.message(c, { t: 'join', no }); expect(c.last('error')!.code).toBe('full');
     // 아무도 안 내면 제한 시간(10 × 40ms) 뒤 공개
     const t0 = Date.now();
     await until(() => !!a.last('reveal'), 2000);
@@ -632,6 +632,130 @@ describe('중계 (관전 전용, 12-21)', () => {
     expect(ws.every((w) => w.closedN === 1 && w.last('left')!.reason === 'off')).toBe(true);
     expect(JSON.stringify(a.msgs)).not.toMatch(/관전|중계/);
     hub.message(a, { t: 'leave' });
+  });
+});
+
+describe('다음 판 대기자 (12-21)', () => {
+  let u4 = 0, u5 = 0;
+  beforeAll(() => {
+    u4 = createUser(t.ctx, { username: 'seoyeon', nickname: '서연', password: 'password1' }).id;
+    u5 = createUser(t.ctx, { username: 'dohyun', nickname: '도현', password: 'password1' }).id;
+  });
+  const two = (cfg: Record<string, unknown>) => {
+    const no = hub.create(t.admin.id, '운영자', { subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 2, sec: 15, max: 3, visible: true, ...cfg });
+    const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지');
+    for (const x of [a, b]) { hub.open(x); hub.message(x, { t: 'join', no }); }
+    hub.message(b, { t: 'ready', on: true });
+    hub.message(a, { t: 'start' });
+    return { no, a, b };
+  };
+  const room = (no: string) => hub.rooms.get(no) as any;
+
+  it('경기 중 들어오면 대기자 · 공개 판정 · 점수 · 기록에 안 들어감 · 공개 전 정답 없음 · 요청 거부 · 자리 예약 · 끝나면 참가자로', async () => {
+    const { no, a, b } = two({ mode: 'score' });
+    await until(() => a.last('question')?.q.qi === 0);
+    const d = fake(u4, '서연'); hub.open(d);
+    hub.message(d, { t: 'join', no });
+    expect(d.last('error')).toBeUndefined();
+    const dv = d.last('room')!.room;
+    expect(dv.queued).toBe(true); expect(dv.queue).toBe(1);
+    expect(dv.players.map((p) => p.id)).not.toContain(u4);
+    expect(room(no).players.has(u4)).toBe(false);
+    expect(a.last('room')!.room.queue).toBe(1); expect(a.last('room')!.room.queued).toBeUndefined();
+    expect(d.last('question')).toMatchObject({ q: { qi: 0 }, mine: null });
+    expect(hub.summary(room(no))).toMatchObject({ count: 2, queue: 1, state: 'question' });
+    // 대기자 요청은 모두 거부
+    const it0 = itemAt(no, 0);
+    hub.message(d, { t: 'answer', qi: 0, value: right(it0) }); expect(d.last('error')!.code).toBe('queued');
+    hub.message(d, { t: 'ready', on: true }); expect(d.last('error')!.code).toBe('queued');
+    hub.message(d, { t: 'start' }); expect(d.last('error')!.code).toBe('queued');
+    hub.message(d, { t: 'item', qi: 0, slot: 0 }); expect(d.last('error')!.code).toBe('queued');
+    hub.message(d, { t: 'chat', text: '안녕' }); expect(d.last('error')!.code).toBe('chat-closed');
+    expect(a.msgs.some((m) => m.t === 'chat' && m.msg.text === '안녕')).toBe(false);
+    // 자리 예약: 참가 2 + 대기 1 = 최대 3 → 더 못 들어옴
+    const e = fake(u5, '도현'); hub.open(e);
+    hub.message(e, { t: 'join', no }); expect(e.last('error')!.code).toBe('full');
+    // 같은 사람이 다시 join 해도 중복 안 됨
+    hub.message(d, { t: 'join', no });
+    expect(room(no).queue.size).toBe(1); expect(room(no).players.size).toBe(2);
+    // 참가자 한 명이 내면 공개 전: 대기자에게 정답 · 고른 답 · 해설 없음
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    await sleep(5);
+    expect(d.last('progress')).toMatchObject({ qi: 0, submitted: [t.admin.id] });
+    const pre = JSON.stringify(d.msgs);
+    for (const k of ['"answer"', '"display"', '"explanation"', '"picks"', '"value"', '"answers"', '"hint"']) expect(pre).not.toContain(k);
+    // 참가자가 모두 내면 대기자를 기다리지 않고 바로 공개
+    hub.message(b, { t: 'answer', qi: 0, value: wrong(it0) });
+    await until(() => !!d.last('reveal'));
+    const rv = d.last('reveal')!.r;
+    expect(rv.picks.map((p) => p.userId).sort()).toEqual([t.admin.id, u2].sort());
+    expect(rv.scores.map((s) => s.userId)).not.toContain(u4);
+    expect(rv).toEqual({ ...a.last('reveal')!.r, nextMs: rv.nextMs });
+    // 대기자가 나가면 자리 반환 → 다른 사람이 대기로 들어옴
+    hub.message(d, { t: 'leave' });
+    expect(d.last('left')).toEqual({ t: 'left', reason: 'leave' });
+    expect(room(no).queue.size).toBe(0);
+    hub.message(e, { t: 'join', no });
+    expect(e.last('room')!.room.queued).toBe(true);
+    await until(() => a.last('question')?.q.qi === 1);
+    expect(e.last('question')).toMatchObject({ q: { qi: 1 }, mine: null });
+    const it1 = itemAt(no, 1);
+    for (const x of [a, b]) hub.message(x, { t: 'answer', qi: 1, value: right(it1) });
+    await until(() => !!e.last('end'));
+    // 대기자 결과: 내 답 없음, 순위엔 참가자만 · DB 기록에도 참가자만
+    const end = e.last('end')!.end;
+    expect(end.mine).toEqual([]);
+    expect(end.ranking.map((r) => r.userId).sort()).toEqual([t.admin.id, u2].sort());
+    expect(all<any>(t.ctx.db, 'SELECT user_id FROM battle_players WHERE battle_id = ?', end.battleId).map((x) => x.user_id).sort()).toEqual([t.admin.id, u2].sort());
+    expect(all<any>(t.ctx.db, 'SELECT 1 FROM battle_answers WHERE battle_id = ? AND user_id = ?', end.battleId, u5).length).toBe(0);
+    // 결과(end) 다음에 대기실 room: 일반 참가자, 준비 꺼짐
+    const ei = e.msgs.findIndex((m) => m.t === 'end');
+    const after = e.msgs.slice(ei).find((m) => m.t === 'room') as Extract<BattleServerMsg, { t: 'room' }>;
+    expect(after.room.state).toBe('waiting'); expect(after.room.queued).toBeUndefined(); expect(after.room.queue).toBe(0);
+    expect(after.room.players.find((p) => p.id === u5)).toMatchObject({ me: true, ready: false, conn: 'on' });
+    expect(room(no).players.get(u5).ready).toBe(false);
+    // 이제 참가자로 준비 · 채팅 가능
+    hub.message(e, { t: 'ready', on: true });
+    expect(e.last('room')!.room.players.find((p) => p.id === u5)!.ready).toBe(true);
+    for (const x of [a, b, e]) hub.message(x, { t: 'leave' });
+    expect(hub.rooms.has(no)).toBe(false);
+  }, 20000);
+
+  it('대기자 끊김: 30초(여기선 dropMs) 안에 다시 오면 대기 그대로, 넘으면 자리 반환 · 참가자가 모두 기권하면 대기자가 이어받음', async () => {
+    const { no, a, b } = two({ mode: 'survive', n: 3 });
+    await until(() => a.last('question')?.q.qi === 0);
+    const d = fake(u4, '서연'); hub.open(d); hub.message(d, { t: 'join', no });
+    hub.closed(d);
+    expect(room(no).queue.get(u4).conn).toBe('drop');
+    expect(hub.summary(room(no)).queue).toBe(1);   // 자리는 잡아 둠
+    const d2 = fake(u4, '서연'); hub.open(d2); hub.message(d2, { t: 'join', no });
+    expect(d2.last('room')!.room.queued).toBe(true);
+    expect(d2.last('question')).toMatchObject({ q: { qi: 0 }, mine: null });
+    expect(room(no).queue.size).toBe(1);
+    // 생존전: 대기자는 생존자 수 · 탈락 판정에 안 들어감
+    expect(hub.summary(room(no)).alive).toBe(2);
+    hub.closed(d2);
+    await sleep(OPTS.dropMs + 60);
+    expect(room(no).queue.size).toBe(0);
+    // 다시 대기로 들어온 뒤 참가자가 모두 기권 → 결과 받고 대기자가 참가자 · 방장
+    const d3 = fake(u4, '서연'); hub.open(d3); hub.message(d3, { t: 'join', no });
+    expect(d3.last('room')!.room.queued).toBe(true);
+    for (const x of [a, b]) hub.message(x, { t: 'leave' });
+    expect(d3.last('end')).toBeTruthy();
+    expect(hub.rooms.has(no)).toBe(true);
+    expect(d3.last('room')!.room).toMatchObject({ state: 'waiting', hostId: u4 });
+    hub.message(d3, { t: 'leave' });
+    expect(hub.rooms.has(no)).toBe(false);
+  }, 20000);
+
+  it('방이 닫히면 대기자에게도 안내', async () => {
+    const { no, a, b } = two({ mode: 'score' });
+    await until(() => a.last('question')?.q.qi === 0);
+    const d = fake(u4, '서연'); hub.open(d); hub.message(d, { t: 'join', no });
+    (hub as any).close(room(no), 'restart');
+    expect(d.last('left')).toEqual({ t: 'left', reason: 'restart' });
+    expect(d.roomNo).toBeNull();
+    void b;
   });
 });
 

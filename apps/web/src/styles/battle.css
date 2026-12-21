@@ -667,3 +667,13 @@
 @media (min-width: 1600px) {
   .dlg.mkdlg.mk-c { height: min(calc((100vh - 24px) / var(--s)), 800px); }
 }
+
+/* 다음 판 대기자 (12-21): 경기 중에 들어와 이번 판은 구경 */
+.bq-band { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; background: var(--sage-bg); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin: 0 0 10px; font-size: 13px; box-shadow: inset 0 0 0 1.5px var(--sage); }
+.bq-band b { font-weight: 700; font-size: 14px; }
+.bq-band span { color: var(--sub); }
+.phead .bq-band { margin-top: 12px; }
+.start-bar .bq-band { margin-bottom: 10px; }
+.bq-wait { font-size: 12.5px; color: var(--sub); margin-top: 8px; text-align: right; }
+.bq-wait b { color: var(--ink); font-weight: 600; }
+.bq-n { color: var(--sub); }
