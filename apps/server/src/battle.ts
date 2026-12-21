@@ -12,17 +12,21 @@
 //   - 상태: waiting → countdown(3초) → question(제한 시간) → reveal(5초) → … → 끝(결과 저장 뒤 바로 waiting 으로 돌아감)
 //   - 끊김: 30초 동안 '연결 끊김'으로 기다리고, 넘으면 중도 퇴장 표시. 경기 끝나기 전엔 다시 들어오면 받아 준다(지나간 문항 0점).
 //     직접 '나가기'는 기권(그 판엔 다시 못 들어옴).
+// 중계(관전 전용, 12-21): 웹소켓 /api/battle/ws?watch=<방번호> — 참가자 연결과 따로(같은 사람의 참가 연결을 닫지 않음).
+//   - 방 설정 watch 가 꺼진 방은 거부, 방당 BATTLE_WATCH_MAX 명까지. 참가자 인원 · 준비 · 시작 · 모두 냈으면 공개 · 생존 판정 어디에도 들어가지 않고,
+//     참가자에게 가는 메시지에 중계 정보(수 · 이름)가 없다. 중계 연결이 보내는 메시지는 모두 무시.
+//   - 공개 전엔 문제 · 보기 · 시간 · 제출 여부 · 점수만. 정답 · 해설 · 고른 답은 reveal 때 참가자와 같은 내용이 나간다.
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { randomInt } from 'node:crypto';
 import { Hono } from 'hono';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
-  BATTLE_CHAT_MAX, BATTLE_COUNTDOWN_MS, BATTLE_DROP_MS, BATTLE_FIRST_LOCK_MS, BATTLE_FIRST_POINTS, BATTLE_MAX_MIN, BATTLE_MODES, BATTLE_REVEAL_MS, BATTLE_TYPES, EXAMS,
+  BATTLE_CHAT_MAX, BATTLE_COUNTDOWN_MS, BATTLE_DROP_MS, BATTLE_FIRST_LOCK_MS, BATTLE_FIRST_POINTS, BATTLE_MAX_MIN, BATTLE_MODES, BATTLE_WATCH_MAX, BATTLE_REVEAL_MS, BATTLE_TYPES, EXAMS,
   BATTLE_HARD_MIN_N, battleClip, battleMixLabel, battleMixOf, battlePoints, battleQuota, battleRanksFor, battleSecOk, gradeAnswer, type BattleMode,
   type BattleMix, type BattleMixCount, type BattleOrder,
   type BattleChatMsg, type BattleConfig, type BattleEnd, type BattleMine, type BattlePool, type BattleQuestion, type BattleReveal,
-  type BattleRoomSummary, type BattleRoomView, type BattleScope, type BattleScore, type BattleServerMsg, type BattleState, type BattleType,
+  type BattleRoomSummary, type BattleRoomView, type BattleWatchMsg, type BattleWatchView, type BattleScope, type BattleScore, type BattleServerMsg, type BattleState, type BattleType,
   type Exam, type Item, type LiveBattleRoom,
 } from '@quiz/core';
 import type { AppContext } from './context.ts';
@@ -80,7 +84,12 @@ interface Room {
   have: number; base: number;
   /** 대기실: 지금 범위에서 방 사람들 기준 우선 문제 수 (개수만) */
   mixCount: BattleMixCount | null;
+  /** 중계 연결 · 마지막 결과(다음 판 시작 때까지, 늦게 온 중계용) */
+  watchers: Set<Watcher>; lastEnd: Omit<BattleEnd, 'mine'> | null;
 }
+
+/** 중계 연결 하나 (관전 전용) */
+export interface Watcher { userId: number; send: (m: BattleWatchMsg) => void; close: () => void; roomNo: string | null }
 
 /** 연결 하나 (웹소켓 또는 테스트용 가짜) */
 export interface Client { userId: number; nick: string; send: Send; close: () => void; roomNo: string | null }
@@ -265,9 +274,10 @@ export function cleanConfig(app: AppContext, b: Record<string, unknown>, base?: 
   if (max > cap) { notes.push(`최대 ${cap}명이라 ${cap}명으로 맞췄어요.`); max = cap; }
   const mode = pick<BattleMode>('mode', (v) => (BATTLE_MODES as readonly string[]).includes(v as string), base?.mode ?? 'score', '방식은 점수전 · 먼저 맞히기 · 생존전 중 하나예요.');
   const visible = pick<boolean>('visible', (v) => typeof v === 'boolean', base?.visible ?? true, 'visible 은 참 · 거짓이에요.');
+  const watch = pick<boolean>('watch', (v) => typeof v === 'boolean', base?.watch ?? true, 'watch 는 참 · 거짓이에요.');
   // 출제 성향 · 순서: 보낸 값이 틀리면 기본값(예전 클라이언트는 안 보냄 → 지금 값 유지)
   const { mix, order } = battleMixOf({ mix: 'mix' in b ? b.mix : base?.mix, order: 'order' in b ? b.order : base?.order });
-  return { subject, exam, scope: cleanScope, n, sec, max, mode, visible, mix, order };
+  return { subject, exam, scope: cleanScope, n, sec, max, mode, visible, watch, mix, order };
 }
 
 /** 문제 수를 범위의 쓸 수 있는 문항 수(avail)로 줄인다. 0 이면 문구를 던진다 */
@@ -337,7 +347,7 @@ export class BattleHub {
       no, name: `${nick}의 대결 방`, hostId: userId, config, state: 'waiting', players: new Map(),
       chat: [{ from: null, nick: '', text: `방을 만들었어요. 방 번호 ${no} 을 친구에게 알려 주세요.`, at: t }, ...notes.map((text) => ({ from: null, nick: '', text, at: t }))],
       kicked: new Set(), items: [], qi: 0, qStart: 0, deadline: 0, limitMs: 0, phaseEnd: 0, timer: null, lastActive: t, startedAt: 0, lastReveal: null,
-      winner: null, openAt: 0, qlog: [], have: config.n, base: config.n, mixCount: null,
+      winner: null, openAt: 0, qlog: [], have: config.n, base: config.n, mixCount: null, watchers: new Set(), lastEnd: null,
     });
     return no;
   }
@@ -347,7 +357,7 @@ export class BattleHub {
     return {
       no: r.no, name: r.name, host: r.players.get(r.hostId)?.nick ?? '', subject: r.config.subject, exam: r.config.exam, scopeLabel: scopeLabel(this.app, r.config.scope),
       n: r.config.n, sec: r.config.sec, max: r.config.max, state: r.state, count: ps.length, faces: ps.map((p) => p.nick).slice(0, 8),
-      qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible, mode: r.config.mode,
+      qi: r.state === 'waiting' ? 0 : r.qi + 1, total: r.items.length || r.config.n, visible: r.config.visible, mode: r.config.mode, watch: r.config.watch !== false,
       alive: r.config.mode === 'survive' && r.state !== 'waiting' ? this.alive(r).length : null,
       ...(r.config.mix.kind !== 'even' ? { mix: { ...r.config.mix } } : {}),
     };
@@ -527,6 +537,7 @@ export class BattleHub {
       if (p.timer) clearTimeout(p.timer);
       if (p.client) { p.client.roomNo = null; if (reason) p.client.send({ t: 'left', reason }); }
     }
+    this.dropWatchers(r, reason === 'restart' ? 'restart' : 'closed');
     this.rooms.delete(r.no);
   }
 
@@ -569,6 +580,7 @@ export class BattleHub {
     if (next.max < this.active(r).length) { c.send(err('bad-config', `지금 ${this.active(r).length}명이 있어서 최대 인원을 더 줄일 수 없어요.`)); return; }
     const mixBefore = battleMixLabel(r.config), mixNow = battleMixLabel(next);
     r.config = next;
+    if (next.watch === false) this.dropWatchers(r, 'off');
     for (const x of r.players.values()) x.ready = false;
     this.sys(r, `방장이 설정을 바꿨어요${mixNow !== mixBefore ? ` — 출제 성향: ${mixNow || '골고루 · 섞기'}` : ''}. 다시 준비해 주세요.`, false);
     for (const t of notes) this.sys(r, t, false);
@@ -614,7 +626,7 @@ export class BattleHub {
       this.sysWarn(r, hid ? `숨긴 문항을 빼니 ${pool.length}문항뿐이라 ${pool.length}문제만 나와요.` : `이 범위는 ${pool.length}문항뿐이라 ${pool.length}문제만 나와요.`);
     }
     for (const x of ps) { x.score = 0; x.okMs = 0; x.correct = 0; x.answers = new Map(); x.leftEarly = false; x.out = null; }
-    r.state = 'countdown'; r.qi = 0; r.startedAt = now(); r.lastReveal = null; r.qlog = []; r.winner = null;
+    r.state = 'countdown'; r.qi = 0; r.startedAt = now(); r.lastReveal = null; r.qlog = []; r.winner = null; r.lastEnd = null;
     r.phaseEnd = now() + this.opts.countdownMs;
     this.broadcastRoom(r);
     this.broadcast(r, { t: 'countdown', ms: this.opts.countdownMs });
@@ -642,6 +654,7 @@ export class BattleHub {
     r.qStart = now(); r.deadline = r.qStart + r.limitMs; r.phaseEnd = r.deadline;
     r.openAt = r.config.mode === 'first' ? r.qStart + this.opts.firstLockMs : r.qStart;
     for (const p of r.players.values()) if (p.client && p.conn === 'on') p.client.send(this.questionMsg(r, p));
+    this.watchSend(r, this.watchQuestion(r));
     r.timer = setTimeout(() => this.reveal(r), r.limitMs);
   }
 
@@ -749,6 +762,7 @@ export class BattleHub {
     if (r.timer) { clearTimeout(r.timer); r.timer = null; }
     const asked = r.state === 'question' || r.state === 'reveal' ? (r.state === 'reveal' ? r.qi + 1 : r.qi) : r.state === 'countdown' ? 0 : r.items.length;
     const items = r.items.slice(0, Math.max(asked, 0));
+    const wasQuestion = r.state === 'question';   // 중계에는 공개 안 된 문항(정답)을 빼고 보낸다
     r.state = 'ended';
     const players = [...r.players.values()];
     const ranks = this.ranked(r, players.map((p) => ({ p, score: p.score, okMs: p.okMs, correct: p.correct, out: p.out })));
@@ -791,6 +805,8 @@ export class BattleHub {
       total: items.length, players: players.length, want: r.config.n,
     };
     for (const p of players) if (p.client && p.conn === 'on') p.client.send({ t: 'end', end: { ...end, mine: this.mine(r, p) } });
+    r.lastEnd = wasQuestion ? { ...end, questions: end.questions.slice(0, -1), total: Math.max(0, end.total - 1) } : end;
+    this.watchSend(r, { t: 'end', end: r.lastEnd });
     // 결과를 보낸 뒤 바로 대기실로. 기권한 사람은 빠지고, 끊긴 사람은 대기실 규칙(30초 뒤 자리 비움)으로
     for (const p of players) {
       if (p.conn === 'gone') { r.players.delete(p.id); continue; }
@@ -830,16 +846,77 @@ export class BattleHub {
   }
   private broadcastRoom(r: Room): void {
     for (const p of r.players.values()) if (p.client) p.client.send({ t: 'room', room: this.view(r, p.id) });
+    this.watchSend(r, { t: 'watch', room: this.watchView(r) });
   }
   private broadcast(r: Room, m: BattleServerMsg): void {
     for (const p of r.players.values()) if (p.client) p.client.send(m);
+    // 중계: 공개 때 참가자와 같은 내용이 나가는 reveal · 시작 카운트다운 · 제출 현황만 (그 밖의 메시지는 참가자 전용)
+    if (m.t === 'reveal' || m.t === 'countdown' || m.t === 'progress') this.watchSend(r, m);
   }
+
+  // ── 중계 (관전 전용) ──
+  private watchSend(r: Room, m: BattleWatchMsg): void {
+    for (const w of r.watchers) { try { w.send(m); } catch { /* 무시 */ } }
+  }
+  private dropWatchers(r: Room, reason: 'closed' | 'off' | 'restart'): void {
+    for (const w of [...r.watchers]) {
+      try { w.send({ t: 'left', reason }); w.close(); } catch { /* 무시 */ }
+      w.roomNo = null;
+    }
+    r.watchers.clear();
+  }
+  /** 중계용 문항 메시지: 문제 · 보기 · 시간만 (참가자 문항 메시지와 같은 BattleQuestion, 내 답 없음) */
+  private watchQuestion(r: Room): BattleWatchMsg {
+    const it = r.items[r.qi].item;
+    return {
+      t: 'question', q: {
+        qi: r.qi, total: r.items.length, type: it.type as BattleType, question: it.question, category: it.category,
+        ...(it.type === 'choice' ? { choices: it.choices!.slice() } : {}),
+        limitMs: r.limitMs, leftMs: Math.max(0, r.deadline - now()), setTitle: r.items[r.qi].setTitle,
+        lockMs: r.config.mode === 'first' ? Math.max(0, r.openAt - now()) : 0,
+      },
+    };
+  }
+  watchView(r: Room): BattleWatchView {
+    const inGame = r.state !== 'waiting';
+    return {
+      no: r.no, name: r.name, state: r.state, host: r.players.get(r.hostId)?.nick ?? '',
+      subject: r.config.subject, exam: r.config.exam, scopeLabel: scopeLabel(this.app, r.config.scope), mode: r.config.mode, n: r.config.n, sec: r.config.sec, max: r.config.max,
+      players: [...r.players.values()].map((x) => ({ id: x.id, nick: x.nick, host: x.id === r.hostId, ready: x.ready, conn: x.conn, leftEarly: x.leftEarly, out: x.out })),
+      game: inGame ? {
+        qi: r.qi, total: r.items.length, scores: r.state === 'reveal' && r.lastReveal ? r.lastReveal.scores : this.scores(r),
+        submitted: r.state === 'question' ? this.submitted(r) : [],
+      } : null,
+    };
+  }
+  /** 중계 연결 붙이기. 거부하면 문구를 보내고 false */
+  watch(w: Watcher, no: string): boolean {
+    const r = this.rooms.get(no);
+    if (!r) { w.send({ t: 'error', code: 'no-room', text: '없는 방이에요. 방이 닫혔거나 번호가 틀렸어요.' }); return false; }
+    if (r.config.watch === false) { w.send({ t: 'error', code: 'no-watch', text: '이 방은 중계를 허용하지 않아요.' }); return false; }
+    if (r.watchers.size >= BATTLE_WATCH_MAX) { w.send({ t: 'error', code: 'watch-full', text: '중계 화면이 너무 많이 열려 있어요.' }); return false; }
+    r.watchers.add(w); w.roomNo = no;
+    w.send({ t: 'watch', room: this.watchView(r) });
+    // 지금 단계를 한 번 (공개 전엔 정답 없음: 공개 중일 때만 reveal)
+    if (r.state === 'countdown') w.send({ t: 'countdown', ms: Math.max(0, r.phaseEnd - now()) });
+    else if (r.state === 'question') w.send(this.watchQuestion(r));
+    else if (r.state === 'reveal' && r.lastReveal) { w.send(this.watchQuestion(r)); w.send({ t: 'reveal', r: { ...r.lastReveal, nextMs: Math.max(0, r.phaseEnd - now()) } }); }
+    else if (r.state === 'waiting' && r.lastEnd) w.send({ t: 'end', end: r.lastEnd });
+    return true;
+  }
+  unwatch(w: Watcher): void {
+    const r = w.roomNo ? this.rooms.get(w.roomNo) : undefined;
+    r?.watchers.delete(w);
+    w.roomNo = null;
+  }
+  /** 중계 연결이 보내는 메시지: 무엇이든 무시 */
+  watchMessage(_w: Watcher, _raw: unknown): void { /* 관전 전용 */ }
 
   private sweep(): void {
     const t = now();
     for (const r of [...this.rooms.values()]) {
       if (r.state !== 'waiting') continue;
-      if (!r.players.size && t - r.lastActive > this.opts.emptyMs) { this.rooms.delete(r.no); continue; }
+      if (!r.players.size && t - r.lastActive > this.opts.emptyMs) { this.dropWatchers(r, 'closed'); this.rooms.delete(r.no); continue; }
       if (r.players.size && t - r.lastActive > this.opts.idleMs) { this.sys(r, '10분 동안 움직임이 없어 방을 닫았어요.'); this.close(r, 'closed'); }
     }
   }
@@ -869,6 +946,7 @@ export function attachBattle(server: Server, app: AppContext): void {
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const path = (req.url || '').split('?')[0];
     if (path !== '/api/battle/ws') return;
+    const watchNo = new URL(req.url || '', 'http://x').searchParams.get('watch');
     const deny = (code: number, msg: string) => { socket.write(`HTTP/1.1 ${code} ${msg}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); socket.destroy(); };
     if (req.headers.origin !== app.config.publicOrigin) return deny(403, 'Forbidden');      // 다른 사이트에서 쿠키로 여는 것 차단
     const u = userFromCookieHeader(app, req.headers.cookie);
@@ -876,6 +954,18 @@ export function attachBattle(server: Server, app: AppContext): void {
     wss.handleUpgrade(req, socket, head, (ws) => {
       alive.set(ws, true); ws.on('pong', () => alive.set(ws, true));
       const hub = battleHub(app);
+      if (watchNo !== null) {
+        // 중계(관전 전용): 참가 연결과 따로. 사람당 연결 수 제한 없음(방 상한만), 받는 메시지는 모두 무시
+        const w: Watcher = {
+          userId: u.id, roomNo: null,
+          send: (m) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); },
+          close: () => { try { ws.close(1000, 'closed'); } catch { /* 무시 */ } },
+        };
+        if (!/^\d{4}$/.test(watchNo) || !hub.watch(w, watchNo)) { setTimeout(() => w.close(), 50); return; }
+        ws.on('message', (raw, isBinary) => { if (!isBinary) hub.watchMessage(w, null); });
+        ws.on('close', () => hub.unwatch(w));
+        return;
+      }
       const c: Client = {
         userId: u.id, nick: u.nickname, roomNo: null,
         send: (m) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); },

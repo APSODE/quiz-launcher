@@ -1,0 +1,144 @@
+/* 실시간 대결 중계 화면 (시안 battle-broadcast-2026-12-21 A안) — BattleWatch.tsx
+   1920×1080 판을 창 크기에 맞춰 줄여 보인다. 모든 클래스는 bc- 로 시작(다른 화면과 겹치지 않게). 색은 base.css 변수만. */
+body.bc-on { overflow: hidden; background: #0d0d0c; }
+body.bc-idle { cursor: none; }
+body.bc-idle .bc-ctl { opacity: 0; pointer-events: none; }
+.bc-stage-box { position: fixed; inset: 0; z-index: 400; background: #0d0d0c; overflow: hidden; }
+.bc-stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; overflow: hidden; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.45; --fz: 1; }
+.bc-stage *, .bc-stage *::before, .bc-stage *::after { box-sizing: border-box; }
+.bc-stage b { font-weight: 700; }
+.bc-stage .m, .bc-stage .num, .bc-cdn, .bc-bn span, .bc-ring .sec2 { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.bc-plain { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+.bc-notice { background: var(--card); border-radius: 22px; padding: 36px 44px; box-shadow: var(--shadow); text-align: center; max-width: 480px; }
+.bc-notice b { font-size: 20px; } .bc-notice p { color: var(--sub); margin: 12px 0 20px; }
+
+/* 도구 줄 */
+.bc-ctl { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: rgba(33,33,31,.94); color: var(--band-ink); font-size: 20px; transition: opacity .4s; white-space: nowrap; }
+.bc-ctl button { font: inherit; color: var(--band-ink); background: #34332F; border: 0; border-radius: 10px; padding: 8px 16px; cursor: pointer; }
+.bc-ctl .quit { background: #5a3a2c; }
+.bc-ctl-note { color: var(--band-sub); font-size: 17px; margin: 0 8px; }
+.bc-ctl kbd { font-family: var(--mono); background: #555; border-radius: 5px; padding: 0 7px; font-size: 16px; }
+.bc-down { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 20; background: var(--bad-bg); color: var(--bad-tag); border-radius: 12px; padding: 8px 20px; font-size: 22px; font-weight: 700; }
+
+/* 경기 머리 띠 */
+.bc-band { flex: none; background: var(--band); color: var(--band-ink); border-radius: 0 0 56px 56px; padding: 14px 64px 22px; position: relative; }
+.bc-top { display: flex; align-items: center; gap: 28px; font-size: 22px; color: var(--band-sub); height: 36px; }
+.bc-pg { margin-left: auto; font-family: var(--mono); font-size: 24px; color: var(--band-sub); } .bc-pg b { color: var(--band-ink); }
+.bc-live { display: inline-flex; align-items: center; gap: 8px; background: var(--bad-band); color: #2a1308; font-weight: 700; padding: 2px 14px; border-radius: 99px; font-size: 20px; }
+.bc-live i { width: 11px; height: 11px; border-radius: 50%; background: #2a1308; animation: bc-blink 1.4s infinite; }
+@keyframes bc-blink { 50% { opacity: .25; } }
+.bc-segs { display: flex; gap: 6px; margin: 8px 0 0; } .bc-segs i { flex: 1; height: 4px; background: rgba(255,255,255,.2); } .bc-segs i.d { background: var(--bad-band); } .bc-segs i.c { background: var(--band-ink); }
+.bc-bt-main { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 8px; }
+.bc-bn { display: flex; align-items: baseline; gap: 14px; } .bc-bn span { font-size: 100px; font-weight: 600; line-height: 1; letter-spacing: -.02em; } .bc-bn small { font-size: 22px; color: var(--band-sub); }
+.bc-bcat { font-size: 22px; color: var(--band-sub); margin-top: 6px; max-width: 1200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-bt-r { display: flex; align-items: center; gap: 22px; }
+.bc-myscore, .bc-alive { display: flex; flex-direction: column; align-items: flex-end; font-size: 20px; color: var(--band-sub); line-height: 1.2; }
+.bc-myscore b { font-family: var(--mono); font-size: 40px; font-weight: 600; color: var(--band-ink); } .bc-myscore b small { font-family: var(--sans); font-size: 20px; color: var(--band-sub); font-weight: 500; margin-left: 4px; }
+.bc-alive { flex-direction: row; align-items: baseline; gap: 6px; } .bc-alive small { margin-right: 8px; } .bc-alive b { font-family: var(--mono); font-size: 44px; color: var(--band-ink); } .bc-alive span { font-size: 22px; }
+.bc-ring { width: 112px; height: 112px; position: relative; flex: none; }
+.bc-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.bc-ring circle { fill: none; stroke-width: 6; } .bc-ring .bgc { stroke: var(--band-line); } .bc-ring .fgc { stroke: var(--sage); stroke-linecap: round; }
+/* 줄어드는 애니메이션은 battle.css 의 bt-ring · bt-bar · bt-hurry-* 를 그대로 쓴다 (Battle.tsx useDrainVars) */
+.bc-ring.run .fgc { animation: bt-ring var(--dur) linear var(--dd) forwards, bt-hurry-stroke 1ms linear var(--hd) forwards; }
+.bc-ring.run .sec2 { animation: bt-hurry-color 1ms linear var(--hd) forwards; }
+.bc-ring.done .fgc { stroke: var(--band-line); }
+.bc-ring .sec2 { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 600; color: var(--band-ink); }
+.bc-ring.done .sec2 { font-family: var(--sans); font-size: 26px; font-weight: 700; color: var(--band-sub); }
+.bc-bq { font-size: calc(46px * var(--fz)); font-weight: 700; line-height: 1.34; margin-top: 4px; max-width: 1640px; word-break: keep-all; white-space: pre-wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.bc-bq.s1 { font-size: calc(38px * var(--fz)); } .bc-bq.s2 { font-size: calc(32px * var(--fz)); }
+.bc-bq pre, .bc-bq .code { font-size: .6em; max-height: 200px; overflow: hidden; }
+.bc-vline { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; min-height: 40px; }
+.bc-verdict { font-size: 28px; font-weight: 700; display: flex; align-items: center; gap: 12px; } .bc-verdict.ok { color: var(--sage); } .bc-verdict.mid { color: var(--band-ink); }
+.bc-verdict .m { font-weight: 600; font-size: 26px; }
+.bc-vr { font-size: 26px; color: var(--band-ink); } .bc-vr b { color: var(--sage); } .bc-vr.off { color: var(--band-sub); font-size: 22px; }
+.bc-sdots { display: inline-flex; gap: 8px; flex-wrap: wrap; } .bc-sdots i { width: 16px; height: 16px; border-radius: 50%; background: var(--band-line); } .bc-sdots i.on { background: var(--sage); } .bc-sdots i.x { background: transparent; box-shadow: inset 0 0 0 2px var(--bad-band); }
+.bc-tbar { height: 6px; border-radius: 3px; background: var(--band-line); margin-top: 12px; overflow: hidden; } .bc-tbar i { display: block; height: 100%; background: var(--sage); transform-origin: left center; }
+.bc-tbar.done i { transform: scaleX(0); }
+.bc-tbar.run i { animation: bt-bar var(--dur) linear var(--dd) forwards, bt-hurry-bg 1ms linear var(--hd) forwards; }
+
+/* 패널 · 본문 */
+.bc-panel { background: var(--card); border-radius: 26px; padding: 22px 28px; box-shadow: var(--shadow); min-width: 0; }
+.bc-ph { display: flex; justify-content: space-between; align-items: baseline; font-size: 22px; margin-bottom: 14px; gap: 16px; } .bc-ph b { font-size: 24px; } .bc-ph > span { color: var(--faint); font-size: 21px; text-align: right; }
+.bc-body { flex: 1; min-height: 0; padding: 20px 64px 28px; display: flex; gap: 24px; }
+.bc-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+.bc-av { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 24px; flex: none; }
+.bc-av.hi { background: var(--ok); }
+.bc-tag { font-size: 21px; font-weight: 700; padding: 4px 16px; border-radius: 8px; background: var(--wait-bg); color: var(--wait-ink); white-space: nowrap; margin-left: auto; } .bc-tag.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.bc-stage em.host { font-style: normal; font-size: 18px; background: var(--ink); color: #fff; border-radius: 8px; padding: 2px 10px; margin-left: 10px; font-weight: 700; vertical-align: 2px; }
+
+/* 보기 (앱 .choice · .ox-btn 모양) */
+.bc-chp { padding: 20px; flex: none; }
+.bc-chs { display: grid; gap: 16px; } .bc-chs.choice, .bc-chs.ox { grid-template-columns: 1fr 1fr; }
+.bc-chb { display: flex; align-items: center; gap: 20px; background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 8px 26px; min-height: 108px; font-size: 34px; line-height: 1.3; font-weight: 700; min-width: 0; }
+.bc-chs.many .bc-chb { min-height: 80px; font-size: 28px; } .bc-chs.many { gap: 12px; }
+.bc-chb .cn { width: 52px; height: 52px; border-radius: 50%; background: var(--wait-bg); display: inline-flex; align-items: center; justify-content: center; font-size: 28px; color: var(--wait-ink); flex: none; }
+.bc-chb .tx { flex: 1; word-break: keep-all; min-width: 0; } .bc-chb em, .bc-oxb em { font-style: normal; font-family: var(--mono); font-size: 30px; font-weight: 600; color: var(--sub); }
+.bc-chb.ok, .bc-oxb.ok { background: var(--hl); border-color: var(--sage); } .bc-chb.ok .cn { background: var(--ok); color: #fff; } .bc-chb.ok em, .bc-oxb.ok em { color: var(--ok-ink); }
+.bc-chb.dim, .bc-oxb.dim { opacity: .6; }
+.bc-oxb { background: var(--card); border: 2px solid var(--line); border-radius: 22px; min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.bc-oxb b { font-family: var(--mono); font-size: 120px; line-height: 1; font-weight: 600; } .bc-oxb span { font-size: 34px; font-weight: 700; }
+.bc-oxb.dim b, .bc-oxb.dim span { color: var(--faint); }
+.bc-short { border: 2px solid var(--line); border-radius: 22px; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px 28px; text-align: center; }
+.bc-short b { font-size: 44px; word-break: keep-all; } .bc-short span { font-size: 28px; color: var(--sub); } .bc-short small { font-size: 24px; color: var(--ok-ink); font-weight: 700; }
+.bc-short.ok { background: var(--hl); border-color: var(--sage); }
+
+/* 제출 현황 · 해설 */
+.bc-subc { flex: 1; min-height: 0; overflow: hidden; }
+.bc-sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.bc-sg .bc-av { width: 44px; height: 44px; font-size: 20px; }
+.bc-sg { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-radius: 16px; background: var(--bg); box-shadow: inset 0 0 0 2px transparent; min-width: 0; } .bc-sg b { display: block; font-size: 26px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bc-sg small { font-size: 20px; line-height: 1.2; color: var(--faint); }
+.bc-sg > span { min-width: 0; }
+.bc-sg.s-in { box-shadow: inset 0 0 0 2px var(--sage); background: var(--card); } .bc-sg.s-in small { color: var(--ok-ink); }
+.bc-sg.s-locked { box-shadow: inset 0 0 0 2px #F2B59C; background: #FFF8F4; } .bc-sg.s-locked small { color: var(--bad-tag); } .bc-sg.s-out { opacity: .5; }
+.bc-exc { flex: 1; min-height: 0; overflow: hidden; }
+.bc-exb { display: flex; align-items: center; gap: 14px; background: var(--band); color: var(--band-ink); border-radius: 16px; padding: 12px 20px; font-size: 30px; } .bc-exb .al { font-size: 20px; color: var(--band-sub); } .bc-exb b { color: var(--sage); }
+.bc-ex { margin: 14px 4px 0; font-size: calc(27px * var(--fz)); line-height: 1.55; white-space: pre-wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.bc-ex.none { color: var(--faint); }
+
+/* 순위판 */
+.bc-rankp { width: 700px; flex: none; position: relative; min-height: 0; overflow: hidden; }
+.bc-board { position: relative; margin-top: 4px; }
+.bc-rr { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 18px; padding: 0 16px; border-radius: 16px; background: transparent; transition: top 1.2s cubic-bezier(.3,.7,.2,1), background .6s, opacity .6s; }
+.bc-rr.stat { position: static; margin-bottom: 8px; height: 70px; }
+.bc-rr.hid { display: none; }
+.bc-rr.hi { background: var(--sage-bg); }
+.bc-rr .rk { width: 36px; text-align: center; font-family: var(--mono); font-size: 28px; font-weight: 600; color: var(--sub); }
+.bc-rr .rn { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; } .bc-rr .rn b { font-size: 30px; display: flex; align-items: center; gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bc-rr .rn small { font-size: 21px; color: var(--faint); white-space: nowrap; }
+.bc-rr .rn i { font-style: normal; font-size: 24px; } .bc-rr .up { color: var(--ok); } .bc-rr .dn { color: var(--bad); }
+.bc-rr .sb.s-in { color: var(--ok-ink); } .bc-rr .sb.s-bad { color: var(--bad-tag); } .bc-rr .sb.s-out { color: var(--off); }
+.bc-rr .sc { margin-left: auto; text-align: right; display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; line-height: 1.1; white-space: nowrap; min-width: 190px; }
+.bc-rr .sc b { font-size: 36px; font-weight: 600; } .bc-rr .sc small { font-size: 20px; color: var(--faint); }
+.bc-rr .gain { font-family: var(--mono); font-size: 24px; font-weight: 600; color: var(--ok); margin-left: 12px; animation: bc-gain .5s; }
+@keyframes bc-gain { from { opacity: 0; } to { opacity: 1; } }
+.bc-rr.dead { opacity: .5; } .bc-rr.dead .rn b { text-decoration: line-through; }
+.bc-board.dense .bc-av { width: 36px; height: 36px; font-size: 17px; } .bc-board.dense .rn b { font-size: 24px; } .bc-board.dense .rn small { font-size: 17px; } .bc-board.dense .sc b { font-size: 28px; } .bc-board.dense .rk { font-size: 22px; } .bc-board.dense .gain { font-size: 18px; }
+.bc-rnote { margin: 12px 0 0; color: var(--sub); font-size: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* 대기 */
+.bc-wh { padding-top: 16px; } .bc-wh h1 { font-size: 64px; line-height: 1.1; margin: 0; font-weight: 700; } .bc-wh h1 small { font-size: 26px; color: var(--band-sub); font-weight: 500; margin-left: 14px; font-family: var(--mono); }
+.bc-chips2 { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; } .bc-chips2 span { border: 1px solid var(--band-line); border-radius: 14px; padding: 6px 18px; font-size: 24px; background: #2a2927; }
+.bc-cdc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; } .bc-cdc small { font-size: 30px; color: var(--sub); }
+.bc-cdn { font-size: 280px; font-weight: 600; line-height: 1.05; animation: bc-pop .5s; } .bc-cdw { font-size: 120px; font-weight: 700; line-height: 1.3; color: var(--faint); } .bc-cdc p { color: var(--sub); font-size: 26px; margin: 18px 0 0; }
+@keyframes bc-pop { 0% { transform: scale(1.3); opacity: 0; } 40% { transform: scale(1); opacity: 1; } }
+
+/* 결과 */
+.bc-rband { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 4px; }
+.bc-rl h1 { font-size: 56px; margin: 4px 0 0; line-height: 1.1; font-weight: 700; } .bc-rl h1 small { font-size: 26px; color: var(--band-sub); font-weight: 500; margin-left: 14px; } .bc-rl p { color: var(--band-sub); font-size: 22px; margin: 4px 0 0; }
+.bc-podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; margin-top: 12px; width: 940px; }
+.bc-pod { display: flex; flex-direction: column; align-items: center; gap: 4px; } .bc-pod .nm { font-size: 30px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bc-pod .sc { font-family: var(--mono); font-size: 24px; color: var(--band-sub); }
+.bc-pod .blk { width: 100%; border-radius: 18px 18px 0 0; background: #2C2C29; border: 1px solid var(--band-line); border-bottom: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; font-family: var(--mono); font-size: 44px; font-weight: 600; color: var(--band-sub); }
+.bc-pod.p1 .blk { height: 140px; background: var(--sage); border-color: var(--sage); color: #16281d; } .bc-pod.p2 .blk { height: 100px; color: var(--band-ink); } .bc-pod.p3 .blk { height: 70px; }
+.bc-pod .bc-av.wh { background: var(--band-ink); color: var(--band); width: 64px; height: 64px; font-size: 28px; } .bc-pod.p1 .bc-av.wh { width: 80px; height: 80px; font-size: 34px; box-shadow: 0 0 0 4px var(--sage); }
+.bc-band.result { padding-bottom: 0; }
+.bc-res-me { display: flex; gap: 14px; padding-bottom: 22px; } .bc-res-me > div { border: 1px solid var(--band-line); border-radius: 18px; padding: 12px 22px; display: flex; flex-direction: column; min-width: 150px; }
+.bc-res-me .k { font-size: 20px; color: var(--band-sub); } .bc-res-me .v { font-family: var(--mono); font-size: 40px; font-weight: 600; line-height: 1.2; } .bc-res-me .v small { font-family: var(--sans); font-size: 20px; color: var(--band-sub); font-weight: 500; margin-left: 4px; } .bc-res-me .hot .v { color: var(--sage); }
+.bc-rbody .bc-rt { width: 1000px; flex: none; overflow: hidden; } .bc-rbody .bc-acc { flex: 1; overflow: hidden; }
+.bc-rows { display: flex; flex-direction: column; } .bc-tr { display: flex; align-items: center; gap: 18px; height: 58px; padding: 0 16px; border-bottom: 1px solid var(--line2); } .bc-tr:last-child { border-bottom: 0; } .bc-tr.hi { background: var(--sage-bg); border-radius: 14px; border-bottom: 0; }
+.bc-tr .rk { font-family: var(--mono); font-size: 28px; font-weight: 600; color: var(--sub); width: 36px; text-align: center; }
+.bc-tr .bc-av { width: 44px; height: 44px; font-size: 20px; }
+.bc-tr .n { font-size: 30px; width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bc-tr .ex { color: var(--sub); font-size: 24px; margin-left: 20px; }
+.bc-tr .sc { margin-left: auto; display: flex; align-items: baseline; gap: 6px; } .bc-tr .sc b { font-size: 34px; font-weight: 600; } .bc-tr .sc small { font-size: 20px; color: var(--faint); }
+.bc-arows { display: flex; flex-direction: column; } .bc-ar { display: grid; grid-template-columns: 40px 1fr 220px 80px; align-items: center; gap: 16px; height: 38px; font-size: 21px; }
+.bc-ar .no { width: 30px; height: 30px; border-radius: 50%; background: var(--hl); color: var(--ok-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-family: var(--mono); font-weight: 600; } .bc-ar.hard .no { background: var(--bad-bg); color: var(--bad-tag); }
+.bc-ar .aq { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bc-ar .abar { height: 16px; border-radius: 8px; background: var(--wait-bg); overflow: hidden; } .bc-ar .abar i { display: block; height: 100%; background: var(--ok); border-radius: 8px; } .bc-ar.hard .abar i { background: var(--bad-band); } .bc-ar b.m { text-align: right; font-size: 22px; font-family: var(--mono); }

@@ -4,12 +4,12 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { serve } from '@hono/node-server';
 import { WebSocket } from 'ws';
-import { battleMixLabel, battleQuota, battleRanks, battleRanksFor, battlePoints, gradeAnswer, type BattleServerMsg, type Item } from '@quiz/core';
+import { battleMixLabel, battleQuota, battleRanks, battleRanksFor, battlePoints, gradeAnswer, type BattleServerMsg, type BattleWatchMsg, type Item } from '@quiz/core';
 import { makeTestApp, ORIGIN, login } from './helpers.ts';
 import { createUser } from '../src/auth.ts';
 import { createReport } from '../src/social.ts';
 import { all, get, run } from '../src/db.ts';
-import { attachBattle, battleItems, battleMixData, battleMixPrio, battlePool, battleUsable, BattleHub, orderBattleItems, pickBattleItems, setBattleHub, type Client } from '../src/battle.ts';
+import { attachBattle, battleItems, battleMixData, battleMixPrio, battlePool, battleUsable, BattleHub, orderBattleItems, pickBattleItems, setBattleHub, type Client, type Watcher } from '../src/battle.ts';
 import { attachShell } from '../src/shell.ts';
 import { liveSummary } from '../src/live.ts';
 
@@ -524,6 +524,117 @@ describe('C 생존전', () => {
   }, 20000);
 });
 
+describe('중계 (관전 전용, 12-21)', () => {
+  const watcher = (userId = u3) => {
+    const msgs: BattleWatchMsg[] = [];
+    const w: Watcher & { msgs: BattleWatchMsg[]; closedN: number; last: <T extends BattleWatchMsg['t']>(t: T) => Extract<BattleWatchMsg, { t: T }> | undefined } = {
+      userId, roomNo: null, msgs, closedN: 0,
+      send: (m) => { msgs.push(JSON.parse(JSON.stringify(m))); },
+      close: () => { w.closedN++; },
+      last: (tt) => [...msgs].reverse().find((m) => m.t === tt) as any,
+    };
+    return w;
+  };
+  const cfg = () => ({ subject, exam, scope: { kind: 'set', paths: [setPath] }, n: 10, sec: 15, max: 3, visible: true });
+
+  it('관전자는 인원 · 준비 · 시작 조건에 안 들어가고, 참가자 메시지에 중계 정보가 없다', () => {
+    const no = hub.create(t.admin.id, '운영자', { ...cfg(), mode: 'score' });
+    const a = fake(t.admin.id, '운영자'), b = fake(u2, '민지');
+    for (const x of [a, b]) { hub.open(x); hub.message(x, { t: 'join', no }); }
+    const ws = Array.from({ length: 5 }, () => watcher(u2));   // 참가자 본인 계정으로 열어도 참가 연결을 닫지 않음
+    for (const w of ws) expect(hub.watch(w, no)).toBe(true);
+    expect(b.closedN).toBe(0);
+    expect(hub.summary(hub.rooms.get(no)!).count).toBe(2);
+    expect(hub.liveRooms()[0]).toMatchObject({ count: 2 });
+    expect(a.last('room')!.room.players.length).toBe(2);
+    expect(JSON.stringify(a.msgs)).not.toMatch(/watchers|관전|중계/);
+    hub.message(a, { t: 'start' });   // 민지가 아직 준비 안 함 → 관전자가 있어도 시작 못 함
+    expect(a.last('error')!.code).toBe('not-ready');
+    hub.message(b, { t: 'ready', on: true });
+    hub.message(a, { t: 'start' });
+    expect(hub.rooms.get(no)!.state).toBe('countdown');
+    for (const x of [a, b]) hub.message(x, { t: 'leave' });
+  });
+
+  it('공개 전에는 정답 · 해설 · 고른 답이 없고, 공개 때 참가자와 같은 내용 + 해설, 관전자 메시지는 무시', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'score' });
+    const w = watcher();
+    expect(hub.watch(w, no)).toBe(true);
+    await until(() => w.last('question')?.q.qi === 0);
+    const it0 = itemAt(no, 0);
+    // 관전자가 보낸 어떤 메시지도 방에 영향 없음
+    for (const m of [{ t: 'answer', qi: 0, value: right(it0) }, { t: 'ready', on: true }, { t: 'kick', userId: u2 }, { t: 'chat', text: 'hi' }, { t: 'start' }, { t: 'leave' }, { t: 'config', config: { watch: false } }]) hub.watchMessage(w, m);
+    expect(hub.rooms.get(no)!.config.watch).toBe(true);
+    expect([...(hub.rooms.get(no) as any).players.values()].some((p: any) => p.answers.has(0))).toBe(false);
+    hub.message(a, { t: 'answer', qi: 0, value: right(it0) });
+    hub.message(b, { t: 'answer', qi: 0, value: wrong(it0) });
+    await sleep(5);
+    expect(w.last('progress')).toEqual({ t: 'progress', qi: 0, submitted: expect.arrayContaining([t.admin.id, u2]) });
+    // 늦게 들어온 관전자도 같은 규칙
+    const late = watcher();
+    hub.watch(late, no);
+    for (const x of [w, late]) {
+      const pre = JSON.stringify(x.msgs);
+      expect(x.last('reveal')).toBeUndefined();
+      expect(pre).not.toContain('"answer"'); expect(pre).not.toContain('"display"'); expect(pre).not.toContain('"explanation"'); expect(pre).not.toContain('"picks"'); expect(pre).not.toContain('"value"');
+      expect(x.last('watch')!.room.game!.scores.every((s) => s.score === 0)).toBe(true);
+    }
+    hub.message(c, { t: 'answer', qi: 0, value: right(it0) });   // 모두 냄 → 공개
+    await until(() => !!w.last('reveal') && !!late.last('reveal'));
+    const rv = w.last('reveal')!.r;
+    expect(rv).toEqual({ ...c.last('reveal')!.r, nextMs: rv.nextMs });
+    expect(rv.explanation).toBe(c.last('reveal')!.r.explanation);
+    for (const x of [a, b, c]) hub.message(x, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+    expect(w.last('left')).toMatchObject({ reason: 'closed' }); expect(w.closedN).toBe(1);
+  }, 20000);
+
+  it('경기 도중 늦게 들어오면 현재 문항만, 끝나면 결과를 받고 대기 중 늦게 와도 결과', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'score', n: 2 });
+    await until(() => a.last('question')?.q.qi === 0);
+    const w = watcher(); hub.watch(w, no);
+    expect(w.msgs.map((m) => m.t)).toEqual(['watch', 'question']);
+    expect(JSON.stringify(w.msgs)).not.toContain('explanation');
+    for (const x of [a, b, c]) hub.message(x, { t: 'answer', qi: 0, value: right(itemAt(no, 0)) });
+    await until(() => a.last('question')?.q.qi === 1);
+    for (const x of [a, b, c]) hub.message(x, { t: 'answer', qi: 1, value: right(itemAt(no, 1)) });
+    await until(() => !!w.last('end'));
+    expect(w.last('end')!.end).not.toHaveProperty('mine');
+    expect(w.last('end')!.end.questions.length).toBe(2);
+    const late = watcher(); hub.watch(late, no);
+    expect(late.last('end')!.end.ranking.length).toBe(3);
+    for (const x of [a, b, c]) hub.message(x, { t: 'leave' });
+  }, 20000);
+
+  it('중간에 모두 나가 끝나도 공개 안 된 문항 정답은 안 나감', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'score', n: 3 });
+    await until(() => a.last('question')?.q.qi === 0);
+    const w = watcher(); hub.watch(w, no);
+    for (const x of [a, b, c]) hub.message(x, { t: 'leave' });
+    await until(() => !hub.rooms.has(no));
+    expect(JSON.stringify(w.msgs)).not.toMatch(/"answer"|"display"/);
+  }, 20000);
+
+  it('중계 꺼진 방은 거부 · 설정 바꾸면 관전자 정리 · 방당 상한 · 없는 방', () => {
+    const off = hub.create(t.admin.id, '운영자', { ...cfg(), mode: 'score', watch: false });
+    const w0 = watcher(); expect(hub.watch(w0, off)).toBe(false);
+    expect(w0.last('error')!.code).toBe('no-watch');
+    expect(hub.summary(hub.rooms.get(off)!).watch).toBe(false);
+    const w1 = watcher(); expect(hub.watch(w1, '0000')).toBe(false); expect(w1.last('error')!.code).toBe('no-room');
+    const no = hub.create(t.admin.id, '운영자', { ...cfg(), mode: 'score' });   // 옛 설정(watch 없음)은 켬
+    expect(hub.rooms.get(no)!.config.watch).toBe(true);
+    const a = fake(t.admin.id, '운영자'); hub.open(a); hub.message(a, { t: 'join', no });
+    const ws = Array.from({ length: 50 }, () => watcher());
+    for (const w of ws) expect(hub.watch(w, no)).toBe(true);
+    const over = watcher(); expect(hub.watch(over, no)).toBe(false); expect(over.last('error')!.code).toBe('watch-full');
+    hub.message(a, { t: 'config', config: { watch: false } });
+    expect(hub.rooms.get(no)!.config.watch).toBe(false);
+    expect(ws.every((w) => w.closedN === 1 && w.last('left')!.reason === 'off')).toBe(true);
+    expect(JSON.stringify(a.msgs)).not.toMatch(/관전|중계/);
+    hub.message(a, { t: 'leave' });
+  });
+});
+
 describe('웹소켓', () => {
   let server: Server;
   let base = '';
@@ -583,6 +694,17 @@ describe('웹소켓', () => {
     expect(end.ranking[0].userId).toBe(t.admin.id);
     expect(end.ranking[1]).toMatchObject({ userId: u2, correct: 5 });
     expect(end.mine.filter((m: any) => m.correct).length).toBe(5);
+    // 중계 연결: 참가 연결과 따로, 참가 연결을 닫지 않고, 보내도 무시
+    const W = await new Promise<{ ws: WebSocket; msgs: any[] }>((resolve) => {
+      const msgs: any[] = []; const ws = new WebSocket(base + '/api/battle/ws?watch=' + no, { headers: { origin: ORIGIN, cookie: ca } });
+      ws.on('message', (raw) => msgs.push(JSON.parse(raw.toString()))); ws.on('open', () => resolve({ ws, msgs }));
+    });
+    await until(() => W.msgs.some((m) => m.t === 'watch'));
+    W.ws.send(JSON.stringify({ t: 'start' }));
+    await sleep(60);
+    expect(A.ws!.readyState).toBe(WebSocket.OPEN);
+    expect(W.msgs.find((m) => m.t === 'watch').room.no).toBe(no);
+    W.ws.close();
     A.ws!.close(); B.ws!.close();
   }, 20000);
 });

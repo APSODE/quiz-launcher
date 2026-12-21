@@ -30,7 +30,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
   ];
   const logout = async () => { try { await api.logout(); } catch { /* 무시 */ } me.value = null; navigate('/login'); };
   // 대결 경기 화면(문항 · 정답 공개)도 자기 띠를 그린다
-  const hideBar = !!user && (PLAY_ROUTES.has(segments(path)[0] ?? '') || (segments(path)[0] === 'battle' && !!segments(path)[1] && battlePlaying(battle.value)));
+  const hideBar = !!user && (PLAY_ROUTES.has(segments(path)[0] ?? '') || (segments(path)[0] === 'battle' && segments(path)[2] === 'watch') || (segments(path)[0] === 'battle' && !!segments(path)[1] && battlePlaying(battle.value)));
   return (
     <>
       {!hideBar && (

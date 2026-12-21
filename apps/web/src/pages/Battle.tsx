@@ -38,7 +38,7 @@ function Av({ nick, cls }: { nick: string; cls?: string }) {
 // 시간 원 · 막대는 CSS 애니메이션(남은 시간 = 길이, 지난 시간 = 음수 지연)이라 메인 스레드가 바빠도 줄어든다.
 
 /** until 이 지날 때까지 ms 마다 지금 시각으로 다시 그리기 (그 컴포넌트만) */
-function useNowUntil(until: number, ms = 250): number {
+export function useNowUntil(until: number, ms = 250): number {
   const [now, setNow] = useState(Date.now);
   const on = until > now;
   useEffect(() => {
@@ -50,7 +50,7 @@ function useNowUntil(until: number, ms = 250): number {
   return now;
 }
 /** 남은 초 (올림). min 아래로는 안 내려감 */
-function Secs({ until, min = 0 }: { until: number; min?: number }) {
+export function Secs({ until, min = 0 }: { until: number; min?: number }) {
   const now = useNowUntil(until);
   return <>{Math.max(min, Math.ceil((until - now) / 1000))}</>;
 }
@@ -67,7 +67,7 @@ function useWakeAt(at: number | null | undefined) {
 }
 /** CSS 애니메이션 변수: --dur 전체 길이, --dd 이미 지난 만큼 음수 지연, --hd 남은 hurryMs 가 되는 시각까지 지연.
  *  until 이 바뀌면 요소 key 를 바꿔 애니메이션을 처음부터 다시 건다(지연만 바꾸면 시작 시각이 어긋남). */
-function useDrainVars(until: number, dur: number, hurryMs?: number) {
+export function useDrainVars(until: number, dur: number, hurryMs?: number) {
   return useMemo(() => {
     const left = Math.max(0, Math.min(dur, until - Date.now()));
     return { '--dur': dur + 'ms', '--dd': -(dur - left) + 'ms', '--hd': (hurryMs == null ? 864e5 : left - hurryMs) + 'ms' } as Record<string, string>;
@@ -120,6 +120,11 @@ export function BattleLobby() {
     if (!/^\d{4}$/.test(v)) { toast('방 번호 4자리를 넣어 주세요', 'err'); return; }
     navigate('/battle/' + v);
   };
+  const watchCode = () => {
+    const v = code.trim();
+    if (!/^\d{4}$/.test(v)) { toast('방 번호 4자리를 넣어 주세요', 'err'); return; }
+    navigate('/battle/' + v + '/watch');
+  };
   return <>
     <section class="phead"><div class="phead-in">
       <h1>실시간 대결</h1>
@@ -147,7 +152,8 @@ export function BattleLobby() {
               <div class="rinfo"><b>{r.name}</b><span class="d">{r.subject} · {examShort(r.exam)} · {r.scopeLabel}</span>
                 <span class="meta"><ModeTag m={r.mode} />{r.mix && BATTLE_MIX_INFO[r.mix.kind] && <span class="mixtag">{BATTLE_MIX_INFO[r.mix.kind].name} 많이</span>}<span><span class="m">{r.n}</span>문제</span><span>문항당 <span class="m">{r.sec}</span>초</span>{play && <span class="pill">경기 중 {r.qi}/{r.total}{r.alive != null ? ` · 남은 ${r.alive}명` : ''}</span>}</span></div>
               <div class="rppl"><span class="avs">{r.faces.slice(0, 4).map((n) => <Av key={n} nick={n} cls="s" />)}</span><span><span class="m">{r.count}</span>/{r.max}명</span></div>
-              {play ? <button class="btn ghost sm" disabled>경기 중</button> : full ? <button class="btn ghost sm" disabled>꽉 찼어요</button> : <a class="btn sm" href={'/battle/' + r.no}>들어가기</a>}
+              <div class="rbtns">{r.watch !== false && <a class="btn ghost sm" href={'/battle/' + r.no + '/watch'} title="참가하지 않고 큰 화면으로 구경해요">중계 보기</a>}
+                {play ? <button class="btn ghost sm" disabled>경기 중</button> : full ? <button class="btn ghost sm" disabled>꽉 찼어요</button> : <a class="btn sm" href={'/battle/' + r.no}>들어가기</a>}</div>
             </div>
           );
         })}
@@ -157,7 +163,7 @@ export function BattleLobby() {
       <div class="make-card"><span class="k">과목 · 범위 · 방식을 고르고 친구를 부르세요</span><span class="v">새 대결 방 만들기</span>
         <button class="go" onClick={() => setMaking(true)}>방 만들기 <span class="m">→</span></button></div>
       <div class="panel side-card"><div class="side-head">방 번호로 들어가기<span class="m m2">숫자 4자리</span></div>
-        <form class="code-join" onSubmit={join}><input class="input m" inputMode="numeric" maxLength={4} placeholder="0000" aria-label="방 번호" value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ''))} /><button class="btn">들어가기</button></form>
+        <form class="code-join" onSubmit={join}><input class="input m" inputMode="numeric" maxLength={4} placeholder="0000" aria-label="방 번호" value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ''))} /><button class="btn">들어가기</button><button type="button" class="btn ghost" onClick={watchCode} title="참가하지 않고 큰 화면으로 구경해요">중계</button></form>
         <p class="note" style={{ marginTop: 8 }}>목록에 숨긴 방도 번호로 들어갈 수 있어요.</p></div>
       <StudyingAll live={live} m={manifest.value} />
       <RulePanel />
@@ -220,7 +226,7 @@ function NumField({ label, unit, value, min, max, disabled, note, onChange }: {
 
 // 방 만들기 · 설정 바꾸기 창
 type Draft = {
-  subject: string; exam: Exam; kind: BattleScope['kind']; units: string[]; paths: string[]; n: number; sec: number; max: number; mode: BattleMode; visible: boolean;
+  subject: string; exam: Exam; kind: BattleScope['kind']; units: string[]; paths: string[]; n: number; sec: number; max: number; mode: BattleMode; visible: boolean; watch: boolean;
   mix: BattleMixKind; share: BattleMixShare; order: BattleOrder;
 };
 type MixCnt = { wrong: number; new: number; hard: number };
@@ -269,7 +275,7 @@ function MakeDialog({ initial: init, edit, roomNo, onClose, onSubmit }: { initia
   const [d, setD] = useState<Draft>(() => ({
     subject: init?.subject ?? first?.subject ?? '', exam: init?.exam ?? first?.exams[first.exams.length - 1] ?? '기말고사',
     kind: init?.scope.kind ?? 'all', units: init?.scope.kind === 'unit' ? init.scope.units : [], paths: init?.scope.kind === 'set' ? init.scope.paths : [],
-    n: init?.n ?? 10, sec: init?.sec ?? 15, max: init?.max ?? 8, mode: init?.mode ?? 'score', visible: init?.visible ?? true,
+    n: init?.n ?? 10, sec: init?.sec ?? 15, max: init?.max ?? 8, mode: init?.mode ?? 'score', visible: init?.visible ?? true, watch: init?.watch !== false,
     ...(() => { const x = battleMixOf(init); return { mix: x.mix.kind, share: x.mix.share, order: x.order }; })(),
   }));
   const [notes, setNotes] = useState<{ n?: string; max?: string }>({});
@@ -308,7 +314,7 @@ function MakeDialog({ initial: init, edit, roomNo, onClose, onSubmit }: { initia
   const submit = async () => {
     if (!ok) return;
     setBusy(true);
-    try { await onSubmit({ subject: d.subject, exam: d.exam, scope, n: Math.min(d.n, avail!), sec: d.sec, max: Math.min(d.max, users), mode: d.mode, visible: d.visible, mix: { kind: d.mix, share: d.share }, order: d.order }); }
+    try { await onSubmit({ subject: d.subject, exam: d.exam, scope, n: Math.min(d.n, avail!), sec: d.sec, max: Math.min(d.max, users), mode: d.mode, visible: d.visible, watch: d.watch, mix: { kind: d.mix, share: d.share }, order: d.order }); }
     finally { setBusy(false); }
   };
   const est = battleEstMin(d.n, d.sec);
@@ -356,6 +362,8 @@ function MakeDialog({ initial: init, edit, roomNo, onClose, onSubmit }: { initia
           </div>
           <label class="sw"><span><span class="t">열린 방 목록에 보이기</span><span class="d">끄면 방 번호를 아는 사람만 들어와요</span></span>
             <span class="switch"><input type="checkbox" checked={d.visible} onChange={(e) => up({ visible: (e.target as HTMLInputElement).checked })} /></span></label>
+          <label class="sw"><span><span class="t">중계 허용</span><span class="d">켜면 로그인한 누구나 방 번호로 중계 화면(보기만 하는 큰 화면)을 볼 수 있어요. 참가자 수에는 안 들어가요</span></span>
+            <span class="switch"><input type="checkbox" checked={d.watch} onChange={(e) => up({ watch: (e.target as HTMLInputElement).checked })} /></span></label>
         </div>
       </div>
       <div class="mk-foot">
@@ -414,7 +422,7 @@ function ConfChips({ room, onEdit }: { room: BattleRoomView; onEdit?: () => void
   const c = room.config;
   const mixL = battleMixLabel(c);
   return (<>
-    <div class="conf-chips"><span>{c.subject} · {examShort(c.exam)}</span><span>{room.scopeLabel}</span><span><span class="m">{c.n}</span>문제{room.short && <> → <span class="m">{room.short.have}</span></>}</span><span>문항당 <span class="m">{c.sec}</span>초</span><span>방식 {BATTLE_MODE_INFO[c.mode].letter} · {modeName(c.mode)}</span><span>최대 <span class="m">{c.max}</span>명</span>{!c.visible && <span>목록에 안 보임</span>}{mixL && <span class="mixc">{mixL}</span>}
+    <div class="conf-chips"><span>{c.subject} · {examShort(c.exam)}</span><span>{room.scopeLabel}</span><span><span class="m">{c.n}</span>문제{room.short && <> → <span class="m">{room.short.have}</span></>}</span><span>문항당 <span class="m">{c.sec}</span>초</span><span>방식 {BATTLE_MODE_INFO[c.mode].letter} · {modeName(c.mode)}</span><span>최대 <span class="m">{c.max}</span>명</span>{!c.visible && <span>목록에 안 보임</span>}{c.watch === false && <span>중계 안 됨</span>}{mixL && <span class="mixc">{mixL}</span>}
       {onEdit && <button class="edit" onClick={onEdit}>설정 바꾸기</button>}</div>
     {mixL && <p class="mix-sum">{battleMixSummary(c)}</p>}
   </>);
@@ -442,7 +450,7 @@ function RoomScreen({ b }: { b: BattleUi }) {
     <section class="phead"><div class="phead-in">
       <a class="back" href="/battle">← 로비</a>
       <h1>{room.name}<span class="aside">방 {room.no}</span></h1>
-      <div class="room-code"><span class="m m2">방장: {isHost ? '나' : host?.nick ?? '-'} · 대기 중</span><button onClick={copy}>방 번호 복사</button></div>
+      <div class="room-code"><span class="m m2">방장: {isHost ? '나' : host?.nick ?? '-'} · 대기 중</span><button onClick={copy}>방 번호 복사</button>{room.config.watch !== false && <button onClick={() => { window.open('/battle/' + room.no + '/watch', '_blank'); }} title="교실 TV · 다른 모니터에 띄울 큰 화면(보기만 해요)">중계 화면 열기 (새 창)</button>}</div>
       <ConfChips room={room} onEdit={isHost ? () => setEditing(true) : undefined} />
     </div></section>
     {b.status === 'down' && <div class="drop-bar">연결이 끊겼어요 · 다시 연결하는 중 <button class="btn sm" onClick={reconnectNow}>지금 다시 연결</button></div>}

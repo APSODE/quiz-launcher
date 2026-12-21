@@ -11,6 +11,7 @@ import './styles/endless.css';
 import './styles/hide.css';
 import './styles/numeric.css';
 import './styles/battle.css';
+import './styles/battle-watch.css';
 import { api, setUnauthorizedHandler, flushPending, ApiError } from './api.ts';
 import { me, booted, loadManifest, loadPrefs, watchUpdates } from './state.ts';
 import { route, navigate, segments } from './lib/router.ts';
@@ -31,6 +32,7 @@ import { ReviewPage } from './pages/Review.tsx';
 import { AdminPage } from './pages/admin/Admin.tsx';
 import { HiddenPage } from './pages/Hidden.tsx';
 import { BattleLobby, BattleRoomPage } from './pages/Battle.tsx';
+import { BattleWatchPage } from './pages/BattleWatch.tsx';
 import { loadHidden } from './lib/hidden.ts';
 
 const PUBLIC = (path: string) => path === '/login' || path.startsWith('/join/') || path.startsWith('/reset/');
@@ -79,7 +81,8 @@ function Routes() {
     case 'vocab': { const c = subjExam(query); return c ? <VocabPage {...c} /> : <NotFound />; }
     case 'terms': { const c = subjExam(query); return c ? <TermsPage {...c} /> : <NotFound />; }
     case 'practice': { const c = subjExam(query); const id = query.get('id'); return c && id ? <PracticePage {...c} id={id} /> : <NotFound />; }
-    case 'battle': return segs[1] && /^\d{4}$/.test(segs[1]) ? <BattleRoomPage key={segs[1]} no={segs[1]} /> : segs[1] ? <NotFound /> : <BattleLobby />;
+    case 'battle': if (segs[1] && /^\d{4}$/.test(segs[1]) && segs[2] === 'watch' && !segs[3]) return <BattleWatchPage key={segs[1]} no={segs[1]} />;
+      return segs[1] && /^\d{4}$/.test(segs[1]) ? <BattleRoomPage key={segs[1]} no={segs[1]} /> : segs[1] ? <NotFound /> : <BattleLobby />;
     case 'leaderboard': return <LeaderboardPage />;
     case 'upload': return segs[1] === 'plugin' ? <PluginUploadPage /> : <UploadPage />;
     case 'uploads': return segs[1] === 'review' ? <ReviewPage /> : <NotFound />;

@@ -120,6 +120,8 @@ export const battleQuota = (n: number, mix: BattleMix) => (mix.kind === 'even' ?
 export interface BattleConfig {
   subject: string; exam: Exam; scope: BattleScope;
   n: number; sec: number; max: number; mode: BattleMode; visible: boolean;
+  /** 중계 화면(관전 전용) 허용. 없으면(옛 설정) 켬 */
+  watch: boolean;
   /** 출제 성향 (없으면 골고루 · 50) */
   mix: BattleMix;
   /** 나오는 순서 (없으면 섞기) */
@@ -134,6 +136,8 @@ export interface BattleRoomSummary {
   no: string; name: string; host: string; subject: string; exam: Exam; scopeLabel: string;
   n: number; sec: number; max: number; state: BattleState; count: number; faces: string[];
   qi: number; total: number; visible: boolean; mode: BattleMode;
+  /** 중계 화면 허용 */
+  watch: boolean;
   /** C 생존전 경기 중: 남은 사람 수 */
   alive: number | null;
   /** 로비 꼬리표용 출제 성향(골고루면 없음) */
@@ -229,6 +233,27 @@ export type BattleServerMsg =
   | { t: 'end'; end: BattleEnd }
   | { t: 'left'; reason: 'leave' | 'kick' | 'closed' | 'other-tab' | 'restart' }
   | { t: 'error'; code: string; text: string };
+
+/** 중계(관전 전용) 연결이 받는 방 모습. 참가자 전용 정보(채팅 · 내 답 · 설정 창 값)는 없다 */
+export interface BattleWatchView {
+  no: string; name: string; state: BattleState; host: string;
+  subject: string; exam: Exam; scopeLabel: string; mode: BattleMode; n: number; sec: number; max: number;
+  players: { id: number; nick: string; host: boolean; ready: boolean; conn: 'on' | 'drop' | 'gone'; leftEarly: boolean; out: number | null }[];
+  /** 경기 중: 점수는 공개가 끝난 문항까지, submitted = 낸 사람(무엇을 골랐는지 없음) */
+  game: null | { qi: number; total: number; scores: BattleScore[]; submitted: number[] };
+}
+/** 중계 연결이 받는 메시지. 정답 · 해설 · 고른 답은 reveal 때 처음 나온다. 보내는 메시지는 없다(보내도 서버가 무시) */
+export type BattleWatchMsg =
+  | { t: 'watch'; room: BattleWatchView }
+  | { t: 'countdown'; ms: number }
+  | { t: 'question'; q: BattleQuestion }
+  | { t: 'progress'; qi: number; submitted: number[] }
+  | { t: 'reveal'; r: BattleReveal }
+  | { t: 'end'; end: Omit<BattleEnd, 'mine'> }
+  | { t: 'left'; reason: 'closed' | 'off' | 'restart' }
+  | { t: 'error'; code: string; text: string };
+/** 방 하나에 붙을 수 있는 중계 연결 수 */
+export const BATTLE_WATCH_MAX = 50;
 
 /** 단답을 남에게 보여 줄 때 20자까지 */
 export const battleClip = (s: string) => ([...s].length > BATTLE_PICK_MAX ? [...s].slice(0, BATTLE_PICK_MAX).join('') + '…' : s);
