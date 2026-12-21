@@ -177,7 +177,7 @@ function KeySettings() {
   return (
     <>
       <div class="sec">정답 고르기 단축키</div>
-      <p class="note" style={{ padding: '0 4px 10px' }}>키 위치 기준이라 한/영 상태와 상관없어요. Enter는 다음으로 넘어가기 전용.</p>
+      <p class="note" style={{ padding: '0 4px 10px' }}>키 위치 기준이라 한/영 상태와 상관없어요. Enter는 다음으로 넘어가기 전용. 대결 아이템 키는 실시간 대결 아이템전에서만 써요.</p>
       <div class="panel">
       <div class="legacy-practice">
         {KEY_ACTIONS.map((a) => (

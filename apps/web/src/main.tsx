@@ -12,6 +12,7 @@ import './styles/hide.css';
 import './styles/numeric.css';
 import './styles/battle.css';
 import './styles/battle-watch.css';
+import './styles/battle-items.css';
 import { api, setUnauthorizedHandler, flushPending, ApiError } from './api.ts';
 import { me, booted, loadManifest, loadPrefs, watchUpdates } from './state.ts';
 import { route, navigate, segments } from './lib/router.ts';

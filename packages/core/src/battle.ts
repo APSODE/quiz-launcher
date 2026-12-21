@@ -12,13 +12,81 @@ export const BATTLE_SEC = [15, 30, 45, 60, 75, 90] as const;   // 문항당 제�
 export const BATTLE_MAX_MIN = 2;         // 최대 인원 최소. 최대는 활성 가입자 수(정지 · 삭제 제외)
 export const BATTLE_FIRST_LOCK_MS = 2000; // B 먼저 맞히기: 문제가 뜬 뒤 처음 2초는 답을 못 낸다(OX 찍기 막기)
 export const BATTLE_FIRST_POINTS = 100;  // B: 먼저 맞힌 한 사람만 100점(보너스 없음)
-export const BATTLE_MODES = ['score', 'first', 'survive'] as const;
+export const BATTLE_MODES = ['score', 'first', 'survive', 'item'] as const;
 export type BattleMode = typeof BATTLE_MODES[number];
-export const BATTLE_MODE_INFO: Record<BattleMode, { letter: 'A' | 'B' | 'C'; name: string; d: string }> = {
+export const BATTLE_MODE_INFO: Record<BattleMode, { letter: 'A' | 'B' | 'C' | 'D'; name: string; d: string }> = {
   score: { letter: 'A', name: '동시 답 점수전', d: '모두 답을 내고 시간이 끝나면 공개. 맞히면 100점 + 남은 시간 보너스.' },
   first: { letter: 'B', name: '먼저 맞히기', d: '가장 먼저 맞힌 한 사람만 100점, 맞히는 순간 바로 공개. 기회는 문항당 한 번.' },
   survive: { letter: 'C', name: '생존전', d: '틀리거나 못 내면 탈락, 마지막 한 명이 남을 때까지. 탈락하면 구경해요.' },
+  item: { letter: 'D', name: '아이템전', d: '점수전 규칙에 아이템을 더해요. 맞히면 상자를 받고, 답을 내기 전에 Q · W 로 써요.' },
 };
+/** 점수 계산이 점수전(A)과 같은 방식: 점수전 · 아이템전 */
+export const battleScored = (m: BattleMode) => m === 'score' || m === 'item';
+
+// ── D 아이템전 (12-21) ──
+//   맞히면 공개 때 상자 1개(최대 2칸, 꽉 차면 안 받음). 순위가 낮을수록 좋은 아이템이 잘 나온다(아래 표).
+//   쓰기는 문항당 하나, 그 문항에 답을 내기 전에만. 모든 지급 · 효과 · 점수는 서버가 정한다.
+export const BATTLE_ITEMS = ['double', 'halve', 'time', 'hint', 'blur', 'shield'] as const;
+export type BattleItemKind = typeof BATTLE_ITEMS[number];
+export const BATTLE_ITEM_SLOTS = 2;
+export const BATTLE_ITEM_TIME_SEC = 20;     // 시간 더: 내 제한 시간 +20초
+export const BATTLE_ITEM_BLUR_MS = 3000;    // 흐림: 다음 문항 처음 3초
+export const BATTLE_ITEM_INFO: Record<BattleItemKind, { name: string; g: string; d: string; attack?: boolean; passive?: boolean }> = {
+  double: { name: '두 배', g: '×2', d: '이번 문제 점수 2배(보너스 포함). 틀리면 0점, 감점은 없어요.' },
+  halve: { name: '반 지우기', g: '½', d: '객관식에서 틀린 보기 2개를 지워요(보기가 3개 이하면 1개).' },
+  time: { name: '시간 더', g: '+20', d: `내 제한 시간 +${BATTLE_ITEM_TIME_SEC}초. 보너스는 늘어난 시간 기준이에요.` },
+  hint: { name: '힌트', g: '?', d: '이 문제의 힌트를 나만 봐요(힌트 없는 문제엔 못 써요).' },
+  blur: { name: '흐림', g: '≋', d: `지금 1위(내가 1위면 2위)의 다음 문제를 처음 ${BATTLE_ITEM_BLUR_MS / 1000}초 흐리게 해요.`, attack: true },
+  shield: { name: '방패', g: '◆', d: '들고 있으면 흐림 공격을 한 번 자동으로 막아요. 따로 쓰지 않아요.', passive: true },
+};
+/** 상자 확률 구간: top = 1위(혼자 또는 공동, 모두 같은 점수일 땐 mid), low = 아래쪽 절반, 나머지 mid */
+export type BattleItemTier = 'top' | 'mid' | 'low';
+/** 상자에서 나올 가중치(합 100). 1위는 방패 · 힌트 위주, 아래로 갈수록 두 배 · 시간 더 · 흐림이 잘 나온다 */
+export const BATTLE_ITEM_ODDS: Record<BattleItemTier, Record<BattleItemKind, number>> = {
+  top: { double: 8, halve: 14, time: 8, hint: 30, blur: 10, shield: 30 },
+  mid: { double: 18, halve: 18, time: 16, hint: 18, blur: 15, shield: 15 },
+  low: { double: 28, halve: 14, time: 22, hint: 8, blur: 22, shield: 6 },
+};
+/** 순위 → 확률 구간. rank 는 1부터, n = 순위에 든 사람 수, allTied = 모두 같은 순위 */
+export function battleItemTier(rank: number, n: number, allTied: boolean): BattleItemTier {
+  if (allTied || n <= 1) return 'mid';
+  if (rank === 1) return 'top';
+  return rank > n / 2 ? 'low' : 'mid';
+}
+/** r ∈ [0, 1) 로 가중치 표에서 하나 고르기 */
+export function battleRollItem(tier: BattleItemTier, r: number): BattleItemKind {
+  const w = BATTLE_ITEM_ODDS[tier];
+  const sum = BATTLE_ITEMS.reduce((s, k) => s + w[k], 0);
+  let x = Math.min(0.999999, Math.max(0, r)) * sum;
+  for (const k of BATTLE_ITEMS) { if (x < w[k]) return k; x -= w[k]; }
+  return BATTLE_ITEMS[BATTLE_ITEMS.length - 1];
+}
+/** 들고 있는 아이템(누구나 보임). items 는 칸 순서, 빈칸 null */
+export interface BattleHeld { userId: number; items: (BattleItemKind | null)[] }
+/** 내 아이템 · 이번 문항 효과 (나에게만). removed · hint 는 쓴 사람에게만 간다 */
+export interface BattleItemMe {
+  qi: number;
+  slots: (BattleItemKind | null)[];
+  /** 이번 문항에 쓴 아이템 (없으면 null) */
+  used: BattleItemKind | null;
+  double: boolean;
+  /** 반 지우기: 지운 보기 번호(0부터, 모두 오답) */
+  removed: number[];
+  hint: string | null;
+  /** 시간 더로 늘어난 ms, 내 남은 시간 · 내 제한 시간(늘어난 것 포함) */
+  extraMs: number; leftMs: number; limitMs: number;
+  /** 이번 문항 흐림: 남은 ms(0 이면 없음), blocked = 방패로 막음 */
+  blurMs: number; blurBy: number | null; blocked: boolean;
+}
+/** 아이템 사용 알림 (참가자 모두 · 중계). 무엇을 지웠는지 · 힌트 내용은 없다 */
+export interface BattleItemEvent {
+  qi: number; userId: number; kind: BattleItemKind;
+  /** 흐림: 대상 · 방패로 막힘 */
+  target: number | null; blocked: boolean;
+  /** 시간 더: 쓴 사람의 남은 ms (다른 사람 화면의 '기다리는 중') */
+  leftMs: number | null;
+  held: BattleHeld[];
+}
 /** 제한 시간이 15 ~ 90초, 15초 간격인지 */
 export const battleSecOk = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 15 && (v as number) <= 90 && (v as number) % 15 === 0;
 /** 예상 경기 시간(분): 문항 × (풀이 + 공개 + 1초) */
@@ -168,9 +236,11 @@ export interface BattleQuestion {
   limitMs: number; leftMs: number; setTitle: string;
   /** B 먼저 맞히기: 답을 낼 수 있을 때까지 남은 ms(처음 2초). 다른 방식은 0 */
   lockMs: number;
+  /** D 아이템전: 힌트 아이템을 쓸 수 있는 문항인지 (내용은 없음). 다른 방식엔 없음 */
+  hasHint?: boolean;
 }
 /** spect = C 에서 이미 탈락해 구경한 문항 */
-export interface BattlePick { userId: number; value: boolean | number | string | null; ms: number | null; correct: boolean; points: number; spect?: boolean }
+export interface BattlePick { userId: number; value: boolean | number | string | null; ms: number | null; correct: boolean; points: number; spect?: boolean; /** D: 이번 문항에 쓴 아이템 */ item?: BattleItemKind }
 /** correct = 맞힌 수(B 는 먼저 맞힌 수), out = C 탈락 문항 */
 export interface BattleScore { userId: number; score: number; rank: number; delta: number; okMs: number; correct: number; out: number | null }
 export interface BattleReveal {
@@ -180,6 +250,9 @@ export interface BattleReveal {
   winner: number | null; why: 'first' | 'allwrong' | 'time';
   /** C: 이번에 탈락한 사람, 모두 틀려서 탈락 없음, 공개 전 · 뒤 남은 사람 수 */
   out: number[]; tie: boolean; aliveBefore: number; alive: number;
+  /** D: 이번 공개에서 받은 상자 · 공개 뒤 들고 있는 아이템 */
+  gain?: { userId: number; kind: BattleItemKind }[];
+  held?: BattleHeld[];
 }
 /** 내 문항별 결과 (다시 연결 · 결과 화면용). spect = C 에서 구경한 문항 */
 export interface BattleMine { qi: number; value: boolean | number | string | null; correct: boolean; points: number; ms: number | null; spect?: boolean }
@@ -187,7 +260,7 @@ export interface BattleEnd {
   battleId: number | null;
   mode: BattleMode;
   /** okMs = 맞힌 문항 답 시간 합, okAvgMs = 맞힌 문항 평균 답 시간, wrong = 낸 답이 틀린 수, out = C 탈락 문항 */
-  ranking: { userId: number; nick: string; rank: number; score: number; correct: number; avgMs: number | null; leftEarly: boolean; okMs: number; okAvgMs: number | null; wrong: number; out: number | null }[];
+  ranking: { userId: number; nick: string; rank: number; score: number; correct: number; avgMs: number | null; leftEarly: boolean; okMs: number; okAvgMs: number | null; wrong: number; out: number | null; /** D: 쓴 아이템 수 · 받은 상자 수 */ used?: number; got?: number }[];
   questions: {
     qi: number; itemId: string; subject: string; type: BattleType; question: string; choices?: string[]; answer: boolean | number | string; display: string; rightN: number;
     /** B: 먼저 맞힌 사람 · 시간 · 공개 까닭 */
@@ -209,7 +282,7 @@ export interface BattleRoomView {
   /** 대기실: 지금 범위에서 방 사람들 기준 우선 문제 수(개수만, 누가 틀렸는지 없음). 경기 중엔 null */
   mixCount: BattleMixCount | null;
   /** 경기 중(또는 다시 연결)일 때 */
-  game: null | { qi: number; total: number; scores: BattleScore[]; mine: BattleMine[]; submitted: number[] };
+  game: null | { qi: number; total: number; scores: BattleScore[]; mine: BattleMine[]; submitted: number[]; /** D */ held?: BattleHeld[]; uses?: BattleItemEvent[] };
 }
 
 export type BattleClientMsg =
@@ -220,7 +293,9 @@ export type BattleClientMsg =
   | { t: 'config'; config: Partial<BattleConfig> }
   | { t: 'kick'; userId: number }
   | { t: 'start' }
-  | { t: 'answer'; qi: number; value: boolean | number | string };
+  | { t: 'answer'; qi: number; value: boolean | number | string }
+  /** D: 아이템 쓰기 (칸 0 · 1) */
+  | { t: 'item'; qi: number; slot: number };
 
 export type BattleServerMsg =
   | { t: 'room'; room: BattleRoomView }
@@ -231,6 +306,8 @@ export type BattleServerMsg =
   | { t: 'ack'; qi: number }
   | { t: 'reveal'; r: BattleReveal }
   | { t: 'end'; end: BattleEnd }
+  | { t: 'items'; me: BattleItemMe }
+  | { t: 'itemUse'; ev: BattleItemEvent }
   | { t: 'left'; reason: 'leave' | 'kick' | 'closed' | 'other-tab' | 'restart' }
   | { t: 'error'; code: string; text: string };
 
@@ -240,7 +317,7 @@ export interface BattleWatchView {
   subject: string; exam: Exam; scopeLabel: string; mode: BattleMode; n: number; sec: number; max: number;
   players: { id: number; nick: string; host: boolean; ready: boolean; conn: 'on' | 'drop' | 'gone'; leftEarly: boolean; out: number | null }[];
   /** 경기 중: 점수는 공개가 끝난 문항까지, submitted = 낸 사람(무엇을 골랐는지 없음) */
-  game: null | { qi: number; total: number; scores: BattleScore[]; submitted: number[] };
+  game: null | { qi: number; total: number; scores: BattleScore[]; submitted: number[]; /** D */ held?: BattleHeld[]; uses?: BattleItemEvent[] };
 }
 /** 중계 연결이 받는 메시지. 정답 · 해설 · 고른 답은 reveal 때 처음 나온다. 보내는 메시지는 없다(보내도 서버가 무시) */
 export type BattleWatchMsg =
@@ -250,6 +327,7 @@ export type BattleWatchMsg =
   | { t: 'progress'; qi: number; submitted: number[] }
   | { t: 'reveal'; r: BattleReveal }
   | { t: 'end'; end: Omit<BattleEnd, 'mine'> }
+  | { t: 'itemUse'; ev: BattleItemEvent }
   | { t: 'left'; reason: 'closed' | 'off' | 'restart' }
   | { t: 'error'; code: string; text: string };
 /** 방 하나에 붙을 수 있는 중계 연결 수 */

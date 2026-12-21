@@ -1,0 +1,82 @@
+/* 실시간 대결 D · 아이템전 (12-21). 접두 bi- 로 다른 화면과 겹치지 않게, 색은 base.css 변수만 쓴다. */
+.bi-ic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--band); color: var(--band-ink); font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: -.5px; line-height: 1; }
+.bi-ic.sm { width: 18px; height: 18px; border-radius: 5px; font-size: 9.5px; }
+.bi-ic.none { background: transparent; border: 1.5px dashed var(--off-line); }
+.bi-ic.bi-k-double { background: var(--ok); color: #fff; }
+.bi-ic.bi-k-time { background: var(--sage); color: var(--ink); }
+.bi-ic.bi-k-hint { background: var(--hl); color: var(--ok-ink); }
+.bi-ic.bi-k-halve { background: var(--wait-bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.bi-ic.bi-k-blur { background: var(--bad-band); color: var(--band); }
+.bi-ic.bi-k-shield { background: var(--band); color: var(--sage); box-shadow: inset 0 0 0 1.5px var(--sage); }
+
+/* 순위 줄 · 중계: 들고 있는 아이템 (작게) */
+.bi-held { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: -3px; }
+
+/* 내 아이템 2칸 */
+.bi-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; align-items: stretch; }
+.bi-slot { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: var(--shadow), 0 0 0 1.5px var(--line); font: inherit; cursor: pointer; transition: box-shadow .15s, transform .1s; }
+.bi-slot:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--ink); }
+.bi-slot:active:not(:disabled) { transform: scale(.98); }
+.bi-slot:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.bi-slot .bi-tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.bi-slot .bi-tx b { font-size: 14px; }
+.bi-slot .bi-tx small { font-size: 11.5px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-slot.off { cursor: default; }
+.bi-slot.off .bi-ic:not(.none) { opacity: .45; }
+.bi-slot.off .bi-tx b { color: var(--sub); }
+.bi-slot.empty { background: transparent; box-shadow: 0 0 0 1.5px var(--line) inset; }
+.bi-slot.empty .bi-tx b { color: var(--faint); font-weight: 600; }
+.bi-slot.passive .bi-ic { opacity: 1; }
+.bi-slot.passive .bi-tx b { color: var(--ok-ink); }
+.bi-used { grid-column: 1 / -1; font-size: 12.5px; color: var(--sub); }
+.bi-used b { color: var(--ink); }
+
+/* 반 지우기로 지운 보기 */
+.choice.bi-gone { opacity: .4; }
+.choice.bi-gone .tx { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* 힌트 · 사용 알림 띠 (어두운 띠 위) */
+.bi-hint { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--sage) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sage) 45%, transparent); color: var(--band-ink); font-size: 14px; line-height: 1.5; }
+.bi-hint .k { color: var(--sage); font-weight: 700; white-space: nowrap; }
+.bi-feed { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.bi-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--band-ink); font-size: 12.5px; animation: bi-in .35s ease-out; }
+.bi-chip b { font-weight: 700; }
+.bi-chip.me { box-shadow: inset 0 0 0 1px var(--sage); }
+.bi-chip.atk { box-shadow: inset 0 0 0 1px var(--bad-band); }
+.bi-chip em { font-style: normal; color: var(--band-sub); }
+.bi-chip em.ok { color: var(--sage); font-weight: 700; }
+.bi-feed.big { gap: 10px; margin-top: 14px; }
+.bi-feed.big .bi-chip { font-size: 20px; padding: 6px 16px 6px 8px; gap: 10px; }
+.bi-feed.big .bi-ic.sm { width: 28px; height: 28px; font-size: 13px; border-radius: 8px; }
+@keyframes bi-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* 시간 더 기다림 */
+.bi-wait { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--wait-bg); color: var(--wait-ink); font-size: 13.5px; }
+.bi-wait b { color: var(--ink); }
+.bc-band .bi-wait { background: rgba(255, 255, 255, .08); color: var(--band-sub); font-size: 20px; }
+.bc-band .bi-wait b { color: var(--band-ink); }
+
+/* 흐림 공격: 처음 3초 화면 가림 (클릭은 통과) */
+.bi-veil { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: flex; align-items: flex-start; justify-content: center; padding-top: 22vh; backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); background: color-mix(in srgb, var(--band) 12%, transparent); animation: bi-veil-out var(--bi-left, 3000ms) ease-in forwards; }
+.bi-veil span { padding: 10px 18px; border-radius: 999px; background: var(--band); color: var(--band-ink); font-weight: 700; font-size: 15px; box-shadow: 0 0 0 1.5px var(--bad-band); }
+@keyframes bi-veil-out { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 공개: 받은 상자 */
+.bi-gain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 2px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--sage-bg); font-size: 13.5px; }
+.bi-gain .k { font-weight: 700; color: var(--ok-ink); }
+.bi-gain .g { display: inline-flex; align-items: center; gap: 5px; }
+.bi-gain .g.me { font-weight: 700; }
+.bi-gain.none { background: var(--wait-bg); color: var(--wait-ink); }
+.bi-gain.none .k { color: var(--wait-ink); }
+.bi-res { font-size: 14px; }
+
+@media (max-width: 560px) {
+  .bi-slot { grid-template-columns: 26px minmax(0, 1fr); padding: 8px 10px; }
+  .bi-slot .key-hint { display: none; }
+  .bi-slot .bi-tx small { display: none; }
+  .bi-ic { width: 26px; height: 26px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .bi-chip { animation: none; } }
+/* 중계 큰 화면: 순위 줄 아이콘을 조금 크게 */
+.bc-rr .bi-held { gap: 5px; margin-left: 10px; vertical-align: 2px; }
+.bc-rr .bi-ic.sm { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }

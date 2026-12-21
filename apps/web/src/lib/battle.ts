@@ -2,7 +2,7 @@
 // 끊기면 1~5초 간격으로 다시 연결해 같은 방에 다시 들어간다(서버가 30초 기다림, 경기 끝나기 전엔 늦어도 받아 줌).
 import { signal } from '@preact/signals';
 import type {
-  BattleConfig, BattleEnd, BattleMine, BattleQuestion, BattleReveal, BattleRoomView, BattleScore, BattleServerMsg,
+  BattleConfig, BattleEnd, BattleHeld, BattleItemEvent, BattleItemMe, BattleMine, BattleQuestion, BattleReveal, BattleRoomView, BattleScore, BattleServerMsg,
 } from '@quiz/core';
 import { toast } from '../state.ts';
 
@@ -27,10 +27,14 @@ export interface BattleUi {
   /** 들어가지 못했거나 방에서 나가게 된 까닭 */
   out: { code: string; text: string } | null;
   downSince: number | null;
+  /** D 아이템전: 내 아이템 · 이번 문항 효과(나에게만), 모두가 들고 있는 아이템, 이번 문항 사용 알림. at = 받은 시각(흐림 남은 시간 계산) */
+  items: (BattleItemMe & { at: number }) | null;
+  held: BattleHeld[];
+  uses: (BattleItemEvent & { at: number })[];
 }
 const EMPTY: BattleUi = {
   status: 'idle', no: null, room: null, countdownUntil: null, q: null, acked: null, myPick: null, submitted: [], reveal: null,
-  prevScores: [], scores: [], hist: {}, end: null, out: null, downSince: null,
+  prevScores: [], scores: [], hist: {}, end: null, out: null, downSince: null, items: null, held: [], uses: [],
 };
 export const battle = signal<BattleUi>(EMPTY);
 const set = (p: Partial<BattleUi>) => { battle.value = { ...battle.value, ...p }; };
@@ -90,7 +94,11 @@ function onMsg(m: BattleServerMsg): void {
       joined = true;
       const r = m.room;
       const p: Partial<BattleUi> = { room: r, downSince: null, out: null };
-      if (r.game) { p.scores = r.game.scores; p.hist = { ...cur.hist, ...mineMap(r.game.mine) }; }
+      if (r.game) {
+        p.scores = r.game.scores; p.hist = { ...cur.hist, ...mineMap(r.game.mine) };
+        if (r.game.held) p.held = r.game.held;
+        if (r.game.uses && r.state === 'question') { const t0 = Date.now(); p.uses = r.game.uses.map((u) => ({ ...u, at: cur.uses.find((x) => x.qi === u.qi && x.userId === u.userId)?.at ?? t0 })); }
+      }
       if (r.state === 'waiting') { p.q = null; p.reveal = null; p.countdownUntil = null; p.myPick = null; p.submitted = []; }
       set(p);
       return;
@@ -101,12 +109,14 @@ function onMsg(m: BattleServerMsg): void {
       return;
     }
     case 'countdown':
-      set({ countdownUntil: Date.now() + m.ms, end: null, hist: {}, q: null, reveal: null, myPick: null, prevScores: [], scores: [] });
+      set({ countdownUntil: Date.now() + m.ms, end: null, hist: {}, q: null, reveal: null, myPick: null, prevScores: [], scores: [], items: null, held: [], uses: [] });
       return;
     case 'question': {
       const t0 = Date.now();
       const q = { ...m.q, until: t0 + m.q.leftMs, open: t0 + (m.q.lockMs ?? 0) };
+      const same = cur.q?.qi === m.q.qi;
       set({
+        ...(same ? {} : { uses: cur.uses.filter((u) => u.qi === m.q.qi), items: cur.items && cur.items.qi === m.q.qi ? cur.items : null }),
         q, reveal: null, countdownUntil: null, acked: m.mine && m.mine.value !== null ? m.q.qi : null,
         myPick: m.mine && m.mine.value !== null ? { qi: m.q.qi, value: m.mine.value } : null,
         submitted: cur.room?.game && cur.room.game.qi === m.q.qi ? cur.room.game.submitted : [],
@@ -117,6 +127,17 @@ function onMsg(m: BattleServerMsg): void {
       if (cur.q && cur.q.qi === m.qi) set({ submitted: m.submitted });
       return;
     case 'ack': set({ acked: m.qi }); return;
+    case 'items': {
+      const t0 = Date.now();
+      const p: Partial<BattleUi> = { items: { ...m.me, at: t0 } };
+      // 시간 더: 내 마감 · 제한 시간을 늘린다 (시간 원은 until 이 바뀌면 새로 그린다)
+      if (cur.q && cur.q.qi === m.me.qi && !cur.reveal && cur.q.limitMs !== m.me.limitMs) p.q = { ...cur.q, until: t0 + m.me.leftMs, limitMs: m.me.limitMs };
+      set(p);
+      return;
+    }
+    case 'itemUse':
+      set({ uses: [...cur.uses.filter((u) => u.qi === m.ev.qi), { ...m.ev, at: Date.now() }], held: m.ev.held });
+      return;
     case 'reveal': {
       const meId = cur.room?.players.find((x) => x.me)?.id;
       const mine = m.r.picks.find((x) => x.userId === meId);
@@ -124,7 +145,7 @@ function onMsg(m: BattleServerMsg): void {
       if (mine) hist[m.r.qi] = { qi: m.r.qi, value: cur.myPick?.qi === m.r.qi ? cur.myPick.value : mine.value, correct: mine.correct, points: mine.points, ms: mine.ms, ...(mine.spect ? { spect: true } : {}) };
       // 첫 공개 전엔 점수가 없으니 들어온 순서(모두 0점)를 이전 순위로
       const before = cur.scores.length ? cur.scores : (cur.room?.players ?? []).map((x) => ({ userId: x.id, score: 0, rank: 1, delta: 0, okMs: 0, correct: 0, out: null }));
-      set({ reveal: { ...m.r, until: Date.now() + m.r.nextMs }, prevScores: before, scores: m.r.scores, hist, countdownUntil: null });
+      set({ reveal: { ...m.r, until: Date.now() + m.r.nextMs }, prevScores: before, scores: m.r.scores, hist, countdownUntil: null, ...(m.r.held ? { held: m.r.held } : {}) });
       return;
     }
     case 'end':
@@ -191,6 +212,12 @@ export const bSend = {
     const cur = battle.value;
     if (!cur.q || cur.q.qi !== qi || cur.myPick?.qi === qi || cur.reveal || Date.now() < cur.q.open) return;
     if (send({ t: 'answer', qi, value })) set({ myPick: { qi, value }, submitted: [...new Set([...cur.submitted, cur.room?.players.find((p) => p.me)?.id ?? -1])] });
+  },
+  /** D: 아이템 쓰기 (칸 0 · 1). 쓸 수 있는지는 서버가 다시 검사 */
+  item: (slot: number) => {
+    const cur = battle.value;
+    if (!cur.q || cur.reveal || cur.myPick?.qi === cur.q.qi || !cur.items || cur.items.qi !== cur.q.qi || cur.items.used || !cur.items.slots[slot]) return;
+    send({ t: 'item', qi: cur.q.qi, slot });
   },
   dismissEnd: () => set({ end: null, hist: {} }),
 };

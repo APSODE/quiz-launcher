@@ -635,6 +635,202 @@ describe('중계 (관전 전용, 12-21)', () => {
   });
 });
 
+describe('D 아이템전 (12-21)', () => {
+  const room = (no: string) => hub.rooms.get(no) as any;
+  const setSlots = (no: string, uid: number, slots: (string | null)[]) => { room(no).players.get(uid).slots = slots.slice(); };
+  const slotsOf = (no: string, uid: number) => room(no).players.get(uid).slots as (string | null)[];
+  /** 아이템전 방 + 문항을 시험용으로 바꿔 둔다: 0 객관식 4지(정답 2, 힌트) · 1 OX(힌트 없음) · 2 객관식 3지(정답 0) · 그 뒤 OX */
+  function itemRoom() {
+    const x = startRoom({ mode: 'item' });
+    const pool = battleItems(t.ctx, subject, exam, { kind: 'set', paths: [setPath] }, new Set());
+    const base = (i: number) => ({ itemId: pool[i].item.itemId, category: 'c', explanation: '', source: '' });
+    const items: Item[] = [
+      { ...base(0), type: 'choice', question: 'q0', choices: ['가', '나', '다', '라'], answerIndex: 2, hint: '비밀힌트H0' } as Item,
+      { ...base(1), type: 'ox', question: 'q1', answer: true } as Item,
+      { ...base(2), type: 'choice', question: 'q2', choices: ['가', '나', '다'], answerIndex: 0 } as Item,
+      ...[3, 4, 5].map((i) => ({ ...base(i), type: 'ox', question: 'q' + i, answer: false } as Item)),
+    ];
+    room(x.no).items = items.map((item, i) => ({ item, setTitle: 's', subject, id: pool[i].item.itemId, unit: '1' }));
+    return x;
+  }
+  const W = () => {
+    const msgs: BattleWatchMsg[] = [];
+    return { userId: u3, roomNo: null as string | null, msgs, send: (m: BattleWatchMsg) => { msgs.push(JSON.parse(JSON.stringify(m))); }, close: () => {} };
+  };
+  const done = async (no: string, xs: ReturnType<typeof fake>[]) => { for (const x of xs) hub.message(x, { t: 'leave' }); await until(() => !hub.rooms.has(no)); };
+
+  it('다른 방식에서는 아이템 메시지 거부', async () => {
+    const { no, a, b, c } = startRoom({ mode: 'score' });
+    await until(() => a.last('question')?.q.qi === 0);
+    hub.message(a, { t: 'item', qi: 0, slot: 0 });
+    expect(a.last('error')!.code).toBe('no-item');
+    expect(a.msgs.some((m) => m.t === 'items')).toBe(false);
+    expect(b.msgs.some((m) => m.t === 'itemUse')).toBe(false);
+    expect(a.last('room')!.room.game!.held).toBeUndefined();
+    await done(no, [a, b, c]);
+  });
+
+  it('맞히면 상자 · 2칸 상한 · 미보유 · 문항당 1회 · 낸 뒤 거부 · 방패는 직접 못 씀 · 두 배(맞음 2배, 틀림 0)', async () => {
+    const { no, a, b, c } = itemRoom();
+    await until(() => a.last('question')?.q.qi === 0);
+    expect(a.last('items')!.me).toMatchObject({ qi: 0, slots: [null, null], used: null });
+    hub.message(a, { t: 'item', qi: 0, slot: 0 });
+    expect(a.last('error')).toMatchObject({ code: 'item' });
+    hub.message(a, { t: 'answer', qi: 0, value: 2 }); hub.message(b, { t: 'answer', qi: 0, value: 2 }); hub.message(c, { t: 'answer', qi: 0, value: 0 });
+    const r0 = a.last('reveal')!.r;
+    expect(r0.gain!.map((g) => g.userId).sort()).toEqual([t.admin.id, u2].sort());
+    expect(slotsOf(no, t.admin.id).filter(Boolean).length).toBe(1);
+    expect(slotsOf(no, u3)).toEqual([null, null]);
+    expect(r0.held!.find((h) => h.userId === u2)!.items.filter(Boolean).length).toBe(1);
+    // 2번(OX)
+    await until(() => a.last('question')?.q.qi === 1);
+    setSlots(no, t.admin.id, ['double', 'shield']); setSlots(no, u2, ['hint', 'time']); setSlots(no, u3, ['double', null]);
+    hub.message(a, { t: 'item', qi: 1, slot: 0 });
+    expect(a.last('items')!.me).toMatchObject({ used: 'double', double: true, slots: [null, 'shield'] });
+    expect(b.last('itemUse')!.ev).toMatchObject({ userId: t.admin.id, kind: 'double', target: null });
+    hub.message(a, { t: 'item', qi: 1, slot: 1 });
+    expect(a.last('error')!.text).toContain('문항당 하나');
+    hub.message(b, { t: 'item', qi: 1, slot: 0 });   // 0칸 힌트: OX 문항엔 힌트가 없음
+    expect(b.last('error')!.text).toContain('힌트가 없어요');
+    expect(slotsOf(no, u2)).toEqual(['hint', 'time']);
+    hub.message(b, { t: 'item', qi: 1, slot: 5 });
+    expect(b.last('error')!.code).toBe('item');
+    hub.message(c, { t: 'item', qi: 1, slot: 0 });
+    hub.message(c, { t: 'answer', qi: 1, value: false });   // 틀림
+    hub.message(c, { t: 'item', qi: 1, slot: 0 });
+    expect(c.last('error')!.text).toContain('답을 낸 뒤');
+    hub.message(a, { t: 'answer', qi: 1, value: true });
+    hub.message(b, { t: 'answer', qi: 1, value: true });
+    const r1 = a.last('reveal')!.r;
+    const pa = r1.picks.find((x) => x.userId === t.admin.id)!, pb = r1.picks.find((x) => x.userId === u2)!, pc = r1.picks.find((x) => x.userId === u3)!;
+    expect(pa).toMatchObject({ correct: true, item: 'double' });
+    expect(pa.points).toBe(2 * battlePoints(true, 600 - pa.ms!, 600));
+    expect(pb.points).toBe(battlePoints(true, 600 - pb.ms!, 600));
+    expect(pc).toMatchObject({ correct: false, points: 0, item: 'double' });
+    // 맞힌 둘 중 칸이 꽉 찬 민지는 상자 없음, 운영자는 빈칸에
+    expect(r1.gain!.map((g) => g.userId)).toEqual([t.admin.id]);
+    expect(slotsOf(no, u2)).toEqual(['hint', 'time']);
+    expect(slotsOf(no, t.admin.id)[1]).toBe('shield');
+    expect(slotsOf(no, t.admin.id)[0]).not.toBeNull();
+    await until(() => a.last('question')?.q.qi === 2);
+    hub.message(a, { t: 'item', qi: 1, slot: 0 });   // 지난 문항
+    expect(a.last('error')!.code).toBe('item');
+    expect(room(no).players.get(t.admin.id)).toMatchObject({ usedN: 1, got: 2 });
+    await done(no, [a, b, c]);
+  }, 20000);
+
+  it('반 지우기는 오답만 · 쓴 사람에게만, 힌트도 쓴 사람에게만 (다른 참가자 · 중계엔 누가 무엇을 썼는지만) · 비객관식 거부', async () => {
+    const { no, a, b, c } = itemRoom();
+    const w = W();
+    expect(hub.watch(w, no)).toBe(true);
+    await until(() => a.last('question')?.q.qi === 0);
+    setSlots(no, t.admin.id, ['halve', null]); setSlots(no, u3, [null, 'hint']);
+    hub.message(a, { t: 'item', qi: 0, slot: 0 });
+    const me = a.last('items')!.me;
+    expect(me.removed.length).toBe(2);
+    expect(me.removed).not.toContain(2);
+    hub.message(c, { t: 'item', qi: 0, slot: 1 });
+    expect(c.last('items')!.me.hint).toBe('비밀힌트H0');
+    expect(c.last('items')!.me.removed).toEqual([]);
+    // 다른 사람 · 중계: 지운 보기 · 힌트 내용 없음 (민지가 받은 items 는 자기 것: 빈 값)
+    for (const m of b.msgs) if (m.t === 'items') expect(m.me).toMatchObject({ removed: [], hint: null });
+    const others = JSON.stringify(b.msgs.filter((m) => m.t !== 'items')) + JSON.stringify(w.msgs) + JSON.stringify(a.msgs);
+    expect(others).not.toContain('비밀힌트H0');
+    expect(JSON.stringify(w.msgs)).not.toContain('"removed"');
+    expect(JSON.stringify(b.msgs.filter((m) => m.t !== 'items'))).not.toContain('"removed"');
+    expect(JSON.stringify(c.msgs.filter((m) => m.t !== 'items'))).not.toContain('"removed"');
+    expect(w.msgs.filter((m) => m.t === 'itemUse').map((m) => (m as any).ev.kind)).toEqual(['halve', 'hint']);
+    // 공개 전 메시지에 정답 번호가 없다
+    for (const x of [a, b, c]) for (const k of ['"answerIndex"', '"answer"']) expect(JSON.stringify(x.msgs)).not.toContain(k);
+    for (const x of [a, b, c]) hub.message(x, { t: 'answer', qi: 0, value: 2 });
+    // 2번 OX: 반 지우기 거부(칸 그대로)
+    await until(() => a.last('question')?.q.qi === 1);
+    setSlots(no, u2, ['halve', null]);
+    hub.message(b, { t: 'item', qi: 1, slot: 0 });
+    expect(b.last('error')!.text).toContain('객관식에서만');
+    expect(slotsOf(no, u2)).toEqual(['halve', null]);
+    for (const x of [a, b, c]) hub.message(x, { t: 'answer', qi: 1, value: true });
+    // 3번 객관식 3지: 1개만
+    await until(() => a.last('question')?.q.qi === 2);
+    setSlots(no, t.admin.id, ['halve', null]);
+    hub.message(a, { t: 'item', qi: 2, slot: 0 });
+    expect(a.last('items')!.me.removed.length).toBe(1);
+    expect(a.last('items')!.me.removed).not.toContain(0);
+    hub.unwatch(w);
+    await done(no, [a, b, c]);
+  }, 20000);
+
+  it('시간 더: 공개가 그 사람 마감까지 늦춰지고, 다른 사람은 기본 마감 뒤 거부, 보너스는 늘어난 시간 기준', async () => {
+    const { no, a, b, c } = itemRoom();
+    await until(() => a.last('question')?.q.qi === 0);
+    setSlots(no, t.admin.id, ['time', null]);
+    hub.message(a, { t: 'item', qi: 0, slot: 0 });
+    expect(a.last('items')!.me).toMatchObject({ extraMs: 800, limitMs: 1400 });
+    expect(b.last('itemUse')!.ev).toMatchObject({ kind: 'time' });
+    expect(b.last('itemUse')!.ev.leftMs).toBeGreaterThan(1000);
+    hub.message(b, { t: 'answer', qi: 0, value: 2 });
+    await sleep(700);   // 기본 마감(600ms) 지남
+    expect(a.last('reveal')).toBeUndefined();
+    hub.message(c, { t: 'answer', qi: 0, value: 2 });
+    expect(c.last('error')!.code).toBe('late');
+    hub.message(a, { t: 'answer', qi: 0, value: 2 });   // 운영자가 내면(준호는 마감 지남) 바로 공개
+    const r0 = a.last('reveal')!.r;
+    const pa = r0.picks.find((x) => x.userId === t.admin.id)!;
+    expect(pa.ms!).toBeGreaterThan(600);
+    expect(pa.points).toBe(battlePoints(true, 1400 - pa.ms!, 1400));
+    expect(pa.points).toBeGreaterThan(100);
+    // 2번: 시간 더 쓰고 아무도 안 내면 늘어난 마감에 공개
+    await until(() => a.last('question')?.q.qi === 1);
+    const t1 = Date.now();
+    setSlots(no, u2, ['time', null]);
+    hub.message(b, { t: 'item', qi: 1, slot: 0 });
+    await until(() => a.last('reveal')?.r.qi === 1, 4000);
+    expect(Date.now() - t1).toBeGreaterThan(1250);
+    await done(no, [a, b, c]);
+  }, 20000);
+
+  it('흐림: 1위에게(내가 1위면 2위) 다음 문항 처음에 · 방패가 있으면 자동으로 막음', async () => {
+    const { no, a, b, c } = itemRoom();
+    await until(() => a.last('question')?.q.qi === 0);
+    hub.message(a, { t: 'answer', qi: 0, value: 2 }); hub.message(b, { t: 'answer', qi: 0, value: 0 }); hub.message(c, { t: 'answer', qi: 0, value: 0 });
+    await until(() => a.last('question')?.q.qi === 1);   // 운영자 1위, 민지 · 준호 공동 2위
+    setSlots(no, u3, ['blur', null]); setSlots(no, t.admin.id, ['blur', null]); setSlots(no, u2, ['shield', 'hint']);
+    hub.message(c, { t: 'item', qi: 1, slot: 0 });
+    expect(a.last('itemUse')!.ev).toMatchObject({ userId: u3, kind: 'blur', target: t.admin.id, blocked: false });
+    hub.message(a, { t: 'item', qi: 1, slot: 0 });   // 내가 1위 → 2위(민지)에게, 방패로 막힘
+    expect(c.last('itemUse')!.ev).toMatchObject({ userId: t.admin.id, kind: 'blur', target: u2, blocked: true });
+    expect(slotsOf(no, u2)).toEqual([null, 'hint']);
+    expect(b.last('items')!.me.blocked).toBe(true);
+    expect(c.last('itemUse')!.ev.held.find((h) => h.userId === u2)!.items).toEqual([null, 'hint']);
+    for (const x of [a, b, c]) hub.message(x, { t: 'answer', qi: 1, value: true });
+    await until(() => a.last('question')?.q.qi === 2);
+    expect(a.last('items')!.me).toMatchObject({ qi: 2, blurBy: u3 });
+    expect(a.last('items')!.me.blurMs).toBeGreaterThan(0);
+    expect(b.last('items')!.me).toMatchObject({ qi: 2, blurBy: null, blurMs: 0, blocked: false });
+    await done(no, [a, b, c]);
+  }, 20000);
+
+  it('다시 연결하면 보유 아이템 · 지운 보기 · 힌트 · 늘어난 마감 · 흐림을 다시 받음', async () => {
+    const { no, a, b, c } = itemRoom();
+    await until(() => a.last('question')?.q.qi === 0);
+    setSlots(no, t.admin.id, ['halve', 'shield']); setSlots(no, u2, ['time', 'double']); setSlots(no, u3, ['hint', null]);
+    hub.message(a, { t: 'item', qi: 0, slot: 0 });
+    hub.message(b, { t: 'item', qi: 0, slot: 0 });
+    hub.message(c, { t: 'item', qi: 0, slot: 0 });
+    const removed = a.last('items')!.me.removed;
+    for (const x of [a, b, c]) hub.closed(x);
+    const a2 = fake(t.admin.id, '운영자'), b2 = fake(u2, '민지'), c2 = fake(u3, '준호');
+    for (const x of [a2, b2, c2]) { hub.open(x); hub.message(x, { t: 'join', no }); }
+    expect(a2.last('items')!.me).toMatchObject({ qi: 0, slots: [null, 'shield'], used: 'halve', removed });
+    expect(b2.last('items')!.me).toMatchObject({ slots: [null, 'double'], used: 'time', extraMs: 800, limitMs: 1400 });
+    expect(b2.last('question')!.q.limitMs).toBe(1400);
+    expect(c2.last('items')!.me).toMatchObject({ used: 'hint', hint: '비밀힌트H0' });
+    expect(a2.last('room')!.room.game!.uses!.map((u) => u.kind)).toEqual(['halve', 'time', 'hint']);
+    expect(a2.last('room')!.room.game!.held!.find((h) => h.userId === u2)!.items).toEqual([null, 'double']);
+    await done(no, [a2, b2, c2]);
+  }, 20000);
+});
+
 describe('웹소켓', () => {
   let server: Server;
   let base = '';

@@ -3,7 +3,7 @@
 // 시간 숫자는 Secs 컴포넌트가 스스로 틱하고, 시간 원 · 막대는 CSS 애니메이션이다(Battle.tsx 와 같은 방식).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { BattleReveal, BattleScore, BattleWatchView, BattleQuestion } from '@quiz/core';
-import { BATTLE_MODE_INFO, type BattleMode } from '@quiz/core';
+import { BATTLE_MODE_INFO, battleScored, type BattleMode } from '@quiz/core';
 import { navigate } from '../lib/router.ts';
 import { initial } from '../lib/live.ts';
 import { startWatch, stopWatch, watchUi, type WatchUi } from '../lib/battleWatch.ts';
@@ -11,13 +11,14 @@ import { RichText } from '../components/RichText.tsx';
 import { symText } from '../components/SymText.tsx';
 import { Spinner } from '../components/common.tsx';
 import { Secs, useDrainVars, useNowUntil } from './Battle.tsx';
+import { HeldIcons, TimeWait, UseFeed } from './BattleItems.tsx';
 
 const CH = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
 const fmt = (n: number) => n.toLocaleString('ko-KR');
 const sec1 = (ms: number | null | undefined) => (ms == null ? '' : (ms / 1000).toFixed(1) + '초');
 const qnum = (n: number) => (n < 10 ? '0' : '') + n;
 const examShort = (e: string) => e.replace('고사', '');
-const UNIT: Record<BattleMode, string> = { score: '점', first: '개', survive: '맞힘' };
+const UNIT: Record<BattleMode, string> = { score: '점', first: '개', survive: '맞힘', item: '점' };
 type Pl = BattleWatchView['players'][number];
 const BOARD_H = 470;   // 순위판 줄들이 쓸 높이(px, 1080 판 기준)
 const RING_C = (2 * Math.PI * 26).toFixed(1);
@@ -119,6 +120,8 @@ function Band({ w, room, q, rv }: { w: WatchUi; room: BattleWatchView; q: NonNul
       </div>
       <div class={'bc-bq' + (len > 220 ? ' s2' : len > 110 ? ' s1' : '')}><RichText text={q.question} /></div>
       <Verdict room={room} q={q} rv={rv} subN={subN} subTotal={can.length} subDots={dots} />
+      {mode === 'item' && !rv && <UseFeed big uses={w.uses.filter((u) => u.qi === q.qi)} nick={(id) => room.players.find((p) => p.id === id)?.nick ?? ''} meId={null} />}
+      {mode === 'item' && !rv && <TimeWait uses={w.uses.filter((u) => u.qi === q.qi)} nick={(id) => room.players.find((p) => p.id === id)?.nick ?? ''} meId={null} show={q.until} />}
       <Tbar until={rv ? null : q.until} dur={q.limitMs} />
     </div>
   );
@@ -196,13 +199,13 @@ function Board({ w, room, rv, rowH }: { w: WatchUi; room: BattleWatchView; rv: W
         const mvN = rv && played ? oldOrder.indexOf(id) - newOrder.indexOf(id) : 0;
         const lit = !!rv && played && (mode === 'first' ? rv.winner === id : mode === 'survive' ? false : !!pick?.correct);
         const val = mode === 'first' ? (s?.correct ?? 0) : mode === 'survive' ? (s?.correct ?? 0) : (s?.score ?? 0);
-        const from = rv ? (mode === 'score' ? (prevOf.get(id)?.score ?? 0) : mode === 'first' ? (prevOf.get(id)?.correct ?? 0) : (prevOf.get(id)?.correct ?? 0)) : val;
-        const gain = !rv || !pick ? '' : mode === 'score' ? (pick.points ? '+' + pick.points : '') : mode === 'first' ? (rv.winner === id ? '+1' : '') : (pick.correct ? '+1' : '');
+        const from = rv ? (battleScored(mode) ? (prevOf.get(id)?.score ?? 0) : mode === 'first' ? (prevOf.get(id)?.correct ?? 0) : (prevOf.get(id)?.correct ?? 0)) : val;
+        const gain = !rv || !pick ? '' : battleScored(mode) ? (pick.points ? '+' + pick.points : '') : mode === 'first' ? (rv.winner === id ? '+1' : '') : (pick.correct ? '+1' : '');
         const rk = s?.rank ?? order.indexOf(id) + 1;
         return (
           <div key={id} class={'bc-rr' + (lit ? ' hi' : '') + (cls === 'out' ? ' dead' : '') + (topOnly(id) ? '' : ' hid')} style={{ top: Math.max(0, order.indexOf(id)) * rowH + 'px', height: rowH - 6 + 'px' }}>
             <span class="rk">{rk}</span><Av nick={p.nick} cls={lit ? 'hi' : ''} />
-            <span class="rn"><b>{p.nick}{mvN > 0 ? <i class="up">▲{mvN}</i> : mvN < 0 ? <i class="dn">▼{-mvN}</i> : null}</b><small class={'sb s-' + cls}>{sub}</small></span>
+            <span class="rn"><b>{p.nick}{mode === 'item' && <HeldIcons held={w.held} id={id} />}{mvN > 0 ? <i class="up">▲{mvN}</i> : mvN < 0 ? <i class="dn">▼{-mvN}</i> : null}</b><small class={'sb s-' + cls}>{sub}</small></span>
             <span class="sc"><b class="num"><CountUp from={from} to={val} run={!!rv && played} /></b><small>{UNIT[mode]}</small>{played && gain && <span class="gain">{gain}</span>}</span>
           </div>
         );
@@ -214,6 +217,7 @@ const RULE: Record<BattleMode, string> = {
   score: '정답 100점 + 빨리 낼수록 최대 50점 더',
   first: '가장 먼저 맞힌 한 명만 100점 · 틀리면 이번 문제에서 잠김',
   survive: '틀리거나 못 내면 탈락 · 끝까지 남은 사람이 위',
+  item: '점수는 점수전과 같음 · 맞히면 아이템 상자 · 아이콘은 들고 있는 아이템',
 };
 function RankPanel({ w, room, rv }: { w: WatchUi; room: BattleWatchView; rv: WatchUi['reveal'] }) {
   const n = Math.max(1, room.players.length);
@@ -270,7 +274,7 @@ function Result({ w, room }: { w: WatchUi; room: BattleWatchView }) {
   const qRows = end.questions.map((q, i) => ({ q, i, r: rate(i) }));
   const showQ = qRows.length > 10 ? [...qRows].sort((a, b) => a.r - b.r).slice(0, 10).sort((a, b) => a.i - b.i) : qRows;
   const showR = rk.slice(0, 8);
-  const note = mode === 'score' ? '점수 높은 순' : mode === 'first' ? '먼저 맞힌 수 → 맞힌 문항 답 시간 합이 짧은 순' : '생존 → 늦게 탈락한 순 → 맞힌 수';
+  const note = battleScored(mode) ? '점수 높은 순' : mode === 'first' ? '먼저 맞힌 수 → 맞힌 문항 답 시간 합이 짧은 순' : '생존 → 늦게 탈락한 순 → 맞힌 수';
   return <>
     <div class="bc-band result">
       <TopRow room={room} right={<>{end.total} / {end.total}</>} />
