@@ -707,11 +707,13 @@ describe('D 아이템전 (12-21)', () => {
     expect(pa.points).toBe(2 * battlePoints(true, 600 - pa.ms!, 600));
     expect(pb.points).toBe(battlePoints(true, 600 - pb.ms!, 600));
     expect(pc).toMatchObject({ correct: false, points: 0, item: 'double' });
-    // 맞힌 둘 중 칸이 꽉 찬 민지는 상자 없음, 운영자는 빈칸에
-    expect(r1.gain!.map((g) => g.userId)).toEqual([t.admin.id]);
-    expect(slotsOf(no, u2)).toEqual(['hint', 'time']);
-    expect(slotsOf(no, t.admin.id)[1]).toBe('shield');
-    expect(slotsOf(no, t.admin.id)[0]).not.toBeNull();
+    // 맞힌 둘 다 상자: 칸이 꽉 찬 민지는 먼저 얻은 힌트를 버리고 뒤에 새 아이템, 운영자는 남은 방패를 앞으로 당기고 뒤에
+    const gm = r1.gain!.find((g) => g.userId === u2)!, ga = r1.gain!.find((g) => g.userId === t.admin.id)!;
+    expect(r1.gain!.map((g) => g.userId).sort()).toEqual([t.admin.id, u2].sort());
+    expect(gm.dropped).toBe('hint');
+    expect(ga.dropped).toBeUndefined();
+    expect(slotsOf(no, u2)).toEqual(['time', gm.kind]);
+    expect(slotsOf(no, t.admin.id)).toEqual(['shield', ga.kind]);
     await until(() => a.last('question')?.q.qi === 2);
     hub.message(a, { t: 'item', qi: 1, slot: 0 });   // 지난 문항
     expect(a.last('error')!.code).toBe('item');

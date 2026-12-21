@@ -744,18 +744,20 @@ export class BattleHub {
     if (blocked && target?.client && target.conn === 'on') target.client.send({ t: 'items', me: this.itemMe(r, target) });
     this.broadcast(r, { t: 'itemUse', ev });
   }
-  /** D: 공개 때 맞힌 사람에게 상자 (빈칸이 있을 때만). 순위가 낮을수록 좋은 아이템 */
-  private giveBoxes(r: Room, scores: BattleScore[]): { userId: number; kind: BattleItemKind }[] {
-    const gain: { userId: number; kind: BattleItemKind }[] = [];
+  /** D: 공개 때 맞힌 사람에게 상자. 칸이 꽉 차면 가장 먼저 얻은 아이템을 버린다(12-21 사용자 지시). 순위가 낮을수록 좋은 아이템
+   *  칸은 받을 때마다 앞으로 당겨 채우므로 앞칸일수록 먼저 얻은 아이템이다. */
+  private giveBoxes(r: Room, scores: BattleScore[]): { userId: number; kind: BattleItemKind; dropped?: BattleItemKind }[] {
+    const gain: { userId: number; kind: BattleItemKind; dropped?: BattleItemKind }[] = [];
     const allTied = scores.every((s) => s.rank === scores[0]?.rank);
     for (const s of scores) {
       const p = r.players.get(s.userId);
       if (!p || p.conn === 'gone' || !p.answers.get(r.qi)?.correct) continue;
-      const free = p.slots.indexOf(null);
-      if (free < 0) continue;
       const kind = battleRollItem(battleItemTier(s.rank, scores.length, allTied), randomInt(1_000_000) / 1_000_000);
-      p.slots[free] = kind; p.got++;
-      gain.push({ userId: p.id, kind });
+      const list = p.slots.filter((k): k is BattleItemKind => k != null);
+      const dropped = list.length >= BATTLE_ITEM_SLOTS ? list.shift() : undefined;
+      list.push(kind);
+      p.slots = [...list, ...emptySlots()].slice(0, BATTLE_ITEM_SLOTS); p.got++;
+      gain.push({ userId: p.id, kind, ...(dropped ? { dropped } : {}) });
     }
     return gain;
   }

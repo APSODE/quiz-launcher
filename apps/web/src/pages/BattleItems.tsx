@@ -103,12 +103,12 @@ export function TimeWait({ uses, nick, meId, show }: { uses: Use[]; nick: (id: n
 }
 
 /** 공개: 받은 상자 */
-export function GainStrip({ gain, nick, meId }: { gain: { userId: number; kind: BattleItemKind }[]; nick: (id: number) => string; meId: number | null }) {
-  if (!gain.length) return <div class="bi-gain none"><span class="k">상자</span><span>이번엔 받은 사람이 없어요 (맞혀야 받고, 칸이 꽉 차면 못 받아요)</span></div>;
+export function GainStrip({ gain, nick, meId }: { gain: { userId: number; kind: BattleItemKind; dropped?: BattleItemKind }[]; nick: (id: number) => string; meId: number | null }) {
+  if (!gain.length) return <div class="bi-gain none"><span class="k">상자</span><span>이번엔 받은 사람이 없어요 (맞혀야 받아요)</span></div>;
   const sorted = gain.slice().sort((a, c) => Number(c.userId === meId) - Number(a.userId === meId));
   return (
     <div class="bi-gain"><span class="k">상자</span>
-      {sorted.map((g) => <span key={g.userId} class={'g' + (g.userId === meId ? ' me' : '')}><b>{g.userId === meId ? '나' : nick(g.userId)}</b> +상자: <ItemIcon kind={g.kind} sm />{BATTLE_ITEM_INFO[g.kind].name}</span>)}
+      {sorted.map((g) => <span key={g.userId} class={'g' + (g.userId === meId ? ' me' : '')}><b>{g.userId === meId ? '나' : nick(g.userId)}</b> +상자: <ItemIcon kind={g.kind} sm />{BATTLE_ITEM_INFO[g.kind].name}{g.dropped && <small class="drop"> · {BATTLE_ITEM_INFO[g.dropped].name} 버림</small>}</span>)}
     </div>
   );
 }

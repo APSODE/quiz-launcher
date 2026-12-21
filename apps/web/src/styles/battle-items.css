@@ -80,3 +80,4 @@
 /* 중계 큰 화면: 순위 줄 아이콘을 조금 크게 */
 .bc-rr .bi-held { gap: 5px; margin-left: 10px; vertical-align: 2px; }
 .bc-rr .bi-ic.sm { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+.bi-gain .drop { color: var(--faint); font-weight: 400; }

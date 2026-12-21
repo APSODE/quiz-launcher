@@ -24,7 +24,7 @@ export const BATTLE_MODE_INFO: Record<BattleMode, { letter: 'A' | 'B' | 'C' | 'D
 export const battleScored = (m: BattleMode) => m === 'score' || m === 'item';
 
 // ── D 아이템전 (12-21) ──
-//   맞히면 공개 때 상자 1개(최대 2칸, 꽉 차면 안 받음). 순위가 낮을수록 좋은 아이템이 잘 나온다(아래 표).
+//   맞히면 공개 때 상자 1개(최대 2칸, 꽉 차면 가장 먼저 얻은 아이템을 버리고 새 아이템을 받음). 순위가 낮을수록 좋은 아이템이 잘 나온다(아래 표).
 //   쓰기는 문항당 하나, 그 문항에 답을 내기 전에만. 모든 지급 · 효과 · 점수는 서버가 정한다.
 export const BATTLE_ITEMS = ['double', 'halve', 'time', 'hint', 'blur', 'shield'] as const;
 export type BattleItemKind = typeof BATTLE_ITEMS[number];
@@ -251,7 +251,7 @@ export interface BattleReveal {
   /** C: 이번에 탈락한 사람, 모두 틀려서 탈락 없음, 공개 전 · 뒤 남은 사람 수 */
   out: number[]; tie: boolean; aliveBefore: number; alive: number;
   /** D: 이번 공개에서 받은 상자 · 공개 뒤 들고 있는 아이템 */
-  gain?: { userId: number; kind: BattleItemKind }[];
+  gain?: { userId: number; kind: BattleItemKind; dropped?: BattleItemKind }[];
   held?: BattleHeld[];
 }
 /** 내 문항별 결과 (다시 연결 · 결과 화면용). spect = C 에서 구경한 문항 */
